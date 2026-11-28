@@ -23,6 +23,7 @@ This directory holds GDScript mods authored in `machine-party-mod-manager`. Ever
 | `core-heist` | Core Heist (能源搶奪戰) | `0.1.2` | `core-heist-0.1.2.zip` | Steam `v2.1.2` | Verified on Steam `v2.1.2` | [Core Heist](core-heist/README.md) |
 | `bomb-cart` | Bomb Cart (炸彈推車) | `0.1.2` | `bomb-cart-0.1.2.zip` | Steam `v2.1.2` | Verified on Steam `v2.1.2` | [Bomb Cart](bomb-cart/README.md) |
 | `voltage-greed` | Voltage Greed (高壓績效) | `0.1.0` | `voltage-greed-0.1.0.zip` | Steam `v2.1.2` | Verified on Steam `v2.1.2` | [Voltage Greed](voltage-greed/README.md) |
+| `bonus-standoff` | Bonus Standoff (暗槍分紅) | `0.1.0` | `bonus-standoff-0.1.0.zip` | Steam `v2.1.2` | Stable catalog release (Steam v2.1.2) | [Bonus Standoff](bonus-standoff/README.md) |
 
 ## Deterministic ZIP packaging rules
 

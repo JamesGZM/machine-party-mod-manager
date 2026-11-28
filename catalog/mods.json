@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2026-11-27.3-mpml1",
+  "revision": "2026-11-28.5-mpml1",
   "repo": "JamesGZM/machine-party-mod-manager",
   "mods": [
     {
@@ -1116,6 +1116,97 @@
         "電刑貪婪",
         "voltage",
         "greed"
+      ]
+    },
+    {
+      "id": "bonus-standoff",
+      "category": "game",
+      "order": 16,
+      "requires": [
+        {
+          "id": "mpm-core",
+          "minVersion": "v0.1.1"
+        }
+      ],
+      "repo": "JamesGZM/machine-party-mod-manager",
+      "inventoryById": true,
+      "cover": {
+        "filename": "bonus-standoff.png",
+        "contentType": "image/png",
+        "size": 462971,
+        "sha256": "61b095f977e6957bbb4d6470f943b3d7f3609462bf1f2b6dd95ba0b33502aed9"
+      },
+      "version": "v0.1.0",
+      "releaseNotes": {
+        "version": "v0.1.0",
+        "zh-CN": "首发版本：5 轮地下金库向心圆桌分赃对峙（2–8+ 人自动旋转 6 点钟视角），纯鼠标直觉点击操作（点金条抢钱、点对手开枪 +20、点自己或右键缩盾诱骗 +30 与 +1 弹药）配官方四态光标与仅本机可见 3D 动作／锁盾预演、醒目暗选进度倒数条与每轮提示音效，搭载原版贴地座椅与桌沿铸铁铰链装甲防爆翻门、官方 3D 密室道具与手枪吊灯、金属光泽斜切金条、双坐姿与睁闭眼动画、黄铜抛壳与 death_1 击倒演出，原生兼容个人混战与 team-party 组队。",
+        "zh-TW": "首發版本：5 輪地下金庫向心圓桌分贓對峙（2–8+ 人自動旋轉 6 點鐘視角），純滑鼠直覺點擊操作（點金條搶錢、點對手開槍 +20、點自己或右鍵縮盾誘騙 +30 與 +1 彈藥）配官方四態游標與僅本機可見 3D 動作／鎖盾預演、醒目暗選進度倒數條與每輪提示音效，搭載原版貼地座椅與桌沿鑄鐵絞鏈裝甲防爆翻門、官方 3D 密室道具與手槍吊燈、金屬光澤斜切金條、雙坐姿與睜閉眼動畫、黃銅拋殼與 death_1 擊倒演出，原生相容個人混戰與 team-party 組隊。",
+        "en": "Initial release: 5-round underground vault round-table showdown (2-8+P auto-rotated to 6 o'clock) with pure-mouse controls (click Gold to Grab, click Rival to Shoot +$20, click Self or Right-Click to Duck & Bait +$30 +1 ammo), 4-state CursorManager feedback, client-only 3D hover/lock pose previews, prominent Choose countdown progress bar & round alerts, grounded official baked chairs & table-bolted armored blast hatches, official room props/3D handguns/overhead worklamp, brushed metallic bullion ingots, staggered dual idles with eye blinking, spinning brass shells & death_1 knockbacks, and native FFA / team-party support."
+      },
+      "package": {
+        "assetId": "1052",
+        "filename": "bonus-standoff-0.1.0.zip",
+        "size": 318130,
+        "sha256": "fbfcd876d640b25a2dbb7ec09055cbae7192c81780d4da4bd97321400e8feb4e",
+        "mirrorApproved": true
+      },
+      "supportedGameVersions": [
+        "v2.1.2"
+      ],
+      "windowsPreview": "0.2.6-1",
+      "adapter": {
+        "kind": "loader-files",
+        "platforms": [
+          "windows"
+        ],
+        "target": "pckDir",
+        "touches": [
+          "mods"
+        ],
+        "exclusive": "loader",
+        "autoLoader": true,
+        "baseline": {
+          "file": "Machine Party.pck",
+          "size": 634798100,
+          "sha256": "326cc3988d3ac554d1f288bed89b1f89d450f78ec9d4470f88558975753dfa8e"
+        },
+        "requiredFiles": [
+          "ai_controller.gd",
+          "arena_meshes.gd",
+          "bonus_standoff_game.gd",
+          "config.gd",
+          "fx_pool.gd",
+          "hud_ui.gd",
+          "main.gd",
+          "mod.json",
+          "official_minigame.gd",
+          "self_test.gd",
+          "team_support.gd"
+        ],
+        "upstreamUninstall": false
+      },
+      "verified": true,
+      "name": {
+        "zh-CN": "暗枪分红",
+        "zh-TW": "暗槍分紅",
+        "en": "Bonus Standoff"
+      },
+      "summary": {
+        "zh-CN": "5 轮地下金库圆桌对峙（2–8+ 人，纯鼠标交互）：点金条抢钱、点对手开枪、点自己或右键缩盾诱骗！",
+        "zh-TW": "5 輪地下金庫圓桌對峙（2–8+ 人，純滑鼠互動）：點金條搶錢、點對手開槍、點自己或右鍵縮盾誘騙！",
+        "en": "5-round vault round-table showdown (2-8+P, Pure Mouse): Click Gold to Grab, Rival to Shoot, Self or RMB to Duck!"
+      },
+      "detail": {
+        "zh-CN": "基于 mpm-core 的双模式地下工业密室圆桌博弈小游戏（原生支持个人混战与 team-party 2–4 队，2–8+ 人稳坐原版靠背椅面向做旧铁皮圆桌并自动旋转本地玩家至 6 点钟视角；纯鼠标操作且因包含秘密三选一禁用本地同屏）：共 5 轮分赃（60/80/100/120/160 奖池），第 3 轮全员空投 +1 发子弹。每轮秘密点击桌心金条伸手抢钱并回揽（平分奖池）、点击任意对手掏枪轰飞抢钱者并夺取其份额 +20 赏金，或点击自己座位／鼠标右键翻起桌沿铸铁铰链固定防爆翻门闭眼缩盾免伤并反赚 +30 诱骗赏金与 +1 弹药（互射对撞均 0 分、全员缩头则没收奖金），搭配原版 3D 手枪与密室道具（锈蚀铁门、货架、手推车、油桶、工业吊灯）、黄铜抛壳及自然眨眼演出。",
+        "zh-TW": "基於 mpm-core 的雙模式地下工業密室圓桌博弈小遊戲（原生支援個人混戰與 team-party 2–4 隊，2–8+ 人穩坐原版靠背椅面向做舊鐵皮圓桌並自動旋轉本機玩家至 6 點鐘視角；純滑鼠操作且因包含秘密三選一停用本機同螢幕）：共 5 輪分贓（60/80/100/120/160 獎池），第 3 輪全員空投 +1 發子彈。每輪秘密點擊桌心金條伸手搶錢並回攬（平分獎池）、點擊任意對手掏槍轟飛搶錢者並奪取其份額 +20 賞金，或點擊自己座位／滑鼠右鍵翻起桌沿鑄鐵絞鏈固定防爆翻門閉眼縮盾免傷並反賺 +30 誘騙賞金與 +1 彈藥（互射對撞均 0 分、全員縮頭則沒收獎金），搭配原版 3D 手槍與密室道具（鏽蝕鐵門、貨架、手推車、油桶、工業吊燈）、黃銅拋殼及自然眨眼演出。",
+        "en": "Dual-mode industrial round-table showdown minigame built on mpm-core (native FFA and team-party 2-4 teams with 2-8+P seated in grounded official chairs around a bolted steel round table rotated to 6 o'clock for each client; pure-mouse controls with local couch disabled for hidden choices): 5 rounds (60/80/100/120/160 pot) with a Round 3 +1 ammo drop. Each round secretly click the brushed gold bullion to Grab & split the pot, click any Rival to Shoot a Grabber and steal their share + $20 bonus, or click Self / Right-Click to flip up a table-bolted cast-iron-hinged armored blast hatch to block bullets and collect +$30 +1 ammo per baited shot (mutual shots clash for $0; all-duck confiscates the pot), featuring official 3D handguns, baked room props (rusted vault door, shelves, trolleys, barrels, worklamp), spinning brass shells, and eye expressions."
+      },
+      "aliases": [
+        "bonus-standoff",
+        "暗枪分红",
+        "暗槍分紅",
+        "bonus",
+        "standoff"
       ]
     }
   ]

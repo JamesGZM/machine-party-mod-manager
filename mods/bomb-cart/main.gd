@@ -17,6 +17,7 @@ var _official_script: GDScript = null
 var _registered_scripts: Dictionary = {}
 var _packed_minigame_scene: PackedScene = null
 var _icon_texture: Texture2D = null
+var _added_playlist_entry: Resource = null
 
 
 static func _pick_loc(en: String, cn: String, tw: String) -> String:
@@ -45,13 +46,13 @@ static func _controls_data() -> Array:
 		{
 			"control_text": _pick_loc("MOVE / PUSH [WASD / ARROWS]", "移动 / 推进 [WASD / 方向键]", "移動 / 推進 [WASD / 方向鍵]"),
 			"controller_text": "MOVE",
-			"keyboard_icons": ["KeyboardW"],
-			"controller_icons": ["ControllerLeftStick"],
+			"keyboard_icons": ["KeyboardWASD", "KeyboardArrows"],
+			"controller_icons": ["ControllerAnalog"],
 		},
 		{
 			"control_text": _pick_loc("SHOVE / RAM / VALVE [SPACE]", "推搡 / 撞车 / 拍阀 [空格]", "推搡 / 撞車 / 拍閥 [空白鍵]"),
 			"controller_text": "ACTION",
-			"keyboard_icons": ["KeyboardSpace"],
+			"keyboard_icons": [],
 			"controller_icons": ["ControllerFaceSouth"],
 		},
 	]
@@ -222,6 +223,7 @@ func _ensure_default_playlist_entry() -> void:
 				mlr.set("game_identifier", _slot_id)
 				mlr.set("total_rounds", DEFAULT_ROUNDS)
 				default_pl.append(mlr)
+				_added_playlist_entry = mlr
 
 
 func _on_game_entered(game_node: Node) -> void:
@@ -231,6 +233,12 @@ func _on_game_entered(game_node: Node) -> void:
 
 
 func _exit_tree() -> void:
+	var glb := _get_globals_node()
+	if glb != null and _added_playlist_entry != null:
+		var default_pl = glb.get("default_playlist")
+		if default_pl is Array:
+			(default_pl as Array).erase(_added_playlist_entry)
+	_added_playlist_entry = null
 	if Engine.has_meta(&"mpm_core"):
 		var core = Engine.get_meta(&"mpm_core")
 		if core is Dictionary:

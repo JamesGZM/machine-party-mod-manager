@@ -300,9 +300,142 @@ func run_self_tests(stage: Node3D) -> void:
 	if not _expect(stage, bool(dec_kamikaze.get("kick", false)), "Kamikaze teammate with banked lead and live enemy >=68% must trigger S kick"):
 		return
 
-	# Snapshot security check: network _build_snapshot() must NEVER leak _hidden_threshold
+	# Snapshot security & client sync checks: never expose _hidden_threshold; sync rb (round_banked) & countdown HUD; randomize online seed
 	var net_snap: Dictionary = stage._build_snapshot()
 	if not _expect(stage, not net_snap.has("hidden_threshold") and net_snap.has("dv") and net_snap.has("pl"), "Network snapshot must never expose hidden_threshold"):
+		return
+	var snap_pl: Dictionary = net_snap["pl"] as Dictionary
+	var p1_snap_rb: Dictionary = snap_pl[1] as Dictionary
+	if not _expect(stage, p1_snap_rb.has("rb") and int(p1_snap_rb["rb"]) == int(stage.get_player_state(1)["round_banked"]), "Network snapshot must include round_banked (rb) for client SAFE +N LCD"):
+		return
+	var hud_script = stage._load_script_res("res://mods_voltage_greed/hud_ui.gd", "hud_ui.gd")
+	var mock_hud = hud_script.new()
+	mock_hud.setup(stage)
+	stage._hud = mock_hud
+	stage._is_server_sim = false
+	stage._is_self_test = false
+	stage._phase = stage.PH_PREP
+	stage._last_countdown_sec = 4
+	stage._rpc_state_snapshot({"ri": 0, "ph": stage.PH_PREP, "pt": 2.4, "dv": 0.0, "ei": 0, "et": 0.0, "pl": snap_pl})
+	var cd_prep_ok: bool = mock_hud._countdown_label.visible and mock_hud._countdown_label.text == "3"
+	stage._prep_remaining = 0.0
+	stage._sync_countdown_hud(false, false)
+	var cd_clamp_ok: bool = mock_hud._countdown_label.visible and mock_hud._countdown_label.text == "1"
+	stage._rpc_state_snapshot({"ri": 0, "ph": stage.PH_LIVE, "pt": 15.0, "dv": 0.0, "ei": 0, "et": 0.0, "pl": snap_pl})
+	var cd_text: String = mock_hud._countdown_label.text
+	var cd_go_ok: bool = mock_hud._countdown_label.visible and (cd_text.to_upper().contains("GO") or cd_text.contains("开始") or cd_text.contains("開始"))
+	stage._go_flash_timer = 0.0
+	stage._sync_countdown_hud(false, false)
+	var cd_hide_ok: bool = not mock_hud._countdown_label.visible
+	var saved_rb: int = int(stage.get_player_state(1)["round_banked"])
+	var rb_synced_ok: bool = (saved_rb == int(p1_snap_rb["rb"]))
+	# _rpc_slacker_callout must NOT double-deduct round_banked / total_kpi already synced by snapshots
+	stage._rpc_slacker_callout(1, 5)
+	var slacker_no_double_deduct_ok: bool = int(stage.get_player_state(1)["round_banked"]) == saved_rb
+	# Post-penalty snapshot arriving before or after slacker RPC updates round_banked once accurately
+	var post_penalty_pl: Dictionary = snap_pl.duplicate(true)
+	(post_penalty_pl[1] as Dictionary)["rb"] = maxi(0, saved_rb - 5)
+	stage._rpc_state_snapshot({"ri": 0, "ph": stage.PH_INTER_ROUND, "pt": 2.0, "dv": 0.0, "ei": 0, "et": 0.0, "pl": post_penalty_pl})
+	stage._rpc_slacker_callout(1, 5)
+	var slacker_snap_truth_ok: bool = int(stage.get_player_state(1)["round_banked"]) == maxi(0, saved_rb - 5)
+	stage._is_self_test = true
+	stage._is_server_sim = true
+	stage._hud = null
+	if mock_hud._layer != null and is_instance_valid(mock_hud._layer):
+		mock_hud._layer.free()
+	if not _expect(stage, cd_prep_ok and cd_clamp_ok and cd_go_ok and cd_hide_ok and rb_synced_ok and slacker_no_double_deduct_ok and slacker_snap_truth_ok, "Client countdown/GO! sync and single-source-of-truth snapshot slacker penalty check failed"):
+		return
+	stage._is_self_test = false
+	stage._standalone_mode = false
+	var s1: int = stage._pick_match_seed(1)
+	var s2: int = stage._pick_match_seed(1)
+	var s3: int = stage._pick_match_seed(1)
+	stage._is_self_test = true
+	if not _expect(stage, not (s1 == 20261127 + 97 and s2 == 20261127 + 97) and not (s1 == s2 and s2 == s3), "Online host _pick_match_seed must generate non-constant private random seeds"):
+		return
+
+	# PauseMenu active must release held lever, block kick while paused, and latch kick release across unpause
+	await stage.get_tree().process_frame
+	var pm_script := GDScript.new()
+	pm_script.source_code = "extends Node\nvar active: bool = false\n"
+	pm_script.reload()
+	var mock_pm := Node.new()
+	mock_pm.name = "PauseMenu"
+	mock_pm.set_script(pm_script)
+	stage.get_tree().root.add_child(mock_pm)
+	var added_a1 := false
+	var added_a2 := false
+	if not InputMap.has_action("action_1"):
+		InputMap.add_action("action_1")
+		added_a1 = true
+	if not InputMap.has_action("action_2"):
+		InputMap.add_action("action_2")
+		added_a2 = true
+	stage._phase = stage.PH_LIVE
+	stage._local_net_id = 1
+	(stage._players[1] as Dictionary)["holding"] = false
+	(stage._players[1] as Dictionary)["kick_used"] = false
+	(stage._players[1] as Dictionary)["bailed"] = false
+	(stage._players[1] as Dictionary)["alive"] = true
+	(stage._players[1] as Dictionary)["is_ai"] = false
+	Input.action_press("action_1")
+	stage._poll_local_input()
+	var held_before_pause: bool = bool((stage._players[1] as Dictionary)["holding"])
+	mock_pm.set("active", true)
+	stage._poll_local_input()
+	var released_on_pause: bool = stage._is_pause_menu_open() and not bool((stage._players[1] as Dictionary)["holding"]) and bool((stage._players[1] as Dictionary)["bailed"])
+	# Reset bailed/holding cleanly to test kick edge latch across unpause
+	Input.action_release("action_1")
+	(stage._players[1] as Dictionary)["bailed"] = false
+	(stage._players[1] as Dictionary)["holding"] = false
+	(stage._players[1] as Dictionary)["kick_used"] = false
+	stage._prev_hold_input = false
+	Input.action_press("action_2")
+	stage._poll_local_input()
+	mock_pm.set("active", false)
+	Input.action_press("action_1")
+	stage._poll_local_input()
+	var latched_on_resume: bool = bool((stage._players[1] as Dictionary)["holding"]) and not bool((stage._players[1] as Dictionary)["kick_used"])
+	Input.action_release("action_2")
+	stage._poll_local_input()
+	Input.action_press("action_2")
+	stage._poll_local_input()
+	var triggered_after_repress: bool = bool((stage._players[1] as Dictionary)["kick_used"])
+
+	# Regression: pausing and unpausing while holding kick during intermission must preserve latch into next PH_LIVE round
+	(stage._players[1] as Dictionary)["bailed"] = false
+	(stage._players[1] as Dictionary)["holding"] = false
+	(stage._players[1] as Dictionary)["kick_used"] = false
+	stage._prev_hold_input = false
+	stage._prev_kick_input = false
+	stage._wait_kick_release = false
+	Input.action_release("action_1")
+	Input.action_release("action_2")
+	stage._phase = stage.PH_INTER_ROUND
+	mock_pm.set("active", true)
+	Input.action_press("action_2")
+	stage._poll_local_input()
+	mock_pm.set("active", false)
+	stage._poll_local_input()
+	stage._phase = stage.PH_LIVE
+	Input.action_press("action_1")
+	stage._poll_local_input()
+	var intermission_latched: bool = bool((stage._players[1] as Dictionary)["holding"]) and not bool((stage._players[1] as Dictionary)["kick_used"])
+	Input.action_release("action_2")
+	stage._poll_local_input()
+	Input.action_press("action_2")
+	stage._poll_local_input()
+	var intermission_triggered_after_release: bool = bool((stage._players[1] as Dictionary)["kick_used"])
+
+	var pause_blocked: bool = held_before_pause and released_on_pause and latched_on_resume and triggered_after_repress and intermission_latched and intermission_triggered_after_release
+	Input.action_release("action_1")
+	Input.action_release("action_2")
+	if added_a1:
+		InputMap.erase_action("action_1")
+	if added_a2:
+		InputMap.erase_action("action_2")
+	mock_pm.free()
+	if not _expect(stage, pause_blocked, "PauseMenu must release held lever, block paused input, and latch kick edge across unpause"):
 		return
 
 	# ------------------------------------------------------------------

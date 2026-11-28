@@ -1183,62 +1183,30 @@ func build_player_visual(net_id: int, nickname: String, team_id: int, customizat
 
 
 static func build_core_heist_icon() -> Texture2D:
-	var w: int = 128
-	var h: int = 128
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var bg_col := Color(0.07, 0.07, 0.08, 1.0)
-	var frame_col := Color(0.32, 0.29, 0.26, 1.0)
-	var hazard_col := Color(0.94, 0.66, 0.14, 1.0)
-	var cap_col := Color(0.46, 0.43, 0.40, 1.0)
-	var cap_hi := Color(0.64, 0.60, 0.55, 1.0)
-	var core_outer := Color(0.96, 0.42, 0.12, 1.0)
-	var core_inner := Color(1.0, 0.84, 0.24, 1.0)
-	var casing_dark := Color(0.16, 0.16, 0.17, 1.0)
-	var phosphor := Color(0.56, 0.94, 0.54, 1.0)
-	img.fill(bg_col)
-	for y in range(h):
-		for x in range(w):
-			# Outer industrial steel frame & hazard corner chevrons
-			if x < 5 or x >= w - 5 or y < 5 or y >= h - 5:
-				var stripe: bool = ((x + y) / 10) % 2 == 0
-				if (x < 22 or x >= w - 22) and (y < 22 or y >= h - 22) and stripe:
-					img.set_pixel(x, y, hazard_col)
-				else:
-					img.set_pixel(x, y, frame_col)
-				continue
-
-			# Top battery terminal post
-			if x >= 50 and x < 78 and y >= 15 and y < 25:
-				img.set_pixel(x, y, cap_hi if y < 19 else cap_col)
-				continue
-
-			# Armored battery housing body
-			if x >= 34 and x < 94 and y >= 25 and y < 110:
-				# Steel end-caps
-				if y < 37 or y >= 98:
-					img.set_pixel(x, y, cap_hi if x < 46 else cap_col)
-				# Side armored rails
-				elif x < 41 or x >= 87:
-					img.set_pixel(x, y, casing_dark)
-				else:
-					# Glowing reactor core window with 3 horizontal charge cells
-					var in_bar1: bool = y >= 43 and y < 57
-					var in_bar2: bool = y >= 61 and y < 75
-					var in_bar3: bool = y >= 79 and y < 93
-					if in_bar1 or in_bar2 or in_bar3:
-						var inner_x: bool = x >= 47 and x < 81
-						if inner_x:
-							img.set_pixel(x, y, core_inner if in_bar2 else core_outer)
-						else:
-							img.set_pixel(x, y, core_outer)
-					else:
-						img.set_pixel(x, y, casing_dark)
-				continue
-
-			# Subtle phosphor indicator LEDs flanking the reactor cell
-			var dx_l: float = float(x - 20)
-			var dx_r: float = float(x - 108)
-			var dy_c: float = float(y - 67)
-			if (dx_l * dx_l + dy_c * dy_c) < 25.0 or (dx_r * dx_r + dy_c * dy_c) < 25.0:
-				img.set_pixel(x, y, phosphor)
-	return ImageTexture.create_from_image(img)
+	## 256x256 monochrome (#000 / #e5e5e5) CRT silhouette: armored reactor core battery with 3 charge cells.
+	var image := Image.new()
+	image.load_svg_from_string("""
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+	  <rect width="256" height="256" fill="#000"/>
+	  <g fill="#e5e5e5">
+	    <!-- Terminal cap -->
+	    <rect x="102" y="22" width="52" height="24" rx="5"/>
+	    <!-- Outer reactor housing -->
+	    <rect x="68" y="48" width="120" height="178" rx="12" stroke="#000" stroke-width="6"/>
+	    <!-- End-cap seam gaps -->
+	    <rect x="68" y="72" width="120" height="8" fill="#000"/>
+	    <rect x="68" y="196" width="120" height="8" fill="#000"/>
+	    <!-- Inner dark window -->
+	    <rect x="86" y="86" width="84" height="104" rx="4" fill="#000"/>
+	    <!-- 3 glowing charge cells -->
+	    <rect x="94" y="94" width="68" height="24" rx="3" fill="#e5e5e5"/>
+	    <rect x="94" y="126" width="68" height="24" rx="3" fill="#e5e5e5"/>
+	    <rect x="94" y="158" width="68" height="24" rx="3" fill="#e5e5e5"/>
+	    <!-- Side magnetic clamp lugs & energy bolts -->
+	    <rect x="46" y="102" width="12" height="72" rx="4"/>
+	    <rect x="198" y="102" width="12" height="72" rx="4"/>
+	    <polygon points="40,36 16,86 32,86 20,128 52,76 34,76"/>
+	    <polygon points="216,36 240,86 224,86 236,128 204,76 222,76"/>
+	  </g>
+	</svg>""")
+	return ImageTexture.create_from_image(image)

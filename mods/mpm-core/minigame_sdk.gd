@@ -3,6 +3,8 @@ extends RefCounted
 ## MPM Core Minigame SDK — declarative minigame registration & dynamic Hub v2 slot allocation (>= 1000).
 
 const DYNAMIC_SLOT_BASE := 1000
+const DYNAMIC_SLOT_SPAN := 2000000000
+const CUSTOM_PLAYLIST_SIDECAR := "mpm_custom_playlist.json"
 
 var _event_bus = null
 var _locale = null
@@ -43,6 +45,14 @@ func _get_hub(loader = null) -> Dictionary:
 	return dict
 
 
+static func _stable_slot_for_mod_id(mod_id: String) -> int:
+	var h: int = 2166136261
+	var bytes: PackedByteArray = mod_id.to_utf8_buffer()
+	for b in bytes:
+		h = int((h ^ int(b)) * 16777619) & 0x7FFFFFFF
+	return DYNAMIC_SLOT_BASE + (h % DYNAMIC_SLOT_SPAN)
+
+
 func allocate_slot(mod_id: String, preferred_slot: int = -1, loader = null) -> int:
 	if preferred_slot > 0:
 		return preferred_slot
@@ -56,9 +66,9 @@ func allocate_slot(mod_id: String, preferred_slot: int = -1, loader = null) -> i
 		used[int(k)] = true
 	for v in dynamic_slots.values():
 		used[int(v)] = true
-	var candidate: int = DYNAMIC_SLOT_BASE
+	var candidate: int = _stable_slot_for_mod_id(mod_id)
 	while used.has(candidate):
-		candidate += 1
+		candidate = DYNAMIC_SLOT_BASE + ((candidate - DYNAMIC_SLOT_BASE + 1) % DYNAMIC_SLOT_SPAN)
 	dynamic_slots[mod_id] = candidate
 	return candidate
 
@@ -171,6 +181,52 @@ func normalize_admission(spec: Dictionary) -> Dictionary:
 	}
 
 
+func _count_lobby_bots(root: Window) -> int:
+	if root == null:
+		return 0
+	var direct := root.get_node_or_null("ModLoader/lobby-bots")
+	if direct != null and is_instance_valid(direct):
+		var raw_bots = direct.get("bots")
+		if raw_bots is Dictionary:
+			return (raw_bots as Dictionary).size()
+	var queue: Array = [root]
+	var depth: int = 0
+	while not queue.is_empty() and depth < 3:
+		var next_q: Array = []
+		for raw_n in queue:
+			var n := raw_n as Node
+			if n == null or not is_instance_valid(n):
+				continue
+			var raw_bots = n.get("bots")
+			var first_id = n.get("FIRST_ID")
+			if raw_bots is Dictionary and first_id != null:
+				return (raw_bots as Dictionary).size()
+			for ch in n.get_children():
+				next_q.append(ch)
+		queue = next_q
+		depth += 1
+	return 0
+
+
+func _count_network_players(root: Window) -> int:
+	if root == null:
+		return -1
+	var nm := root.get_node_or_null("NetworkManager")
+	if nm == null or not is_instance_valid(nm) or not (&"active_backend" in nm):
+		return -1
+	var backend = nm.get(&"active_backend")
+	if backend == null:
+		return -1
+	var connected = null
+	if backend is Dictionary:
+		connected = (backend as Dictionary).get("connected_players", null)
+	elif backend is Object and is_instance_valid(backend) and (&"connected_players" in backend):
+		connected = (backend as Object).get(&"connected_players")
+	if connected is Dictionary:
+		return (connected as Dictionary).size()
+	return -1
+
+
 func build_admission_context(overrides: Dictionary = {}) -> Dictionary:
 	var is_local: bool = false
 	if overrides.has("is_local"):
@@ -199,14 +255,24 @@ func build_admission_context(overrides: Dictionary = {}) -> Dictionary:
 		total_players = int(overrides["total_players"])
 	else:
 		var ml = Engine.get_main_loop()
-		if ml is SceneTree and (ml as SceneTree).root != null:
-			var pm = (ml as SceneTree).root.get_node_or_null("PlayerManager")
+		var root_win: Window = (ml as SceneTree).root if (ml is SceneTree) else null
+		var presences_count: int = -1
+		if root_win != null:
+			var pm = root_win.get_node_or_null("PlayerManager")
 			if pm != null and (&"player_presences" in pm):
 				var presences = pm.get(&"player_presences")
 				if presences is Dictionary:
-					total_players = (presences as Dictionary).size()
-		if total_players < 0 and not teams.is_empty():
-			total_players = teams.size()
+					presences_count = (presences as Dictionary).size()
+		var teams_count: int = teams.size() if not teams.is_empty() else -1
+		if not is_local:
+			var net_count: int = _count_network_players(root_win)
+			var bot_count: int = _count_lobby_bots(root_win)
+			var online_count: int = (maxi(0, net_count) + bot_count) if (net_count >= 0 or bot_count > 0) else -1
+			if presences_count > 0 or online_count >= 0 or teams_count >= 0:
+				total_players = maxi(presences_count, maxi(online_count, teams_count))
+		else:
+			if presences_count >= 0 or teams_count >= 0:
+				total_players = maxi(presences_count, teams_count)
 	return {
 		"is_local": is_local,
 		"team_enabled": team_enabled,
@@ -322,3 +388,127 @@ func format_admission_tag(result: Dictionary, spec: Dictionary = {}) -> String:
 		"custom_blocked":
 			return _pick_locale("[Locked]", "[未满足条件]", "[未滿足條件]")
 	return ""
+
+
+func _sidecar_path(vanilla_save_path: String) -> String:
+	if vanilla_save_path.is_empty():
+		return ""
+	return vanilla_save_path.get_base_dir().path_join(CUSTOM_PLAYLIST_SIDECAR)
+
+
+func _read_vanilla_playlist_raw(vanilla_save_path: String) -> String:
+	if vanilla_save_path.is_empty() or not FileAccess.file_exists(vanilla_save_path):
+		return ""
+	return FileAccess.get_file_as_string(vanilla_save_path)
+
+
+func save_custom_playlist_sidecar(session_playlist: Array, custom_map: Dictionary, vanilla_save_path: String) -> bool:
+	var sidecar: String = _sidecar_path(vanilla_save_path)
+	if sidecar.is_empty():
+		return false
+	var abs_sidecar: String = ProjectSettings.globalize_path(sidecar) if (sidecar.begins_with("user://") or sidecar.begins_with("res://")) else sidecar
+	var entries: Array = []
+	var has_dynamic: bool = false
+	for mlr in session_playlist:
+		if mlr == null:
+			continue
+		var gid: int = int(mlr.get("game_identifier"))
+		var rounds: int = maxi(1, int(mlr.get("total_rounds")))
+		var mod_id: String = ""
+		if gid >= DYNAMIC_SLOT_BASE and custom_map.has(gid):
+			var spec = custom_map[gid]
+			if spec is Dictionary:
+				mod_id = str((spec as Dictionary).get("mod_id", "")).strip_edges()
+		if gid >= DYNAMIC_SLOT_BASE:
+			if mod_id.is_empty():
+				continue
+			has_dynamic = true
+		entries.append({"gid": gid, "mod_id": mod_id, "r": rounds})
+	if not has_dynamic:
+		if FileAccess.file_exists(sidecar):
+			return DirAccess.remove_absolute(abs_sidecar) == OK
+		return true
+	var payload := {
+		"version": 1,
+		"vanilla_raw": _read_vanilla_playlist_raw(vanilla_save_path),
+		"entries": entries,
+	}
+	var encoded: String = JSON.stringify(payload)
+	var tmp_path: String = sidecar + ".tmp"
+	var abs_tmp: String = ProjectSettings.globalize_path(tmp_path) if (tmp_path.begins_with("user://") or tmp_path.begins_with("res://")) else tmp_path
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if f == null:
+		return false
+	var stored: bool = f.store_string(encoded)
+	var err: int = f.get_error()
+	f.flush()
+	f.close()
+	if not stored or err != OK:
+		if FileAccess.file_exists(abs_tmp):
+			DirAccess.remove_absolute(abs_tmp)
+		return false
+	var rename_err: int = DirAccess.rename_absolute(abs_tmp, abs_sidecar)
+	if rename_err != OK:
+		if FileAccess.file_exists(abs_tmp):
+			DirAccess.remove_absolute(abs_tmp)
+		return false
+	return true
+
+
+func restore_custom_playlist_sidecar_state(custom_map: Dictionary, vanilla_save_path: String, vanilla_valid_ids: Array = []) -> Dictionary:
+	var sidecar: String = _sidecar_path(vanilla_save_path)
+	if sidecar.is_empty() or not FileAccess.file_exists(sidecar):
+		return {"matched": false, "entries": []}
+	var txt: String = FileAccess.get_file_as_string(sidecar)
+	if txt.is_empty():
+		return {"matched": false, "entries": []}
+	var parsed = JSON.parse_string(txt)
+	if not (parsed is Dictionary):
+		return {"matched": false, "entries": []}
+	var data: Dictionary = parsed as Dictionary
+	if int(data.get("version", 0)) != 1:
+		return {"matched": false, "entries": []}
+	if str(data.get("vanilla_raw", "")) != _read_vanilla_playlist_raw(vanilla_save_path):
+		return {"matched": false, "entries": []}
+	var entries_raw = data.get("entries", [])
+	if not (entries_raw is Array):
+		return {"matched": false, "entries": []}
+	var mod_id_to_slot: Dictionary = {}
+	for raw_k in custom_map.keys():
+		var slot_id: int = int(raw_k)
+		var sp = custom_map[raw_k]
+		if sp is Dictionary:
+			var mid: String = str((sp as Dictionary).get("mod_id", "")).strip_edges()
+			if not mid.is_empty():
+				mod_id_to_slot[mid] = slot_id
+	var vanilla_set: Dictionary = {}
+	for vid in vanilla_valid_ids:
+		vanilla_set[int(vid)] = true
+	var out: Array = []
+	var seen: Dictionary = {}
+	for raw_entry in (entries_raw as Array):
+		if not (raw_entry is Dictionary):
+			continue
+		var e: Dictionary = raw_entry as Dictionary
+		var rounds: int = maxi(1, int(e.get("r", 1)))
+		var mod_id: String = str(e.get("mod_id", "")).strip_edges()
+		var resolved_gid: int = -1
+		if not mod_id.is_empty():
+			if mod_id_to_slot.has(mod_id):
+				resolved_gid = int(mod_id_to_slot[mod_id])
+		else:
+			var gid: int = int(e.get("gid", -1))
+			if gid >= 0 and (vanilla_set.is_empty() or vanilla_set.has(gid)):
+				resolved_gid = gid
+			elif custom_map.has(gid):
+				resolved_gid = gid
+		if resolved_gid >= 0 and not seen.has(resolved_gid):
+			seen[resolved_gid] = true
+			out.append({"gid": resolved_gid, "r": rounds})
+	return {"matched": true, "entries": out}
+
+
+func restore_custom_playlist_sidecar(custom_map: Dictionary, vanilla_save_path: String, vanilla_valid_ids: Array = []) -> Array:
+	var state: Dictionary = restore_custom_playlist_sidecar_state(custom_map, vanilla_save_path, vanilla_valid_ids)
+	var entries_raw = state.get("entries", [])
+	return (entries_raw as Array) if (entries_raw is Array) else []

@@ -40,11 +40,11 @@
 	"max_teams": 4,
 	"min_total_players": 2,
 	"min_players_per_team": 1,
-	"allow_local_couch": true,
+	"allow_local_couch": false,
 }
 ```
 
-- **动态人数自适应**：席位排列、相机景别与积分结算原生适配原版 `2–4` 人、Overtime `5–8+` 人、本地同屏与 `lobby-bots` 补位，绝不写死 4 人上限。
+- **动态人数自适应**：席位排列、相机景别与积分结算原生适配原版 `2–4` 人、Overtime `5–8+` 人与 `lobby-bots` 补位，绝不写死 4 人上限（`allow_local_couch = false`，暂仅限联机大厅）。
 
 ## 3. 核心玩法循环、3 轮制、2 条命与计分规则
 
@@ -151,7 +151,7 @@ mods/voltage-greed/
 
 | 里程碑 | 交付内容 | 验收标准 |
 | --- | --- | --- |
-| **M1：近景舞台与准入注册** | `mod.json`、`main.gd`、`config.gd`、`arena_meshes.gd`、`"both"` 准入 | 在 FFA、`team-party` 与本地同屏下均正常开放；2–4 人单排与 5–8 人双排阶梯机位构图清晰无遮挡 |
+| **M1：近景舞台与准入注册** | `mod.json`、`main.gd`、`config.gd`、`arena_meshes.gd`、`"both"` 准入 | 在 FFA 与 `team-party` 下正常开放（本地同屏禁用跳过）；2–4 人单排与 5–8 人双排阶梯机位构图清晰无遮挡 |
 | **M2：3 轮模拟、踹电与组队规则** | `voltage_greed_game.gd` 3 轮循环、隐藏阈值、2 条命、硬撑限定 `S` 踹电、工厂监控垫底惩罚、3 种工况与并联/敢死队 | 无头验证按住刷分、松手锁分、锁分后禁踹 `S`、1 命焦黑 vs. 2 命淘汰、垫底扣分与组队加成 |
 | **M3：联机同步、HUD、特效与 AI** | 20 Hz 快照 + 可靠事件 RPC、`hud_ui.gd`、`fx_pool.gd` 视锥预热、`ai_controller.gd` | 机器人会对假报警慌张松手并执行组队敢死队踹电；60 FPS 压测零节点泄漏 |
 | **M4：测试、打包与实机验收** | `self_test.gd`、`run_mac.sh` 预览与封面截图、`scripts/pack-mod.mjs`、[catalog/mods.json](../../../catalog/mods.json) 接入 | `SELF_TEST_PASSED`、`npm run check:architecture` 与 `npm test` 全数通过；Windows Steam 实机联机验收完成 |

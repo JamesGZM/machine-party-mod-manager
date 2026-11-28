@@ -7,7 +7,7 @@ extends Node
 ## and exposes `event_bus`, `locale`, and `lobby_ui` via `Engine` meta `&"mpm_core"`.
 
 const MOD_ID := "mpm-core"
-const CORE_VERSION := "0.1.0"
+const CORE_VERSION := "0.1.2"
 const HUB_VERSION := 2
 const META_KEY := &"mpm_core"
 const REG_RES_DIR := "res://mods_mpm_core/"
@@ -141,6 +141,16 @@ func _get_shared_registry(loader, reg_name: String, meta_key: String) -> Diction
 	return dict
 
 
+func _count_upgraded_paths(installed_paths: Dictionary) -> int:
+	var count: int = 0
+	for path in HUB_OVERRIDES:
+		var ver_raw = installed_paths.get(path, 0)
+		var path_ver: int = int(ver_raw) if (ver_raw is int or ver_raw is float) else (1 if bool(ver_raw) else 0)
+		if path_ver >= HUB_VERSION:
+			count += 1
+	return count
+
+
 func _install_hub_overrides(loader) -> void:
 	if loader == null or not loader.has_method("override_script_rel"):
 		return
@@ -152,20 +162,57 @@ func _install_hub_overrides(loader) -> void:
 		hub["cached_overrides"] = {}
 	var installed_paths: Dictionary = hub["installed_paths"]
 	var cached_overrides: Dictionary = hub["cached_overrides"]
-	var upgrading: bool = HUB_VERSION > installed_version
-	if installed_version >= HUB_VERSION and installed_paths.size() >= HUB_OVERRIDES.size():
+	var upgraded_count: int = _count_upgraded_paths(installed_paths)
+	if installed_version < HUB_VERSION or upgraded_count < HUB_OVERRIDES.size():
+		for path in HUB_OVERRIDES:
+			var ver_raw = installed_paths.get(path, 0)
+			var path_ver: int = int(ver_raw) if (ver_raw is int or ver_raw is float) else (1 if bool(ver_raw) else 0)
+			if path_ver >= HUB_VERSION:
+				continue
+			if not loader.override_script_rel(MOD_ID, path, HUB_OVERRIDES[path]):
+				continue
+			var replacement := ResourceLoader.get_cached_ref(path) as GDScript
+			if replacement != null and replacement.get_base_script() != null:
+				var base_script: Script = replacement.get_base_script()
+				for prev_key in cached_overrides.keys():
+					if cached_overrides[prev_key] == base_script:
+						cached_overrides[prev_key] = replacement
+				cached_overrides[base_script] = replacement
+				installed_paths[path] = HUB_VERSION
+		if _count_upgraded_paths(installed_paths) >= HUB_OVERRIDES.size():
+			hub["version"] = maxi(installed_version, HUB_VERSION)
+	if not bool(hub.get("node_hook_installed", false)) and loader.has_method("on_node_added"):
+		hub["node_hook_installed"] = true
+		loader.on_node_added(_apply_cached_override)
+
+
+func _apply_cached_override(node: Node) -> void:
+	var original = node.get_script()
+	if original == null or node.is_node_ready():
 		return
-	for path in HUB_OVERRIDES:
-		if installed_paths.has(path) and not upgrading:
-			continue
-		if not loader.override_script_rel(MOD_ID, path, HUB_OVERRIDES[path]):
-			continue
-		var replacement := ResourceLoader.get_cached_ref(path) as GDScript
-		if replacement != null and replacement.get_base_script() != null:
-			cached_overrides[replacement.get_base_script()] = replacement
-			installed_paths[path] = true
-	if installed_paths.size() >= HUB_OVERRIDES.size():
-		hub["version"] = maxi(installed_version, HUB_VERSION)
+	var hub_raw = Engine.get_meta("_mpm_custom_minigames_hub", {})
+	if not (hub_raw is Dictionary):
+		return
+	var cached_overrides = (hub_raw as Dictionary).get("cached_overrides", {})
+	if not (cached_overrides is Dictionary) or not (cached_overrides as Dictionary).has(original):
+		return
+	var target = (cached_overrides as Dictionary)[original]
+	var hops: int = 0
+	while hops < 8 and (cached_overrides as Dictionary).has(target):
+		var next_target = (cached_overrides as Dictionary)[target]
+		if next_target == null or next_target == target:
+			break
+		target = next_target
+		hops += 1
+	if target == null or target == original:
+		return
+	var exports := {}
+	for property in original.get_script_property_list():
+		if property.usage & PROPERTY_USAGE_STORAGE:
+			exports[property.name] = node.get(property.name)
+	node.set_script(target)
+	for key in exports:
+		node.set(key, exports[key])
 
 
 func _on_lobby_entered(lobby: Node) -> void:

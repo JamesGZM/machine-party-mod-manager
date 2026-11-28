@@ -80,24 +80,24 @@ Steam 目录自动检测 · 离线缓存与还原 · 简体中文 / 繁體中文
 | --- | --- | --- | --- |
 | [Overtime](https://github.com/DarkJadeStone/MachineParty-Overtime) | `v1.7` | 最多 8 人在线或本地同玩 | 作者 CLI 资源清单 → MPML |
 | [MachineParty+](https://github.com/Ghostx10742/MachineParty-Plus) | `v2.1.0` | 公开房间、语音与文字聊天 | 原生 MPML |
-| [滚筒嘉年华](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival) | `v0.1.13` | 机械狂欢躲避小游戏 | 原生 MPML |
+| [滚筒嘉年华](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival) | `v0.1.14` | 机械狂欢躲避小游戏 | 原生 MPML |
 | [Lobby Bots](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/lobby-bots) | `v0.2.2` | 房主可添加或移除默认就绪的测试机器人。 | 原生 MPML |
 | [独立高清](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/standalone-hd) | `v0.1.2` | 提高 3D 渲染清晰度，保留窗口模式和 HUD 布局 | 原生 MPML |
 | [玩家聚光灯](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/player-spotlight) | `v0.1.1` | 在所有 3D 小游戏中只为自己点亮头顶工业聚光灯 | 原生 MPML |
-| [泡泡爆破](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bubble-blitz) | `v0.1.7` | 3 滴血结合版泡泡堂小游戏，4 套随机地图与传送带互坑 | 原生 MPML |
-| [尖刺圆环](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/spike-ring) | `v0.1.5` | 60 秒重工业环形生存赛：墙壁缺口激光、电锯、伸缩地刺、缩圈尖刺环与空投道具互推 | 原生 MPML |
+| [泡泡爆破](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bubble-blitz) | `v0.1.8` | 3 滴血结合版泡泡堂小游戏，4 套随机地图与传送带互坑 | 原生 MPML |
+| [尖刺圆环](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/spike-ring) | `v0.1.6` | 60 秒重工业环形生存赛：墙壁缺口激光、电锯、伸缩地刺、缩圈尖刺环与空投道具互推 | 原生 MPML |
 | [组队派对](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/team-party) | `v0.1.1` | 房间 2–4 队手动/洗牌/拖拽分队、原版小游戏挂接与全模组共享团队注册表 | 原生 MPML |
-| [能源抢夺战](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/core-heist) | `v0.1.2` | 纯组队 2–4 队 75 秒能源抢夺对抗：双人合抬反应炉核心共振加速、回收炉磁吸锁与过载偷家 | 原生 MPML |
-| [炸弹推车](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bomb-cart) | `v0.1.2` | 2–4 队 75 秒自适应轨道攻防（直轨／Y 型／十字转盘）：强力撞车、蒸汽阀门火箭助推、震荡脉冲与突然死亡加时 | 原生 MPML |
-| [高压绩效](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/voltage-greed) | `v0.1.0` | 3 轮近景电椅贪心博弈（2–8+ 人，支持混战与组队）：按住刷 KPI、松手锁分、硬撑专属 S +12% 偷踹、工厂监控电罚与工业事件 | 原生 MPML |
-| [暗枪分红](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff) | `v0.1.0` | 5 轮地下金库圆桌分赃对峙（2–8+ 人，联机混战与组队，纯鼠标交互）：点击金条抢钱、点击对手开枪抢劫 +20 分、点击自己／右键缩盾诱骗按射手人数叠加 +30 分与 +1 弹药，第 3 轮空投补弹 | 原生 MPML |
+| [能源抢夺战](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/core-heist) | `v0.1.3` | 纯组队 2–4 队 75 秒能源抢夺对抗：双人合抬反应炉核心共振加速、回收炉磁吸锁与过载偷家 | 原生 MPML |
+| [炸弹推车](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bomb-cart) | `v0.1.3` | 2–4 队 75 秒自适应轨道攻防（直轨／Y 型／十字转盘）：强力撞车、蒸汽阀门火箭助推、震荡脉冲与突然死亡加时 | 原生 MPML |
+| [高压绩效](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/voltage-greed) | `v0.1.1` | 3 轮近景电椅贪心博弈（2–8+ 人，支持混战与组队）：按住刷 KPI、松手锁分、硬撑专属 S +12% 偷踹、工厂监控电罚与工业事件 | 原生 MPML |
+| [暗枪分红](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff) | `v0.1.1` | 5 轮地下金库圆桌分赃对峙（2–8+ 人，联机混战与组队，纯鼠标交互）：点击金条抢钱、点击对手开枪抢劫 +20 分、点击自己／右键缩盾诱骗按射手人数叠加 +30 分与 +1 弹药，第 3 轮空投补弹 | 原生 MPML |
 
 验收清单、上游授权边界与互斥组规则详见[候选模组与收录规范](../zh-CN/catalog/mods.md)。
 
 ## 更新记录
 
 - **桌面端 `v0.2.7`**：在正式版目录开放 **炸弹推车** 与 **能源抢夺战**，并由 **`mpm-core`（`v0.1.1`）** 准入门槛系统与 **`team-party`（`v0.1.1`）** 提供组队支持。
-- **目录 `2026-11-27.3-mpml1`**：新增 **高压绩效（`v0.1.0`）**，将 **炸弹推车（`v0.1.2`）** 扩展为 2–4 队自适应轨道，并对 **滚筒嘉年华（`v0.1.13`）**、**泡泡爆破（`v0.1.7`）**、**尖刺圆环（`v0.1.5`）**、**能源抢夺战（`v0.1.2`）** 与 **炸弹推车（`v0.1.2`）** 完成工业光影、去网纹材质与封面重制。[完整更新记录](../zh-CN/CHANGELOG.md)。
+- **目录 `2026-11-29.1-mpml1`**：正式收录 **暗枪分红（`v0.1.1`）**、升级 **`mpm-core`（`v0.1.2`）**，并在 **滚筒嘉年华（`v0.1.14`）**、**泡泡爆破（`v0.1.8`）**、**尖刺圆环（`v0.1.6`）**、**能源抢夺战（`v0.1.3`）**、**炸弹推车（`v0.1.3`）** 与 **高压绩效（`v0.1.1`）** 中修复多轮切换清理、过场/简报按键图标、暂停防误触与庆祝期断线补分。[完整更新记录](../zh-CN/CHANGELOG.md)。
 
 ## 文档
 

@@ -40,11 +40,11 @@ Earlier first-party minigames (`roller-carnival`, `bubble-blitz`, `spike-ring`, 
 	"max_teams": 4,
 	"min_total_players": 2,
 	"min_players_per_team": 1,
-	"allow_local_couch": true,
+	"allow_local_couch": false,
 }
 ```
 
-- **Dynamic Capacity**: Adapts seating, camera framing, and ranking across vanilla `2–4` player lobbies, `5–8+` player Overtime lobbies, local couch play, and `lobby-bots` fills without hardcoded 4-player limits.
+- **Dynamic Capacity**: Adapts seating, camera framing, and ranking across vanilla `2–4` player lobbies, `5–8+` player Overtime lobbies, and `lobby-bots` fills without hardcoded 4-player limits (`allow_local_couch = false`, online-only for now).
 
 ## 3. Core Gameplay Loop, 3 Rounds, 2 Lives & Scoring
 
@@ -152,7 +152,7 @@ mods/voltage-greed/
 
 | Milestone | Deliverables | Acceptance Criteria |
 | --- | --- | --- |
-| **M1: Close-Up Stage & Admission** | `mod.json`, `main.gd`, `config.gd`, `arena_meshes.gd`, `"both"` admission | Passes `mpm-core` gating in FFA, `team-party`, and local couch; clean 2–4P row and 5–8P two-tier riser camera framing |
+| **M1: Close-Up Stage & Admission** | `mod.json`, `main.gd`, `config.gd`, `arena_meshes.gd`, `"both"` admission | Passes `mpm-core` gating in FFA and `team-party` (excluded from local couch); clean 2–4P row and 5–8P two-tier riser camera framing |
 | **M2: 3-Round Sim, Sabotage & Team Rules** | `voltage_greed_game.gd` 3 rounds, hidden threshold, 2 lives, live-only `S` kick, Automated Overseer slacker penalty, 3 events, parallel/kamikaze team logic | Headless verification of hold/bail scoring, post-bail `S` lockout, 1st fry vs. 2nd elimination, slacker penalty, and team resonance |
 | **M3: Networking, Diegetic HUD, FX & AI** | 20 Hz snapshots + reliable event RPCs, `hud_ui.gd`, `fx_pool.gd` frustum warmup, `ai_controller.gd` | Bots react believably to False Alarms and execute team kamikaze kicks; 60 FPS stress test with zero node leaks |
 | **M4: Tests, Packaging & Acceptance** | `self_test.gd`, `run_mac.sh` preview & cover screenshot, `scripts/pack-mod.mjs`, [catalog/mods.json](../../../catalog/mods.json) | `SELF_TEST_PASSED`, `npm run check:architecture`, and `npm test` pass; Tier 3 Windows Steam multiplayer acceptance |

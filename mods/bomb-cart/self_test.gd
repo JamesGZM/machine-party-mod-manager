@@ -391,6 +391,31 @@ func run_self_tests(stage: Node3D) -> void:
 		if not _expect(stage, not inside_cart, "Player %d must not clip inside cart bumper box" % pid):
 			return
 
+	# PauseMenu active must block local movement/action input and latch action edge across unpause
+	await stage.get_tree().process_frame
+	var pm_script := GDScript.new()
+	pm_script.source_code = "extends Node\nvar active: bool = true\n"
+	pm_script.reload()
+	var mock_pm := Node.new()
+	mock_pm.name = "PauseMenu"
+	mock_pm.set_script(pm_script)
+	stage.get_tree().root.add_child(mock_pm)
+	Input.action_press("ui_left")
+	Input.action_press("ui_accept")
+	var paused_inp: Dictionary = stage._read_local_input()
+	mock_pm.set("active", false)
+	var resume_held: Dictionary = stage._read_local_input()
+	Input.action_release("ui_accept")
+	stage._read_local_input()
+	Input.action_press("ui_accept")
+	var after_repress: Dictionary = stage._read_local_input()
+	var pause_blocked: bool = (paused_inp["move"] as Vector2) == Vector2.ZERO and not bool(paused_inp["action"]) and not bool(resume_held["action"]) and bool(after_repress["action"])
+	Input.action_release("ui_left")
+	Input.action_release("ui_accept")
+	mock_pm.free()
+	if not _expect(stage, pause_blocked, "PauseMenu must block paused input and require key release before firing action after unpause"):
+		return
+
 	# 15. Full 75s 2v2 AI stress simulation
 	stage.setup_headless_match(roster2v2, true)
 	var dt: float = 1.0 / 60.0

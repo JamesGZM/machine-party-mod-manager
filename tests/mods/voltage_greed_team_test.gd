@@ -127,7 +127,8 @@ func _run() -> void:
 			break
 	if not _expect(vg_slot >= 1000, "voltage-greed must receive dynamic Hub v2 slot >= 1000, got %d" % vg_slot):
 		return
-	if not _expect(vg_spec.get("icon_texture", null) is Texture2D, "voltage-greed must register a non-null Texture2D icon"):
+	var vg_icon = vg_spec.get("icon_texture", null)
+	if not _expect(vg_icon is Texture2D and (vg_icon as Texture2D).get_size() == Vector2(256, 256), "voltage-greed must register a 256x256 Texture2D icon"):
 		return
 
 	# 1b. FX pool setup/clear_all replay safety
@@ -161,7 +162,7 @@ func _run() -> void:
 		return
 
 	var res_local: Dictionary = sdk.evaluate_minigame_eligibility(vg_spec, {"is_local": true, "team_enabled": false, "team_count": 0, "total_players": 2})
-	if not _expect(bool(res_local["eligible"]), "Local couch 2P must be eligible for allow_local_couch=true voltage-greed"):
+	if not _expect(not bool(res_local["eligible"]) and bool(res_local["hard_blocked"]) and str(res_local["reason_key"]) == "local_unsupported", "Local couch must hard-block allow_local_couch=false voltage-greed"):
 		return
 
 	var res_1p: Dictionary = sdk.evaluate_minigame_eligibility(vg_spec, {"is_local": false, "team_enabled": false, "team_count": 0, "total_players": 1})
@@ -179,14 +180,13 @@ func _run() -> void:
 	for ok_ctx in [
 		{"is_local": false, "team_enabled": false, "team_count": 0, "total_players": 2},
 		{"is_local": false, "team_enabled": false, "team_count": 0, "total_players": 8},
-		{"is_local": true, "team_enabled": false, "team_count": 0, "total_players": 4},
 		{"is_local": false, "team_enabled": true, "team_count": 2, "total_players": 2, "teams": {1: 1, 2: 2}},
 		{"is_local": false, "team_enabled": true, "team_count": 2, "total_players": 4, "teams": {1: 1, 2: 1, 3: 2, 4: 2}},
 		{"is_local": false, "team_enabled": true, "team_count": 3, "total_players": 6, "teams": {1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3}},
 		{"is_local": false, "team_enabled": true, "team_count": 4, "total_players": 8, "teams": {1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4}},
 	]:
 		var res_ok: Dictionary = sdk.evaluate_minigame_eligibility(vg_spec, ok_ctx)
-		if not _expect(bool(res_ok["eligible"]), "valid FFA/couch/2-4 team config must be eligible: " + str(ok_ctx)):
+		if not _expect(bool(res_ok["eligible"]), "valid FFA/2-4 team config must be eligible: " + str(ok_ctx)):
 			return
 
 	# 3. Team Party state + Voltage Greed 2-team Stage live HUD & score sync
@@ -240,7 +240,44 @@ func _run() -> void:
 		return
 	if not _expect(int(tp._hud_wins.get(1, 0)) == 1, "team-party win counter must increment for Team 1"):
 		return
-	minigame_inst.queue_free()
+	minigame_inst.free()
+
+	# Regression: official_minigame.initialize() must mark Lobby Bots as is_ai=true and high-ID humans as is_ai=false
+	var mock_bots := Node.new()
+	var bots_script := GDScript.new()
+	bots_script.source_code = "extends Node\nconst FIRST_ID := 2147483647\nvar bots: Dictionary = {2147483646: 1}\n"
+	bots_script.reload()
+	mock_bots.set_script(bots_script)
+	root.add_child(mock_bots)
+	var pm_bot_node: Node = root.get_node("PlayerManager")
+	var orig_bot_pres: Dictionary = (pm_bot_node.get("player_presences") as Dictionary).duplicate()
+	var p_stub := GDScript.new()
+	p_stub.source_code = "extends Node\nvar network_name: String = 'P'\nvar customization: Array = []\n"
+	p_stub.reload()
+	var p_host := Node.new()
+	p_host.set_script(p_stub)
+	p_host.set("network_name", "Host")
+	var p_human := Node.new()
+	p_human.set_script(p_stub)
+	p_human.set("network_name", "HighIdHuman")
+	var p_bot := Node.new()
+	p_bot.set_script(p_stub)
+	p_bot.set("network_name", "Bot 1")
+	pm_bot_node.set("player_presences", {1: p_host, 2147483100: p_human, 2147483646: p_bot})
+	var mg_bot: Node = packed.instantiate()
+	root.add_child(mg_bot)
+	var st_bot: Node3D = mg_bot.get_node("Stage") as Node3D
+	st_bot._is_self_test = true
+	st_bot._standalone_mode = true
+	mg_bot.initialize(1, 1)
+	if not _expect(not bool((st_bot._players[1] as Dictionary)["is_ai"]) and not bool((st_bot._players[2147483100] as Dictionary)["is_ai"]) and bool((st_bot._players[2147483646] as Dictionary)["is_ai"]), "official_minigame.initialize must mark Lobby Bots is_ai=true and high-ID humans is_ai=false"):
+		return
+	mg_bot.free()
+	mock_bots.free()
+	p_host.free()
+	p_human.free()
+	p_bot.free()
+	pm_bot_node.set("player_presences", orig_bot_pres)
 
 	# 4. 4-team (2v2v2v2) Stage: 2nd fry elimination updates team-party HUD + snapshot round-trip + score sync
 	tp.set_team_mode(4)
@@ -348,7 +385,7 @@ func _run() -> void:
 	root.add_child(mp_local)
 	root.add_child(local_node)
 	local_node.generate_session_playlist()
-	if not _expect(local_node.session_minigame_list.has(vg_slot), "local couch playlist must include voltage-greed"):
+	if not _expect(not local_node.session_minigame_list.has(vg_slot), "local couch playlist must EXCLUDE allow_local_couch=false voltage-greed"):
 		return
 	gm_node.set("local_game", false)
 
@@ -363,20 +400,54 @@ func _run() -> void:
 		if not _expect(game_node.session_minigame_list.has(vg_slot), "%d-team playlist must include voltage-greed" % t_mode):
 			return
 
-	# Load dynamic slot & check mpm_custom_team_game=false in FFA
+	# Load dynamic slot & check mpm_custom_team_game=false in FFA, plus PauseMenu cursor target reset
+	var pause_script := GDScript.new()
+	pause_script.source_code = "extends Node\nvar game_target_can_set_cursor: bool = true\nvar game_target_cursor_active: bool = true\nvar game_target_cursor_visible: bool = true\n"
+	pause_script.reload()
+	var pm_mock: Node = pause_script.new()
+	pm_mock.name = "PauseMenu"
+	root.add_child(pm_mock)
 	tp.set_team_mode(0)
 	game_node.load_minigame(vg_slot, false, 1)
 	if not _expect(game_node.minigame != null and game_node.minigame.has_node("Stage"), "override_game.load_minigame must instantiate dynamic voltage-greed slot with Stage"):
 		return
+	if not _expect(not bool(pm_mock.get(&"game_target_can_set_cursor")) and not bool(pm_mock.get(&"game_target_cursor_active")) and not bool(pm_mock.get(&"game_target_cursor_visible")), "keyboard minigame official_minigame._ready must reset PauseMenu cursor targets to false"):
+		return
+	pm_mock.free()
+
+	# Regression: online game.gd:_ready() calls generate_session_playlist() before PlayerManager.add_player();
+	# selecting ONLY voltage-greed must keep vg_slot instead of falling back to ExplodingCollarRace (1).
+	var pm_node: Node = root.get_node("PlayerManager")
+	var saved_presences: Dictionary = (pm_node.get("player_presences") as Dictionary).duplicate()
+	pm_node.set("player_presences", {})
+	var globals_node: Node = root.get_node("Globals")
+	var saved_default: Array = (globals_node.get("default_playlist") as Array).duplicate()
+	var saved_session: Array = (globals_node.get("session_playlist") as Array).duplicate()
+	globals_node.set("default_playlist", [MinigameListResource.create(1, 3), MinigameListResource.create(vg_slot, 1)])
+	globals_node.set("session_playlist", [MinigameListResource.create(vg_slot, 1)])
+	gm_node.set("custom_game", true)
+	gm_node.set("arcade_game", false)
+	game_node.generate_session_playlist()
+	if not _expect(game_node.session_minigame_list.size() == 1 and int(game_node.session_minigame_list[0]) == vg_slot, "custom playlist with only voltage-greed must not fall back to Minefield (got %s)" % str(game_node.session_minigame_list)):
+		return
+	gm_node.set("custom_game", false)
+	globals_node.set("default_playlist", saved_default)
+	globals_node.set("session_playlist", saved_session)
+	pm_node.set("player_presences", saved_presences)
 
 	var picker_script := ResourceLoader.load("res://minigames/intermission_new/components/intermission_game_picker.gd") as GDScript
 	var picker_node = picker_script.new()
 	var im_mgr := Node.new()
 	var im_script := GDScript.new()
-	im_script.source_code = "extends Node\nvar minigame_icon_resource_array: Array = []\n"
+	im_script.source_code = "extends Node\nvar minigame_icon_resource_array: Array = []\nvar game = null\n"
 	im_script.reload()
 	im_mgr.set_script(im_script)
+	im_mgr.game = game_node
 	picker_node.intermission_manager = im_mgr
+	var icon_stub_script := GDScript.new()
+	icon_stub_script.source_code = "extends RefCounted\nvar minigame_identifier: int = %d\nvar icons_array_assigned_index: int = 5\n" % vg_slot
+	icon_stub_script.reload()
+	picker_node.active_icons.append(icon_stub_script.new())
 	root.add_child(im_mgr)
 	root.add_child(picker_node)
 	var found_icon_res: bool = false
@@ -386,8 +457,12 @@ func _run() -> void:
 			break
 	if not _expect(found_icon_res, "override_picker must register Intermission_IconResource for dynamic slot"):
 		return
+	picker_node.pick_next_game(vg_slot, 0)
+	if not _expect(int(game_node.session_next_minigame_identifier) == vg_slot and int(picker_node.last_moved_grid_idx) == 5, "override_picker.pick_next_game must preserve voltage-greed slot"):
+		return
 
 	print("VOLTAGE_GREED_TEAM_INTEGRATION_PASSED slot=%d" % vg_slot)
+	item_vg.add_button.free()
 	item_vg.name_label.free()
 	item_vg.minigame_icon.free()
 	item_vg.free()

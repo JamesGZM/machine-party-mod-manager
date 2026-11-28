@@ -17,12 +17,19 @@ func is_active() -> bool:
 	return _lobby != null and is_instance_valid(_lobby) and _lobby.is_inside_tree()
 
 
+func _sync_active_meta() -> void:
+	if is_active() and not _panels.is_empty():
+		Engine.set_meta(META_V2, true)
+	elif Engine.has_meta(META_V2):
+		Engine.remove_meta(META_V2)
+
+
 func attach_lobby(lobby: Node) -> void:
 	if lobby == null or not is_instance_valid(lobby):
 		return
 	_lobby = lobby
 	_accum = 0.0
-	Engine.set_meta(META_V2, true)
+	_sync_active_meta()
 	var cb := Callable(self, "detach_lobby")
 	if not lobby.tree_exiting.is_connected(cb):
 		lobby.tree_exiting.connect(cb, CONNECT_ONE_SHOT)
@@ -52,6 +59,7 @@ func register_panel(ctrl: Control) -> void:
 			"dx": 0.0,
 			"dy": 0.0,
 		}
+	_sync_active_meta()
 
 
 func step(delta: float) -> void:
@@ -96,6 +104,7 @@ func layout() -> void:
 		)
 		items.append({"ctrl": ctrl, "st": st, "base": base_rect, "order": _panels.find(ctrl)})
 	_panels = alive
+	_sync_active_meta()
 
 	if items.size() < 2:
 		for item in items:

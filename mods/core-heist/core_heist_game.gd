@@ -99,6 +99,7 @@ var _bat_vis_cache: Array = []
 var _cam_base_pos: Vector3 = Vector3.ZERO
 var _cam_shake: float = 0.0
 var _prev_action_pressed: bool = false
+var _wait_action_release: bool = false
 var _input_send_accum: float = 0.0
 var _pending_client_action: bool = false
 var _pck_mounted: bool = false
@@ -364,6 +365,8 @@ func _setup_match_local(round_idx: int, seed_val: int, roster: Array, all_ai: bo
 	_client_core_warn = false
 	_client_core_warn_z = 3.0
 	_overdrive_announced = false
+	_prev_action_pressed = false
+	_wait_action_release = false
 	_players.clear()
 	_client_inputs.clear()
 	_batteries.clear()
@@ -872,7 +875,24 @@ func _exit_tree() -> void:
 		_fx_pool.clear()
 
 
+func _is_pause_menu_open() -> bool:
+	if get_tree() == null:
+		return false
+	if get_tree().paused:
+		return true
+	var root_node: Node = get_tree().root
+	if root_node != null:
+		var pm: Node = root_node.get_node_or_null("PauseMenu")
+		if pm != null and bool(pm.get("active")):
+			return true
+	return false
+
+
 func _read_local_input() -> Dictionary:
+	if _is_pause_menu_open():
+		_prev_action_pressed = false
+		_wait_action_release = true
+		return {"move": Vector2.ZERO, "action": false}
 	var mv := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_action_pressed("ui_left"):
 		mv.x -= 1.0
@@ -885,6 +905,11 @@ func _read_local_input() -> Dictionary:
 	if mv.length() > 1.0:
 		mv = mv.normalized()
 	var down: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_action_pressed("ui_accept")
+	if _wait_action_release:
+		if not down:
+			_wait_action_release = false
+		_prev_action_pressed = down
+		return {"move": mv, "action": false}
 	var pressed: bool = down and not _prev_action_pressed
 	_prev_action_pressed = down
 	return {"move": mv, "action": pressed}
@@ -1493,11 +1518,25 @@ func _finish_match() -> void:
 		return
 	_phase = PH_ENDED
 	_recompute_team_scores()
+	var team_rank_points: Dictionary = {}
+	var active_count: int = _active_team_ids.size()
+	for raw_tid in _active_team_ids:
+		var tid: int = int(raw_tid)
+		var sc: int = int(_team_scores.get(tid, 0))
+		if sc <= 0:
+			team_rank_points[tid] = 0
+		else:
+			var higher_count: int = 0
+			for raw_other in _active_team_ids:
+				var otid: int = int(raw_other)
+				if otid != tid and int(_team_scores.get(otid, 0)) > sc:
+					higher_count += 1
+			team_rank_points[tid] = maxi(1, active_count - higher_count)
 	var raw_scores: Dictionary = {}
 	for raw_nid in _players.keys():
 		var nid: int = int(raw_nid)
 		var tid: int = int((_players[nid] as Dictionary).get("team_id", 0))
-		raw_scores[nid] = int(_team_scores.get(tid, 0))
+		raw_scores[nid] = int(team_rank_points.get(tid, 0))
 	var final_scores: Dictionary = raw_scores
 	if _team != null:
 		final_scores = _team.sync_scores(raw_scores, []) as Dictionary
@@ -1616,7 +1655,6 @@ func _rpc_round_end(final_scores: Dictionary, team_scores_snap: Dictionary = {})
 		_team_scores = team_scores_snap.duplicate()
 	if _hud != null and not _is_self_test:
 		_hud.show_results(_active_team_ids, _team_scores, _winning_teams(), _standalone_mode)
-	round_finished.emit(final_scores)
 
 
 func _is_local_in_resonance() -> bool:

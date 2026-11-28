@@ -127,7 +127,8 @@ func _run() -> void:
 			break
 	if not _expect(bs_slot >= 1000, "bonus-standoff must receive dynamic Hub v2 slot >= 1000, got %d" % bs_slot):
 		return
-	if not _expect(bs_spec.get("icon_texture", null) is Texture2D, "bonus-standoff must register a non-null Texture2D icon"):
+	var bs_icon = bs_spec.get("icon_texture", null)
+	if not _expect(bs_icon is Texture2D and (bs_icon as Texture2D).get_size() == Vector2(256, 256), "bonus-standoff must register a 256x256 Texture2D icon"):
 		return
 
 	# 1b. FX pool setup/clear_all replay safety
@@ -477,14 +478,39 @@ func _run() -> void:
 	if not _expect(game_node.minigame != null and game_node.minigame.is_inside_tree() and game_node.minigame.has_node("Stage") and game_node.minigame.get_node("Stage").is_inside_tree(), "override_game.load_minigame must attach dynamic bonus-standoff slot and Stage into scene tree"):
 		return
 
+	# Regression: online game.gd:_ready() calls generate_session_playlist() before PlayerManager.add_player();
+	# selecting ONLY bonus-standoff must keep bs_slot instead of falling back to ExplodingCollarRace (1).
+	var reg_pm: Node = root.get_node("PlayerManager")
+	var reg_saved_presences: Dictionary = (reg_pm.get("player_presences") as Dictionary).duplicate()
+	reg_pm.set("player_presences", {})
+	var reg_globals: Node = root.get_node("Globals")
+	var reg_saved_default: Array = (reg_globals.get("default_playlist") as Array).duplicate()
+	var reg_saved_session: Array = (reg_globals.get("session_playlist") as Array).duplicate()
+	reg_globals.set("default_playlist", [MinigameListResource.create(1, 3), MinigameListResource.create(bs_slot, 1)])
+	reg_globals.set("session_playlist", [MinigameListResource.create(bs_slot, 1)])
+	gm_node.set("custom_game", true)
+	gm_node.set("arcade_game", false)
+	game_node.generate_session_playlist()
+	if not _expect(game_node.session_minigame_list.size() == 1 and int(game_node.session_minigame_list[0]) == bs_slot, "custom playlist with only bonus-standoff must not fall back to Minefield (got %s)" % str(game_node.session_minigame_list)):
+		return
+	gm_node.set("custom_game", false)
+	reg_globals.set("default_playlist", reg_saved_default)
+	reg_globals.set("session_playlist", reg_saved_session)
+	reg_pm.set("player_presences", reg_saved_presences)
+
 	var picker_script := ResourceLoader.load("res://minigames/intermission_new/components/intermission_game_picker.gd") as GDScript
 	var picker_node = picker_script.new()
 	var im_mgr := Node.new()
 	var im_script := GDScript.new()
-	im_script.source_code = "extends Node\nvar minigame_icon_resource_array: Array = []\n"
+	im_script.source_code = "extends Node\nvar minigame_icon_resource_array: Array = []\nvar game = null\n"
 	im_script.reload()
 	im_mgr.set_script(im_script)
+	im_mgr.game = game_node
 	picker_node.intermission_manager = im_mgr
+	var icon_stub_script := GDScript.new()
+	icon_stub_script.source_code = "extends RefCounted\nvar minigame_identifier: int = %d\nvar icons_array_assigned_index: int = 6\n" % bs_slot
+	icon_stub_script.reload()
+	picker_node.active_icons.append(icon_stub_script.new())
 	root.add_child(im_mgr)
 	root.add_child(picker_node)
 	var found_icon_res: bool = false
@@ -494,11 +520,15 @@ func _run() -> void:
 			break
 	if not _expect(found_icon_res, "override_picker must register Intermission_IconResource for dynamic slot"):
 		return
+	picker_node.pick_next_game(bs_slot, 0)
+	if not _expect(int(game_node.session_next_minigame_identifier) == bs_slot and int(picker_node.last_moved_grid_idx) == 6, "override_picker.pick_next_game must preserve bonus-standoff slot"):
+		return
 
 	print("BONUS_STANDOFF_TEAM_INTEGRATION_PASSED slot=%d" % bs_slot)
 	backend_node.free()
 	net_node.set("active_backend", null)
 	im_mgr.minigame_icon_resource_array.clear()
+	item_bs.add_button.free()
 	item_bs.name_label.free()
 	item_bs.minigame_icon.free()
 	item_bs.free()

@@ -107,7 +107,7 @@ func _ensure_custom_icon_resources() -> void:
 					for k in raw_kb:
 						if k is String and InputIconMapping.InputAction.has(k):
 							kb_icons.append(int(InputIconMapping.InputAction[k]))
-						else:
+						elif k is int and InputIconMapping.InputAction.values().has(int(k)):
 							kb_icons.append(int(k))
 				ctrl.keyboard_icons = kb_icons
 				var pad_icons: Array[InputIconMapping.InputAction] = []
@@ -116,7 +116,7 @@ func _ensure_custom_icon_resources() -> void:
 					for p in raw_pad:
 						if p is String and InputIconMapping.InputAction.has(p):
 							pad_icons.append(int(InputIconMapping.InputAction[p]))
-						else:
+						elif p is int and InputIconMapping.InputAction.values().has(int(p)):
 							pad_icons.append(int(p))
 				ctrl.controller_icons = pad_icons
 				controls.append(ctrl)
@@ -131,9 +131,12 @@ func _apply_custom_title(slot_id: int) -> void:
 	if not (spec is Dictionary):
 		return
 	var title: String = _resolve_callable_string(spec as Dictionary, "display_name", str(spec.get("mod_id", str(slot_id))))
-	var label_text: String = tr("LOC_IM_NEXT_SIMULATION") % title
-	next_minigame_label.text = label_text
-	next_minigame_label_higher.text = label_text
+	var fmt: String = tr("LOC_IM_NEXT_SIMULATION")
+	var label_text: String = (fmt % title) if fmt.contains("%") else ("%s: %s" % [fmt, title])
+	if next_minigame_label != null:
+		next_minigame_label.text = label_text
+	if next_minigame_label_higher != null:
+		next_minigame_label_higher.text = label_text
 
 
 func _ready() -> void:
@@ -263,8 +266,27 @@ func debug_update() -> void:
 
 
 func pick_next_game(index: int, random_active_index_icon_index: int):
-	super(index, random_active_index_icon_index)
+	var custom_map: Dictionary = _get_custom_minigames()
+	var is_vanilla_enum: bool = Globals.MinigameIdentifier.values().has(index)
+	if is_vanilla_enum or not custom_map.has(index):
+		super(index, random_active_index_icon_index)
+		_apply_custom_title(int(index))
+		return
+
+	_ensure_custom_icon_resources()
+	if intermission_manager != null and intermission_manager.game != null:
+		var list_idx: int = intermission_manager.game.session_minigame_list.find(index)
+		intermission_manager.game.session_next_minigame_index = list_idx if list_idx >= 0 else 0
+		intermission_manager.game.session_next_minigame_identifier = index
+	debug_active_identifier = index
 	_apply_custom_title(int(index))
+
+	var grid_icon_index_to_move_to: int = 0
+	for icon_item in active_icons:
+		if icon_item != null and int(icon_item.minigame_identifier) == index:
+			grid_icon_index_to_move_to = int(icon_item.icons_array_assigned_index)
+			break
+	move_viewfinder(grid_icon_index_to_move_to, false)
 
 
 func set_viewfinder_for_briefing_screen(minigame_identifier: Globals.MinigameIdentifier):

@@ -5,6 +5,9 @@ extends "res://scripts/scenes/game/game.gd"
 ## into Official Default, Custom Playlist, and Arcade random minigame pools.
 
 
+var _mpm_uncommitted_scores_pending: bool = false
+
+
 static func _get_custom_minigames() -> Dictionary:
 	var raw = Engine.get_meta("_mpm_custom_minigames", {})
 	if raw is Dictionary:
@@ -51,6 +54,43 @@ static func _is_slot_eligible(slot_id: int, custom_map: Dictionary) -> bool:
 	return true
 
 
+static func _maybe_restore_saved_custom_playlist(custom_map: Dictionary) -> void:
+	if not GameManager.custom_game or GameManager.arcade_game:
+		return
+	if not (&"playlist_save_path" in Globals):
+		return
+	var save_path: String = str(Globals.get(&"playlist_save_path"))
+	if save_path.is_empty():
+		return
+	if not Engine.has_meta(&"mpm_core"):
+		return
+	var core_raw = Engine.get_meta(&"mpm_core")
+	if not (core_raw is Dictionary):
+		return
+	var sdk = (core_raw as Dictionary).get("minigame_sdk", null)
+	if sdk == null:
+		return
+	var restored: Array = []
+	if sdk.has_method("restore_custom_playlist_sidecar_state"):
+		var state = sdk.restore_custom_playlist_sidecar_state(custom_map, save_path, Globals.MinigameIdentifier.values())
+		if not (state is Dictionary) or not bool((state as Dictionary).get("matched", false)):
+			return
+		var entries_raw = (state as Dictionary).get("entries", [])
+		if entries_raw is Array:
+			restored = entries_raw as Array
+	elif sdk.has_method("restore_custom_playlist_sidecar"):
+		restored = sdk.restore_custom_playlist_sidecar(custom_map, save_path, Globals.MinigameIdentifier.values())
+		if restored.is_empty():
+			return
+	else:
+		return
+	Globals.session_playlist.clear()
+	for entry in restored:
+		if entry is Dictionary:
+			var d: Dictionary = entry as Dictionary
+			Globals.session_playlist.append(MinigameListResource.create(int(d["gid"]), int(d["r"])))
+
+
 func generate_session_playlist() -> void:
 	var custom_map: Dictionary = _get_custom_minigames()
 	var custom_slots: Array = _sorted_custom_slots(custom_map)
@@ -58,6 +98,7 @@ func generate_session_playlist() -> void:
 	session_minigame_rounds.clear()
 
 	if GameManager.custom_game:
+		_maybe_restore_saved_custom_playlist(custom_map)
 		if Globals.session_playlist.is_empty():
 			for mlr in Globals.default_playlist:
 				Globals.session_playlist.append(mlr)
@@ -133,8 +174,13 @@ func generate_session_playlist() -> void:
 
 
 func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: bool, _total_rounds: int = -1):
+	if multiplayer.is_server() and not _is_round:
+		_mpm_uncommitted_scores_pending = false
 	var custom_map: Dictionary = _get_custom_minigames()
 	var slot_id: int = int(minigame_identifier)
+	if slot_id >= 1000 and not custom_map.has(slot_id) and not Globals.MinigamePaths.has(minigame_identifier):
+		push_error("[mpm-core] Missing custom minigame mod for dynamic slot %d; verify all peers have matching mod versions." % slot_id)
+		return
 	if not custom_map.has(slot_id) or Globals.MinigamePaths.has(minigame_identifier):
 		return await super(minigame_identifier, _is_round, _total_rounds)
 
@@ -155,11 +201,23 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 		DecalManager.clear_rpc.rpc()
 		PropManager.clear_rpc.rpc()
 
-	if minigame != null:
-		minigame.minigame_loaded.disconnect(_on_minigame_loaded)
-		minigame.minigame_ready.disconnect(_on_minigame_ready)
-		minigame.cleanup_rpc.rpc()
-		await get_tree().create_timer(1.0).timeout
+	if is_instance_valid(minigame):
+		var prev_minigame = minigame
+		minigame = null
+		if prev_minigame.minigame_loaded.is_connected(_on_minigame_loaded):
+			prev_minigame.minigame_loaded.disconnect(_on_minigame_loaded)
+		if prev_minigame.minigame_ready.is_connected(_on_minigame_ready):
+			prev_minigame.minigame_ready.disconnect(_on_minigame_ready)
+		if multiplayer.is_server():
+			if not prev_minigame.is_queued_for_deletion():
+				prev_minigame.cleanup_rpc.rpc()
+				await get_tree().create_timer(1.0).timeout
+		else:
+			if not prev_minigame.is_queued_for_deletion():
+				prev_minigame.cleanup()
+				prev_minigame.queue_free()
+			if is_instance_valid(prev_minigame) and prev_minigame.get_parent() != null:
+				prev_minigame.get_parent().remove_child(prev_minigame)
 
 	var minigame_instance = minigame_scene.instantiate()
 	minigame = minigame_instance
@@ -180,6 +238,41 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 			debug_player_handler.update_ui_visibility()
 		)
 
+	for ch in minigame_parent.get_children():
+		if is_instance_valid(ch) and ch.is_queued_for_deletion():
+			minigame_parent.remove_child(ch)
+
 	GameManager.minigame_loaded.emit(minigame_identifier)
 	GameManager.current_minigame_identifier = minigame_identifier
 	minigame_parent.add_child(minigame_instance, true)
+
+
+func _on_minigame_player_score_finalized(player_scores):
+	super(player_scores)
+	if multiplayer.is_server() and not is_current_game_cutscene() and is_instance_valid(minigame) and bool(minigame.get_meta(&"_mpm_celebration_scores_pending", false)) and player_scores is Dictionary and not player_scores.is_empty():
+		_mpm_uncommitted_scores_pending = true
+
+
+func update_scores(more_rounds: bool):
+	super(more_rounds)
+	if not more_rounds:
+		_mpm_uncommitted_scores_pending = false
+		if is_instance_valid(minigame):
+			minigame.set_meta(&"_mpm_celebration_scores_pending", false)
+
+
+func clear_game_scores():
+	super()
+	_mpm_uncommitted_scores_pending = false
+
+
+func _on_peer_disconnected(_network_id: int):
+	if not is_viewing_final_credits and multiplayer.is_server() and _mpm_uncommitted_scores_pending:
+		var pending_round: int = int(round_score_by_network_id.get(_network_id, 0))
+		var pending_game: int = int(game_score_by_network_id.get(_network_id, 0))
+		var pending_total: int = pending_round + pending_game
+		if pending_total != 0 and not is_current_game_cutscene():
+			total_score_by_network_id[_network_id] = int(total_score_by_network_id.get(_network_id, 0)) + pending_total
+			round_score_by_network_id[_network_id] = 0
+			game_score_by_network_id[_network_id] = 0
+	super(_network_id)

@@ -169,84 +169,34 @@ static func _torus_mesh(inner_r: float, outer_r: float, rings: int = 28) -> Toru
 	return m
 
 
-static func _draw_line_px(img: Image, p0: Vector2, p1: Vector2, col: Color, thickness: float) -> void:
-	var steps: int = maxi(4, int(ceil(p0.distance_to(p1) * 1.6)))
-	var r: float = thickness * 0.5
-	var r_ceil: int = int(ceil(r))
-	var w: int = img.get_width()
-	var h: int = img.get_height()
-	for i in range(steps + 1):
-		var t: float = float(i) / float(steps)
-		var pt: Vector2 = p0.lerp(p1, t)
-		for dy in range(-r_ceil, r_ceil + 1):
-			for dx in range(-r_ceil, r_ceil + 1):
-				if float(dx * dx + dy * dy) <= r * r + 0.15:
-					var px: int = int(round(pt.x)) + dx
-					var py: int = int(round(pt.y)) + dy
-					if px >= 0 and px < w and py >= 0 and py < h:
-						img.set_pixel(px, py, col)
-
-
 static func build_voltage_greed_icon() -> Texture2D:
-	# 128x128 industrial electric-chair & analog overload needle-gauge CRT icon.
-	var w: int = 128
-	var h: int = 128
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.08, 0.06, 0.05, 1.0))
-
-	for y in range(h):
-		for x in range(w):
-			if x < 5 or x >= w - 5 or y < 5 or y >= h - 5:
-				var is_rivet: bool = ((x < 10 or x >= w - 10) and (y < 10 or y >= h - 10))
-				img.set_pixel(x, y, Color(1.0, 0.80, 0.28, 1.0) if is_rivet else Color(0.68, 0.42, 0.14, 1.0))
-				continue
-			var gx: float = (float(x) - 64.0) / 56.0
-			var gy: float = (float(y) - 52.0) / 56.0
-			var gd2: float = gx * gx + gy * gy
-			if gd2 < 1.0:
-				var glow: float = (1.0 - gd2) * 0.24
-				img.set_pixel(x, y, Color(0.08 + glow * 1.15, 0.06 + glow * 0.56, 0.05 + glow * 0.12, 1.0))
-
-			var dx: float = float(x) - 64.0
-			var dy: float = float(y) - 58.0
-			var dist: float = sqrt(dx * dx + dy * dy)
-			if dy <= 6.0 and dist >= 27.0 and dist <= 38.0:
-				var ang: float = atan2(-dy, dx)
-				if ang >= -0.15 and ang <= PI + 0.15:
-					if ang < PI * 0.32:
-						img.set_pixel(x, y, Color(1.0, 0.24, 0.14, 1.0))
-					elif ang < PI * 0.62:
-						img.set_pixel(x, y, Color(1.0, 0.72, 0.18, 1.0))
-					else:
-						img.set_pixel(x, y, Color(0.45, 0.88, 0.44, 1.0))
-			elif dy <= 6.0 and dist < 27.0:
-				img.set_pixel(x, y, Color(0.13, 0.11, 0.10, 1.0))
-
-			if y >= 72 and y <= 104 and absf(float(x - 64)) <= 18.0:
-				if y <= 84 and absf(float(x - 64)) <= 12.0:
-					img.set_pixel(x, y, Color(0.32, 0.26, 0.22, 1.0))
-				elif y >= 85 and y <= 93:
-					img.set_pixel(x, y, Color(0.56, 0.44, 0.28, 1.0))
-				elif y > 93 and (absf(float(x - 51)) <= 3.0 or absf(float(x - 77)) <= 3.0):
-					img.set_pixel(x, y, Color(0.42, 0.36, 0.32, 1.0))
-			if y >= 63 and y <= 70 and absf(float(x - 64)) <= 10.0:
-				img.set_pixel(x, y, Color(0.95, 0.68, 0.20, 1.0))
-			if y >= 105 and y <= 113 and x >= 18 and x <= w - 19:
-				var stripe: bool = ((x + y) / 6) % 2 == 0
-				img.set_pixel(x, y, Color(0.98, 0.72, 0.14, 1.0) if stripe else Color(0.15, 0.12, 0.10, 1.0))
-
-	_draw_line_px(img, Vector2(64.0, 58.0), Vector2(89.0, 34.0), Color(1.0, 0.24, 0.12, 1.0), 4.0)
-	_draw_line_px(img, Vector2(64.0, 58.0), Vector2(64.0, 58.0), Color(1.0, 0.88, 0.34, 1.0), 8.0)
-
-	_draw_line_px(img, Vector2(24.0, 58.0), Vector2(36.0, 74.0), Color(0.45, 0.92, 1.0, 1.0), 3.0)
-	_draw_line_px(img, Vector2(36.0, 74.0), Vector2(27.0, 78.0), Color(0.45, 0.92, 1.0, 1.0), 3.0)
-	_draw_line_px(img, Vector2(27.0, 78.0), Vector2(40.0, 96.0), Color(1.0, 0.94, 0.45, 1.0), 3.0)
-
-	_draw_line_px(img, Vector2(104.0, 58.0), Vector2(92.0, 74.0), Color(0.45, 0.92, 1.0, 1.0), 3.0)
-	_draw_line_px(img, Vector2(92.0, 74.0), Vector2(101.0, 78.0), Color(0.45, 0.92, 1.0, 1.0), 3.0)
-	_draw_line_px(img, Vector2(101.0, 78.0), Vector2(88.0, 96.0), Color(1.0, 0.94, 0.45, 1.0), 3.0)
-
-	return ImageTexture.create_from_image(img)
+	## 256x256 monochrome (#000 / #e5e5e5) CRT silhouette: overload gauge, knife switch & lightning arcs.
+	var image := Image.new()
+	image.load_svg_from_string("""
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+	  <rect width="256" height="256" fill="#000"/>
+	  <g fill="#e5e5e5">
+	    <!-- Semicircular overload dial -->
+	    <path d="M46 124a82 82 0 0 1 164 0h-28a54 54 0 0 0-108 0z"/>
+	    <!-- Dial segment notches -->
+	    <rect x="124" y="34" width="8" height="26" fill="#000"/>
+	    <path d="M72 62l18 18-6 6-18-18z" fill="#000"/>
+	    <path d="M184 62l-18 18 6 6 18-18z" fill="#000"/>
+	    <!-- Needle pointing into overload zone + center hub -->
+	    <polygon points="121,126 135,126 196,62 184,52" stroke="#000" stroke-width="9" stroke-linejoin="round"/>
+	    <circle cx="128" cy="126" r="16" stroke="#000" stroke-width="7"/>
+	    <circle cx="128" cy="126" r="6" fill="#000"/>
+	    <!-- Left & right lightning bolts -->
+	    <polygon points="56,126 30,170 48,170 32,216 74,162 54,162"/>
+	    <polygon points="200,126 226,170 208,170 224,216 182,162 202,162"/>
+	    <!-- Industrial knife-switch / lever base -->
+	    <rect x="80" y="198" width="96" height="24" rx="5"/>
+	    <rect x="92" y="156" width="18" height="44" rx="3"/>
+	    <rect x="146" y="156" width="18" height="44" rx="3"/>
+	    <rect x="86" y="148" width="84" height="16" rx="4" stroke="#000" stroke-width="5"/>
+	  </g>
+	</svg>""")
+	return ImageTexture.create_from_image(image)
 
 
 static func build_stage(parent: Node3D, cfg_script) -> Dictionary:

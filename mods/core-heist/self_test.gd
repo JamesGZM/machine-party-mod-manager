@@ -406,6 +406,31 @@ func run_self_tests(stage: Node3D) -> void:
 	if solo_hud._layer != null and is_instance_valid(solo_hud._layer):
 		solo_hud._layer.queue_free()
 
+	# PauseMenu active must block local movement/action input and latch action edge across unpause
+	await stage.get_tree().process_frame
+	var pm_script := GDScript.new()
+	pm_script.source_code = "extends Node\nvar active: bool = true\n"
+	pm_script.reload()
+	var mock_pm := Node.new()
+	mock_pm.name = "PauseMenu"
+	mock_pm.set_script(pm_script)
+	stage.get_tree().root.add_child(mock_pm)
+	Input.action_press("ui_left")
+	Input.action_press("ui_accept")
+	var paused_inp: Dictionary = stage._read_local_input()
+	mock_pm.set("active", false)
+	var resume_held: Dictionary = stage._read_local_input()
+	Input.action_release("ui_accept")
+	stage._read_local_input()
+	Input.action_press("ui_accept")
+	var after_repress: Dictionary = stage._read_local_input()
+	var pause_blocked: bool = (paused_inp["move"] as Vector2) == Vector2.ZERO and not bool(paused_inp["action"]) and not bool(resume_held["action"]) and bool(after_repress["action"])
+	Input.action_release("ui_left")
+	Input.action_release("ui_accept")
+	mock_pm.free()
+	if not _expect(stage, pause_blocked, "PauseMenu must block paused input and require key release before firing action after unpause"):
+		return
+
 	# 9. Full 75s stress simulations for BOTH 4v4 (2x4) and 2v2v2v2 (4x2)
 	var dt: float = 1.0 / 60.0
 	var last_total_pts: int = 0

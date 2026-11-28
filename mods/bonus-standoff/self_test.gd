@@ -324,6 +324,18 @@ func run_self_tests(stage: Node3D) -> void:
 		return
 	if not _expect(stage, stage.submit_action(1, cfg.ACT_SHOOT, 3, false) and int(stage.get_player_state(1)["action"]) == cfg.ACT_GRAB, "Un-locked choice preview must not lock shoot"):
 		return
+	# Host unlocked hover target independent validation when hovered rival P4 disconnects
+	stage._local_pick_locked = false
+	stage._local_pick_target = 4
+	(stage._players[1] as Dictionary)["aim_target_nid"] = 3
+	# Disconnect P4 temporarily? Test with P3/P4: hover P4 then lock P4 later? Better check on separate setup or check after re-setup below:
+	# Actually test on fresh P1 unlocked hover before locking P1!
+	stage.player_disconnected(4)
+	if not _expect(stage, int(stage._local_pick_target) != 4 and stage._is_valid_target(1, int(stage._local_pick_target)), "Host unlocked preview _local_pick_target must rotate off disconnected target even when authoritative aim_target_nid differed"):
+		return
+	# Restore P4 for team disconnect scenario below
+	stage.setup_headless_match(roster_t, true, 20261128, false)
+	stage.begin_round_for_test(0, 3.5)
 	# P4 locks DUCK while its preview aim was P3; P1 locks SHOOT on P3; AI P2 locks SHOOT on P3 -> P3 disconnects!
 	stage.submit_action(4, cfg.ACT_DUCK, 0, true)
 	(stage._players[4] as Dictionary)["aim_target_nid"] = 3
@@ -336,16 +348,19 @@ func run_self_tests(stage: Node3D) -> void:
 	stage.player_disconnected(3)
 	var p1_dc: Dictionary = stage.get_player_state(1)
 	var p4_dc: Dictionary = stage.get_player_state(4)
-	if not _expect(stage, not bool(p1_dc["locked_in"]) and int(p1_dc["action"]) == cfg.ACT_GRAB, "Target disconnect in CHOOSE must unlock shooter"):
+	var snap_after_dc: Dictionary = (stage.get_network_snapshot_for_test()["players"] as Dictionary)
+	if not _expect(stage, bool(p1_dc["locked_in"]) and bool((snap_after_dc[1] as Dictionary)["locked_in"]), "Target disconnect in CHOOSE must preserve shooter public locked_in to prevent target leak"):
 		return
 	if not _expect(stage, bool(p4_dc["locked_in"]) and int(p4_dc["action"]) == cfg.ACT_DUCK, "Target disconnect must NEVER revert already-locked ACT_DUCK to ACT_GRAB"):
 		return
-	stage.step_simulation(0.6)
-	var p2_re: Dictionary = stage.get_player_state(2)
-	if not _expect(stage, bool(p2_re["locked_in"]) and int(p2_re["aim_target_nid"]) == 4, "AI bot must re-lock onto remaining enemy P4 after P3 disconnects"):
+	var p1_ammo_pre: int = int(p1_dc["ammo"])
+	stage.step_simulation(3.6) # advance to PH_REVEAL -> P1 & P2 convert safely to ACT_GRAB without spending ammo
+	var p1_rev: Dictionary = stage.get_player_state(1)
+	var p2_rev: Dictionary = stage.get_player_state(2)
+	if not _expect(stage, stage._phase == stage.PH_REVEAL and int(p1_rev["action"]) == cfg.ACT_GRAB and int(p1_rev["ammo"]) == p1_ammo_pre and int(p2_rev["action"]) == cfg.ACT_GRAB, "Shooter whose target disconnected must fall back to ACT_GRAB at reveal without spending ammo"):
 		return
 
-	# Target disconnect during fast-forward countdown cancels fast-forward & restores remaining CHOOSE deadline
+	# Target disconnect during fast-forward countdown preserves fast-forward state (no shooter timing leak)
 	stage.setup_headless_match(roster_t, true, 20261128, false)
 	stage.begin_round_for_test(0, 3.5)
 	stage.submit_action(1, cfg.ACT_SHOOT, 3, true)
@@ -353,11 +368,11 @@ func run_self_tests(stage: Node3D) -> void:
 	stage.submit_action(3, cfg.ACT_GRAB, 0, true)
 	stage.submit_action(4, cfg.ACT_GRAB, 0, true)
 	stage.step_simulation(0.1) # all_locked triggers CHOOSE_FAST_FORWARD (0.45s)
-	stage.step_simulation(0.3) # timer now 0.15s, deadline timer still ~3.1s
+	stage.step_simulation(0.3) # timer now 0.15s
 	if not _expect(stage, stage._choose_fast_forwarded and stage._phase_timer <= 0.16, "All-locked players must engage CHOOSE_FAST_FORWARD near 0.15s before disconnect"):
 		return
 	stage.player_disconnected(3)
-	if not _expect(stage, stage._phase == stage.PH_CHOOSE and not stage._choose_fast_forwarded and stage._phase_timer > 2.5 and not bool(stage.get_player_state(1)["locked_in"]), "Target disconnect during fast-forward must unlock shooter and restore un-fast-forwarded CHOOSE deadline"):
+	if not _expect(stage, stage._phase == stage.PH_CHOOSE and stage._choose_fast_forwarded and bool(stage.get_player_state(1)["locked_in"]), "Target disconnect during fast-forward must keep locked_in and fast-forward intact to prevent target leak"):
 		return
 
 	# Disconnect entire rival team in Round 1 -> remaining team must still play all 5 rounds + receive Round 3 resupply
@@ -1056,6 +1071,31 @@ func run_self_tests(stage: Node3D) -> void:
 	mock_cm.free()
 	mock_gm.free()
 	if not _expect(stage, pending_on_pause and active_after_resume and clicked_on_first and restored_after_exit, "Controller pause -> stage load -> controller resume must show mouse, keep GameManager in mouse mode, register first click, and restore cleanly on exit (pend=%s act=%s click=%s rest=%s)" % [str(pending_on_pause), str(active_after_resume), str(clicked_on_first), str(restored_after_exit)]):
+		return
+
+	# Early reveal RPC buffering & private online seed check
+	stage.begin_round_for_test(2, 5.0)
+	stage._is_server_sim = false
+	stage._is_self_test = false
+	stage._banner_text = "ROUND 3/5"
+	stage._rpc_reveal_resolution(2, [], "EARLY_BANNER", Color.RED, true)
+	var held_in_choose: bool = (stage._banner_text == "ROUND 3/5")
+	stage._rpc_state_snapshot({"phase": stage.PH_REVEAL, "round_idx": 2, "phase_timer": 2.0, "choose_fast_forwarded": false, "players": {}})
+	var shown_on_reveal: bool = (stage._banner_text == "EARLY_BANNER")
+	# Late PH_REVEAL snapshot arriving after _rpc_round_end must not roll back phase or overwrite winner banner
+	stage._banner_text = ""
+	stage._rpc_round_end({1: 4}, [{"network_id": 1, "nickname": "P1"}], 0)
+	stage._banner_text = "WINNER_LOCKED"
+	stage._rpc_state_snapshot({"phase": stage.PH_REVEAL, "round_idx": 2, "phase_timer": 1.0, "choose_fast_forwarded": false, "players": {}})
+	stage._rpc_state_snapshot({"phase": stage.PH_ENDED, "round_idx": 2, "phase_timer": 0.0, "choose_fast_forwarded": false, "players": {}})
+	var end_locked_ok: bool = (stage._phase == stage.PH_ENDED and stage._banner_text == "WINNER_LOCKED")
+	stage._is_server_sim = true
+	stage._standalone_mode = false
+	var bs1: int = stage._pick_match_seed(1)
+	var bs2: int = stage._pick_match_seed(1)
+	var bs3: int = stage._pick_match_seed(1)
+	stage._is_self_test = true
+	if not _expect(stage, held_in_choose and shown_on_reveal and end_locked_ok and not (bs1 == bs2 and bs2 == bs3), "Client reveal banner must wait for PH_REVEAL, PH_ENDED must ignore stale PH_REVEAL snapshots, and host seed must randomize"):
 		return
 
 	print("BONUS_STANDOFF_SELF_TEST_PASSED")

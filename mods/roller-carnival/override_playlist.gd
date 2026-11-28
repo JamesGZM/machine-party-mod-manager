@@ -5,6 +5,17 @@ extends "res://scenes/lobby/components/playlist_handler.gd"
 ## in the Custom Playlist selector with their localized names and icons.
 
 
+class _DragRefreshHook extends Control:
+	var on_drag_end: Callable = Callable()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_DRAG_END and on_drag_end.is_valid():
+			on_drag_end.call_deferred()
+
+
+var _drag_hook: _DragRefreshHook = null
+
+
 static func _get_custom_minigames() -> Dictionary:
 	var raw = Engine.get_meta("_mpm_custom_minigames", {})
 	if raw is Dictionary:
@@ -98,9 +109,14 @@ func _apply_custom_item_visuals(item: MinigameListItem, custom_map: Dictionary, 
 	var hard_blocked: bool = bool(res.get("hard_blocked", false))
 	item.set_meta(&"_mpm_hard_blocked", hard_blocked)
 	if is_selected:
-		item.modulate = Color(0.68, 0.68, 0.68, 0.78) if hard_blocked else Color.WHITE
-	elif hard_blocked:
-		item.set_inactive(true)
+		if "modulate" in item:
+			item.modulate = Color(0.68, 0.68, 0.68, 0.78) if hard_blocked else Color.WHITE
+	else:
+		if "modulate" in item:
+			item.modulate = Color(0.55, 0.55, 0.55, 0.78) if hard_blocked else Color.WHITE
+		if "add_button" in item and item.add_button != null:
+			item.add_button.disabled = hard_blocked
+			item.add_button.modulate = Color(0.55, 0.55, 0.55, 0.35) if hard_blocked else Color.WHITE
 
 
 func _refresh_admission_states() -> void:
@@ -112,6 +128,10 @@ func _refresh_admission_states() -> void:
 			selected_ids[sid] = true
 			if custom_map.has(sid):
 				_apply_custom_item_visuals(sel, custom_map, true)
+			else:
+				sel.set_meta(&"_mpm_hard_blocked", false)
+				if "modulate" in sel:
+					sel.modulate = Color.WHITE
 	for b in all_minigames_list_items:
 		if not is_instance_valid(b):
 			continue
@@ -141,12 +161,21 @@ func _ready() -> void:
 			add_minigame_button(MinigameListItem.BehaviourType.All, slot_id)
 
 	load_current_playlist()
+	if _drag_hook == null:
+		_drag_hook = _DragRefreshHook.new()
+		_drag_hook.name = "MpmDragRefreshHook"
+		_drag_hook.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_drag_hook.on_drag_end = Callable(self, "_refresh_admission_states")
+		add_child(_drag_hook)
 	var bus = _get_event_bus()
 	if bus != null and bus.has_method("on"):
 		bus.on("team_party.state_changed", Callable(self, "_on_team_state_changed"))
 
 
 func _exit_tree() -> void:
+	if _drag_hook != null and is_instance_valid(_drag_hook):
+		_drag_hook.queue_free()
+	_drag_hook = null
 	var bus = _get_event_bus()
 	if bus != null and bus.has_method("off"):
 		bus.off("team_party.state_changed", Callable(self, "_on_team_state_changed"))
@@ -171,8 +200,54 @@ func _on_minigame_add_pressed(minigame_list_item, save_playlist: bool = true):
 	super(minigame_list_item, save_playlist)
 
 
+func _maybe_restore_saved_custom_playlist(custom_map: Dictionary) -> void:
+	if not GameManager.custom_game or GameManager.arcade_game:
+		return
+	if not (&"playlist_save_path" in Globals):
+		return
+	var save_path: String = str(Globals.get(&"playlist_save_path"))
+	if save_path.is_empty():
+		return
+	var sdk = _get_sdk()
+	if sdk == null:
+		return
+	var restored: Array = []
+	if sdk.has_method("restore_custom_playlist_sidecar_state"):
+		var state = sdk.restore_custom_playlist_sidecar_state(custom_map, save_path, Globals.MinigameIdentifier.values())
+		if not (state is Dictionary) or not bool((state as Dictionary).get("matched", false)):
+			return
+		var entries_raw = (state as Dictionary).get("entries", [])
+		if entries_raw is Array:
+			restored = entries_raw as Array
+	elif sdk.has_method("restore_custom_playlist_sidecar"):
+		restored = sdk.restore_custom_playlist_sidecar(custom_map, save_path, Globals.MinigameIdentifier.values())
+		if restored.is_empty():
+			return
+	else:
+		return
+	Globals.session_playlist.clear()
+	for entry in restored:
+		if entry is Dictionary:
+			var d: Dictionary = entry as Dictionary
+			Globals.session_playlist.append(MinigameListResource.create(int(d["gid"]), int(d["r"])))
+
+
+func _on_accept_button_pressed() -> void:
+	var sel_list = get("selected_minigames_list")
+	var has_selection: bool = sel_list != null and sel_list is Node and (sel_list as Node).get_child_count() > 0
+	super()
+	if has_selection and (&"playlist_save_path" in Globals):
+		var save_path: String = str(Globals.get(&"playlist_save_path"))
+		var sdk = _get_sdk()
+		if sdk != null and sdk.has_method("save_custom_playlist_sidecar") and not save_path.is_empty():
+			var ok: bool = bool(sdk.save_custom_playlist_sidecar(Globals.session_playlist, _get_custom_minigames(), save_path))
+			if not ok:
+				push_error("[mpm-core] Failed to save custom playlist sidecar: " + save_path)
+
+
 func load_current_playlist() -> void:
 	var custom_map: Dictionary = _get_custom_minigames()
+	_maybe_restore_saved_custom_playlist(custom_map)
 
 	for mli in selected_minigames_list_items:
 		if is_instance_valid(mli):

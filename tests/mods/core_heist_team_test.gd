@@ -128,7 +128,8 @@ func _run() -> void:
 			break
 	if not _expect(ch_slot >= 1000, "core-heist must receive dynamic Hub v2 slot >= 1000, got %d" % ch_slot):
 		return
-	if not _expect(ch_spec.get("icon_texture", null) is Texture2D, "core-heist must register a non-null Texture2D icon_texture"):
+	var ch_icon = ch_spec.get("icon_texture", null)
+	if not _expect(ch_icon is Texture2D and (ch_icon as Texture2D).get_size() == Vector2(256, 256), "core-heist must register a 256x256 Texture2D icon_texture"):
 		return
 
 	# 2. Full admission gating matrix via mpm-core minigame_sdk
@@ -232,15 +233,74 @@ func _run() -> void:
 		return
 	client_stage.queue_free()
 
-	# 5. Finish match -> synchronized teammate scores (exact 5 and 1, no +1 bonus) & win counter
+	# 5. Finish match -> bounded rank scores (2 vs 1 for 5 vs 1 battery totals) & win counter
 	stage._finish_match()
-	if not _expect(int(_last_round_scores.get(1, -1)) == 5 and int(_last_round_scores.get(2, -1)) == 5, "Team 1 members must both get exact score 5"):
+	if not _expect(int(_last_round_scores.get(1, -1)) == 2 and int(_last_round_scores.get(2, -1)) == 2, "Team 1 members must both get rank score 2 (got %s)" % str(_last_round_scores)):
 		return
-	if not _expect(int(_last_round_scores.get(3, -1)) == 1 and int(_last_round_scores.get(4, -1)) == 1, "Team 2 members must both get exact score 1"):
+	if not _expect(int(_last_round_scores.get(3, -1)) == 1 and int(_last_round_scores.get(4, -1)) == 1, "Team 2 members must both get rank score 1"):
 		return
 	if not _expect(int(tp._hud_wins.get(1, 0)) == 1, "team-party win counter must increment for Team 1"):
 		return
-	minigame_inst.queue_free()
+
+	# High battery totals (e.g., 30 vs 11) must still emit bounded rank scores (2 vs 1, never raw 30 vs 11)
+	for _k in range(5):
+		var hb1: int = stage._spawn_battery(int(stage.C.CELL_CORE), Vector3.ZERO)
+		stage._deposit_battery(hb1, 1)
+	for _k in range(3):
+		var hb2: int = stage._spawn_battery(int(stage.C.CELL_GOLD), Vector3.ZERO)
+		stage._deposit_battery(hb2, 2)
+	var hb3: int = stage._spawn_battery(int(stage.C.CELL_STANDARD), Vector3.ZERO)
+	stage._deposit_battery(hb3, 2)
+	stage._recompute_team_scores()
+	_last_round_scores.clear()
+	stage._phase = stage.PH_LIVE
+	stage._finish_match()
+	if not _expect(int(stage._team_scores.get(1, 0)) == 30 and int(stage._team_scores.get(2, 0)) == 11, "internal _team_scores must still preserve real 30 vs 11 totals"):
+		return
+	if not _expect(int(_last_round_scores.get(1, -1)) == 2 and int(_last_round_scores.get(3, -1)) == 1, "official emitted scores for 30 vs 11 must remain bounded rank points 2 vs 1"):
+		return
+	minigame_inst.free()
+
+	# Regression: official_minigame.initialize() must mark Lobby Bots as is_ai=true and high-ID humans as is_ai=false
+	var mock_bots := Node.new()
+	var bots_script := GDScript.new()
+	bots_script.source_code = "extends Node\nconst FIRST_ID := 2147483647\nvar bots: Dictionary = {2147483646: 1}\n"
+	bots_script.reload()
+	mock_bots.set_script(bots_script)
+	root.add_child(mock_bots)
+	var pm_bot_node: Node = root.get_node("PlayerManager")
+	var orig_bot_pres: Dictionary = (pm_bot_node.get("player_presences") as Dictionary).duplicate()
+	var p_stub := GDScript.new()
+	p_stub.source_code = "extends Node\nvar network_name: String = 'P'\nvar customization: Array = []\n"
+	p_stub.reload()
+	var p_host := Node.new()
+	p_host.set_script(p_stub)
+	p_host.set("network_name", "Host")
+	var p_human := Node.new()
+	p_human.set_script(p_stub)
+	p_human.set("network_name", "HighIdHuman")
+	var p_bot := Node.new()
+	p_bot.set_script(p_stub)
+	p_bot.set("network_name", "Bot 1")
+	pm_bot_node.set("player_presences", {1: p_host, 2147483100: p_human, 2147483646: p_bot})
+	tp.assign_player_team(2147483100, 1)
+	tp.assign_player_team(2147483646, 2)
+	var mg_bot: Node = packed.instantiate()
+	root.add_child(mg_bot)
+	var st_bot: Node3D = mg_bot.get_node("Stage") as Node3D
+	st_bot._is_self_test = true
+	st_bot._standalone_mode = true
+	mg_bot.initialize(1, 1)
+	if not _expect(not bool((st_bot._players[1] as Dictionary)["is_ai"]) and not bool((st_bot._players[2147483100] as Dictionary)["is_ai"]) and bool((st_bot._players[2147483646] as Dictionary)["is_ai"]), "official_minigame.initialize must mark Lobby Bots is_ai=true and high-ID humans is_ai=false"):
+		return
+	mg_bot.free()
+	mock_bots.free()
+	p_host.free()
+	p_human.free()
+	p_bot.free()
+	pm_bot_node.set("player_presences", orig_bot_pres)
+	tp.teams.erase(2147483100)
+	tp.teams.erase(2147483646)
 
 	# 5b. 4v4 (2x4) and 2v2v2v2 (4x2) 8-player scaling + non-standalone results panel suppression
 	tp.set_team_mode(2)
@@ -264,16 +324,25 @@ func _run() -> void:
 	var hud_4v4: Dictionary = tp._hud._gather_hud_teams()
 	if not _expect(int((hud_4v4.get(1, {}) as Dictionary).get("alive", 0)) == 4 and int((hud_4v4.get(2, {}) as Dictionary).get("alive", 0)) == 4, "4v4 team-party HUD must see 4 alive per team"):
 		return
-	# Build HUD in hosted (non-standalone) mode and verify results panel is suppressed on finish
+	# Build HUD in hosted (non-standalone) mode and verify results panel is suppressed + official_minigame credits score immediately and delays minigame_finished
 	stage_4v4._hud.build_hud(stage_4v4, stage_4v4._team, false)
 	stage_4v4._is_self_test = false
+	mg_4v4._end_banner_delay = 0.05
+	var fin_state := {"scores": {}, "finished_count": 0}
+	mg_4v4.player_scores_finalized.connect(func(sc: Dictionary) -> void: fin_state["scores"] = sc.duplicate())
+	mg_4v4.minigame_finished.connect(func(_id) -> void: fin_state["finished_count"] = int(fin_state["finished_count"]) + 1)
+	_last_round_scores.clear()
 	var b_4v4_gold: int = stage_4v4._spawn_battery(int(stage_4v4.C.CELL_GOLD), Vector3.ZERO)
 	stage_4v4._deposit_battery(b_4v4_gold, 2)
 	stage_4v4._finish_match()
 	var hosted_res_visible: bool = stage_4v4._hud._results_panel != null and is_instance_valid(stage_4v4._hud._results_panel) and bool(stage_4v4._hud._results_panel.visible)
 	if not _expect(not hosted_res_visible, "non-standalone hosted match must suppress custom _results_panel"):
 		return
-	if not _expect(int(_last_round_scores.get(5, -1)) == 3 and int(_last_round_scores.get(8, -1)) == 3, "4v4 Team 2 all 4 members must sync exact score 3"):
+	var mg_scores_now: Dictionary = fin_state["scores"] as Dictionary
+	if not _expect(int(mg_scores_now.get(5, -1)) == 2 and int(fin_state["finished_count"]) == 0, "official_minigame must credit player_scores_finalized immediately (score=2) while holding minigame_finished (got %s, fin=%d)" % [str(mg_scores_now), int(fin_state["finished_count"])]):
+		return
+	await create_timer(0.08).timeout
+	if not _expect(int(fin_state["finished_count"]) == 1 and int(_last_round_scores.get(5, -1)) == 2 and int(_last_round_scores.get(8, -1)) == 2 and int(_last_round_scores.get(1, -1)) == 0, "4v4 Team 2 must complete minigame_finished after celebration hold (fin=%d, scores=%s)" % [int(fin_state["finished_count"]), str(_last_round_scores)]):
 		return
 	if stage_4v4._hud._layer != null and is_instance_valid(stage_4v4._hud._layer):
 		stage_4v4._hud._layer.queue_free()
@@ -298,7 +367,7 @@ func _run() -> void:
 	var b_4x2_core: int = stage_4x2._spawn_battery(int(stage_4x2.C.CELL_CORE), Vector3.ZERO)
 	stage_4x2._deposit_battery(b_4x2_core, 4)
 	stage_4x2._finish_match()
-	if not _expect(int(_last_round_scores.get(7, -1)) == 5 and int(_last_round_scores.get(8, -1)) == 5, "2v2v2v2 Team 4 members must sync exact score 5"):
+	if not _expect(int(_last_round_scores.get(7, -1)) == 4 and int(_last_round_scores.get(8, -1)) == 4 and int(_last_round_scores.get(1, -1)) == 0, "2v2v2v2 Team 4 members must sync bounded rank score 4"):
 		return
 	mg_4x2.queue_free()
 
@@ -314,20 +383,28 @@ func _run() -> void:
 	if not _expect(not game_node.session_minigame_list.has(ch_slot), "FFA playlist must exclude team_only core-heist"):
 		return
 
+	var globals_node: Node = root.get_node("Globals")
+	globals_node.set("session_playlist", [])
 	var pl_script := ResourceLoader.load("res://scenes/lobby/components/playlist_handler.gd") as GDScript
 	var pl_node = pl_script.new()
 	var item_ch := MinigameListItem.new()
 	item_ch.minigame_identifier = ch_slot
 	pl_node.all_minigames_list_items.append(item_ch)
 	root.add_child(pl_node)
-	if not _expect(bool(item_ch.get_meta(&"_mpm_hard_blocked", false)), "playlist item must be hard-blocked in FFA"):
+	if not _expect(
+		bool(item_ch.get_meta(&"_mpm_hard_blocked", false)) and item_ch.visible and item_ch.add_button.disabled,
+		"playlist item must remain visible with disabled add_button when hard-blocked in FFA"
+	):
 		return
 
 	# Enable Team Party -> playlist item unlocks & game.gd includes & loads dynamic slot
 	tp.set_team_mode(2)
 	tp.assign_player_team(1, 1)
 	tp.assign_player_team(2, 2)
-	if not _expect(not bool(item_ch.get_meta(&"_mpm_hard_blocked", false)), "playlist item must unlock live when Team Party enables"):
+	if not _expect(
+		not bool(item_ch.get_meta(&"_mpm_hard_blocked", false)) and item_ch.visible and not item_ch.add_button.disabled,
+		"playlist item must unlock live when Team Party enables"
+	):
 		return
 	game_node.generate_session_playlist()
 	if not _expect(game_node.session_minigame_list.has(ch_slot), "Team Party playlist must include core-heist"):
@@ -335,15 +412,51 @@ func _run() -> void:
 	game_node.load_minigame(ch_slot, false, 1)
 	if not _expect(game_node.minigame != null and game_node.minigame.has_node("Stage"), "override_game.load_minigame must instantiate dynamic core-heist slot with Stage"):
 		return
+	# Regression: vanilla mid-race player_scored must NOT fold uncommitted score into disconnected_scores_by_id on disconnect
+	var vanilla_mg := Minigame.new()
+	var saved_mg = game_node.minigame
+	game_node.minigame = vanilla_mg
+	game_node.total_score_by_network_id[7] = 100
+	game_node.game_score_by_network_id[7] = 0
+	game_node.round_score_by_network_id[7] = 0
+	game_node._on_minigame_player_scored(7, 2)
+	game_node._on_peer_disconnected(7)
+	if not _expect(int(game_node.disconnected_scores_by_id.get(7, -1)) == 100, "vanilla mid-race disconnect must preserve vanilla score rule without folding round_score (got %s)" % str(game_node.disconnected_scores_by_id)):
+		return
+	vanilla_mg.free()
+	game_node.minigame = saved_mg
+
+	# Regression: celebration hold disconnect credits round score once, while post-update_scores scoreboard disconnect does not double-count
+	game_node.total_score_by_network_id[5] = 100
+	game_node.game_score_by_network_id[5] = 0
+	game_node.round_score_by_network_id[5] = 0
+	game_node.total_score_by_network_id[6] = 100
+	game_node.game_score_by_network_id[6] = 0
+	game_node.round_score_by_network_id[6] = 0
+	game_node.minigame._end_banner_delay = 0.05
+	game_node.minigame._finish({5: 2, 6: 2})
+	game_node._on_peer_disconnected(5)
+	if not _expect(int(game_node.disconnected_scores_by_id.get(5, -1)) == 270 and not game_node.round_score_by_network_id.has(5), "disconnect during celebration hold must fold round score into disconnected_scores_by_id once (got %s)" % str(game_node.disconnected_scores_by_id)):
+		return
+	await game_node.minigame.minigame_finished
+	game_node.update_scores(false)
+	game_node._on_peer_disconnected(6)
+	if not _expect(int(game_node.disconnected_scores_by_id.get(6, -1)) == 270, "disconnect during scoreboard after update_scores(false) must not double-count scores (got %s)" % str(game_node.disconnected_scores_by_id)):
+		return
 
 	var picker_script := ResourceLoader.load("res://minigames/intermission_new/components/intermission_game_picker.gd") as GDScript
 	var picker_node = picker_script.new()
 	var im_mgr := Node.new()
 	var im_script := GDScript.new()
-	im_script.source_code = "extends Node\nvar minigame_icon_resource_array: Array = []\n"
+	im_script.source_code = "extends Node\nvar minigame_icon_resource_array: Array = []\nvar game = null\n"
 	im_script.reload()
 	im_mgr.set_script(im_script)
+	im_mgr.game = game_node
 	picker_node.intermission_manager = im_mgr
+	var icon_stub_script := GDScript.new()
+	icon_stub_script.source_code = "extends RefCounted\nvar minigame_identifier: int = %d\nvar icons_array_assigned_index: int = 2\n" % ch_slot
+	icon_stub_script.reload()
+	picker_node.active_icons.append(icon_stub_script.new())
 	root.add_child(im_mgr)
 	root.add_child(picker_node)
 	var found_icon_res: bool = false
@@ -353,8 +466,12 @@ func _run() -> void:
 			break
 	if not _expect(found_icon_res, "override_picker must register Intermission_IconResource for dynamic slot"):
 		return
+	picker_node.pick_next_game(ch_slot, 0)
+	if not _expect(int(game_node.session_next_minigame_identifier) == ch_slot and int(picker_node.last_moved_grid_idx) == 2, "override_picker.pick_next_game must preserve core-heist slot"):
+		return
 
 	print("CORE_HEIST_TEAM_INTEGRATION_PASSED slot=%d" % ch_slot)
+	item_ch.add_button.free()
 	item_ch.name_label.free()
 	item_ch.minigame_icon.free()
 	item_ch.free()

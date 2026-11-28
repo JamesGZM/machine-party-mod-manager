@@ -1,14 +1,14 @@
 # Voltage Greed (`voltage-greed` / 高壓績效)
 
-Close-up theatrical 2–8+ player push-your-luck industrial minigame (`both` mode: FFA + native [`team-party`](../team-party/README.md) + local couch) built on [`mpm-core`](../mpm-core/README.md) (`minigame_sdk` Hub v2 dynamic slot `>= 1000`).
+Close-up theatrical 2–8+ player push-your-luck industrial minigame (`both` mode: FFA + native [`team-party`](../team-party/README.md), `allow_local_couch = false`) built on [`mpm-core`](../mpm-core/README.md) (`minigame_sdk` Hub v2 dynamic slot `>= 1000`).
 
 ![Voltage Greed cover](../../catalog/covers/voltage-greed.png)
 
 ## Gameplay
 
 - **Admission (`both`, 2–8+ Players)**:
-  - `mode_support = "both"`, `min_teams = 2`, `max_teams = 4`, `min_total_players = 2`, `min_players_per_team = 1`, `allow_local_couch = true`.
-  - Runs natively in FFA, local couch, and `team-party` (2–4 teams), seating all players facing forward (`+Z`) toward a dead-center symmetrical camera across a 2–4P front row and 5–8+P two-tier (`y = 0.92`) riser inside an enclosed industrial chamber.
+  - `mode_support = "both"`, `min_teams = 2`, `max_teams = 4`, `min_total_players = 2`, `min_players_per_team = 1`, `allow_local_couch = false`.
+  - Runs natively in FFA and `team-party` (2–4 teams), seating all players facing forward (`+Z`) toward a dead-center symmetrical camera across a 2–4P front row and 5–8+P two-tier (`y = 0.92`) riser inside an enclosed industrial chamber.
 - **3 Escalating Rounds (`~55s`)**:
   - **Prep (3.0s)**: Opening `YOU` corner bracket tracks the local player alongside a `3-2-1-GO!` countdown while pre-allocated FX pools warm up in-frustum.
   - **Round 1 (`1.0×` KPI)**: Clean baseline rules with no random Factory Monitor event.

@@ -46,6 +46,7 @@ var _round_elapsed: float = 0.0
 var _round_remaining: float = 16.0
 var _inter_round_timer: float = 0.0
 var _last_countdown_sec: int = 4
+var _go_flash_timer: float = 0.0
 var _you_marker_timer: float = 0.0
 var _map_seed: int = 20261127
 var _sync_accum: float = 0.0
@@ -103,6 +104,7 @@ var _fluorescent_mats: Array = []
 
 var _prev_hold_input: bool = false
 var _prev_kick_input: bool = false
+var _wait_kick_release: bool = false
 var _sfx_buzz: AudioStreamPlayer = null
 var _sfx_ding: AudioStreamPlayer = null
 var _sfx_warn: AudioStreamPlayer = null
@@ -529,6 +531,14 @@ func stage_screenshot_scene(team_mode: bool = false) -> void:
 ## Match Setup & Official Minigame Entry
 ## ============================================================================
 
+func _pick_match_seed(round_num: int) -> int:
+	if _is_server_sim and not _is_self_test and not _standalone_mode:
+		var priv_rng := RandomNumberGenerator.new()
+		priv_rng.randomize()
+		return priv_rng.randi_range(1, 0x7FFFFFFF)
+	return 20261127 + round_num * 97
+
+
 @rpc("authority", "call_local", "reliable")
 func start_round(roster: Array) -> void:
 	_load_helpers()
@@ -537,7 +547,7 @@ func start_round(roster: Array) -> void:
 	var round_num: int = 0
 	if not roster.is_empty() and roster[0] is Dictionary:
 		round_num = int((roster[0] as Dictionary).get("round_number", 0))
-	_setup_match_local(round_num, 20261127 + round_num * 97, roster, false)
+	_setup_match_local(round_num, _pick_match_seed(round_num), roster, false)
 
 
 func player_disconnected(network_id: int) -> void:
@@ -587,6 +597,7 @@ func _setup_match_local(round_idx: int, seed_val: int, roster: Array, all_ai: bo
 	_round_remaining = float(C.ROUND_DURATION)
 	_inter_round_timer = 0.0
 	_last_countdown_sec = 4
+	_go_flash_timer = 0.0
 	_you_marker_timer = float(C.PREP_DURATION) + 2.5
 	_sync_accum = 0.0
 	_fx_warmed_up = false
@@ -616,6 +627,7 @@ func _setup_match_local(round_idx: int, seed_val: int, roster: Array, all_ai: bo
 	_cam_shake = 0.0
 	_prev_hold_input = false
 	_prev_kick_input = false
+	_wait_kick_release = false
 
 	var sorted_roster: Array = _prepare_sorted_roster(roster)
 	_seat_layout = C.compute_seat_layout(sorted_roster.size()) as Array
@@ -657,7 +669,7 @@ func _setup_match_local(round_idx: int, seed_val: int, roster: Array, all_ai: bo
 			_hud.setup(self)
 			_hud.show_summary("", [], false)
 			_hud.set_banner("", Color.WHITE, false)
-			_hud.set_countdown("3", true)
+			_sync_countdown_hud(false)
 
 	_spawn_players(sorted_roster, all_ai)
 	if _ai_ctrl != null:
@@ -894,6 +906,10 @@ func _process(delta: float) -> void:
 	var dt: float = minf(delta, 0.05)
 	if _you_marker_timer > 0.0:
 		_you_marker_timer = maxf(0.0, _you_marker_timer - dt)
+	if _go_flash_timer > 0.0:
+		_go_flash_timer = maxf(0.0, _go_flash_timer - dt)
+		if _go_flash_timer <= 0.0:
+			_sync_countdown_hud(false)
 
 	_poll_local_input()
 
@@ -906,21 +922,63 @@ func _process(delta: float) -> void:
 				_rpc_state_snapshot.rpc(_build_snapshot())
 	else:
 		_srv_time += dt
+		if _phase == PH_PREP:
+			_prep_remaining = maxf(0.0, _prep_remaining - dt)
+			_sync_countdown_hud(true)
 		if _banner_timer > 0.0:
 			_banner_timer = maxf(0.0, _banner_timer - dt)
 
 	_animate_visuals(dt)
 
 
+func _is_pause_menu_open() -> bool:
+	if get_tree() == null:
+		return false
+	if get_tree().paused:
+		return true
+	var root_node: Node = get_tree().root
+	if root_node != null:
+		var pm: Node = root_node.get_node_or_null("PauseMenu")
+		if pm != null and bool(pm.get("active")):
+			return true
+	return false
+
+
+func _is_kick_input_down() -> bool:
+	var kick_down: bool = Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+	if InputMap.has_action("action_2"):
+		kick_down = kick_down or Input.is_action_pressed("action_2")
+	if Input.get_connected_joypads().size() > 0:
+		kick_down = kick_down or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
+	return kick_down
+
+
 func _poll_local_input() -> void:
+	if _is_pause_menu_open():
+		if _prev_hold_input:
+			_prev_hold_input = false
+			if _phase == PH_LIVE and _players.has(_local_net_id):
+				var p_pause: Dictionary = _players[_local_net_id] as Dictionary
+				if not bool(p_pause.get("is_ai", false)) and bool(p_pause.get("alive", true)) and not bool(p_pause.get("bailed", false)):
+					if _is_server_sim:
+						set_player_holding(_local_net_id, false)
+					elif multiplayer.has_multiplayer_peer():
+						_rpc_set_holding.rpc_id(1, false)
+		_prev_kick_input = false
+		_wait_kick_release = true
+		return
 	if _phase != PH_LIVE or not _players.has(_local_net_id):
 		_prev_hold_input = false
 		_prev_kick_input = false
+		if _wait_kick_release and not _is_kick_input_down():
+			_wait_kick_release = false
 		return
 	var p: Dictionary = _players[_local_net_id] as Dictionary
 	if bool(p.get("is_ai", false)) or not bool(p.get("alive", true)) or bool(p.get("bailed", false)):
 		_prev_hold_input = false
 		_prev_kick_input = false
+		if _wait_kick_release and not _is_kick_input_down():
+			_wait_kick_release = false
 		return
 
 	var hold_now: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
@@ -929,11 +987,7 @@ func _poll_local_input() -> void:
 	if Input.get_connected_joypads().size() > 0:
 		hold_now = hold_now or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
 
-	var kick_down: bool = Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
-	if InputMap.has_action("action_2"):
-		kick_down = kick_down or Input.is_action_pressed("action_2")
-	if Input.get_connected_joypads().size() > 0:
-		kick_down = kick_down or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
+	var kick_down: bool = _is_kick_input_down()
 
 	if hold_now != _prev_hold_input:
 		_prev_hold_input = hold_now
@@ -941,6 +995,12 @@ func _poll_local_input() -> void:
 			set_player_holding(_local_net_id, hold_now)
 		elif multiplayer.has_multiplayer_peer():
 			_rpc_set_holding.rpc_id(1, hold_now)
+
+	if _wait_kick_release:
+		if not kick_down:
+			_wait_kick_release = false
+		_prev_kick_input = kick_down
+		return
 
 	var kick_edge: bool = kick_down and not _prev_kick_input
 	_prev_kick_input = kick_down
@@ -971,22 +1031,45 @@ func _rpc_trigger_kick() -> void:
 	trigger_player_kick(sender)
 
 
+func _sync_countdown_hud(play_audio: bool = true, just_entered_live: bool = false) -> void:
+	if _hud == null or _is_self_test:
+		return
+	if _phase == PH_PREP:
+		_go_flash_timer = 0.0
+		var sec: int = maxi(1, ceili(_prep_remaining))
+		if sec != _last_countdown_sec:
+			_last_countdown_sec = sec
+			_hud.set_countdown(str(sec), true)
+			if play_audio:
+				_play_sfx(_sfx_warn)
+		return
+	if _phase == PH_LIVE:
+		if just_entered_live:
+			_go_flash_timer = 0.55
+			_last_countdown_sec = 0
+			_hud.set_countdown(_pick_loc("GO!", "开始!", "開始!"), true)
+			if play_audio:
+				_play_sfx(_sfx_ding)
+			return
+		if _go_flash_timer <= 0.0 and _last_countdown_sec != -1:
+			_last_countdown_sec = -1
+			_hud.set_countdown("", false)
+		return
+	_go_flash_timer = 0.0
+	if _last_countdown_sec != -1:
+		_last_countdown_sec = -1
+		_hud.set_countdown("", false)
+
+
 func _step_prep(dt: float) -> void:
 	_prep_remaining = maxf(0.0, _prep_remaining - dt)
-	var sec: int = ceili(_prep_remaining)
-	if sec != _last_countdown_sec and _hud != null and not _is_self_test:
-		_last_countdown_sec = sec
-		if sec > 0:
-			_hud.set_countdown(str(sec), true)
-			_play_sfx(_sfx_warn)
-		else:
-			_hud.set_countdown(_pick_loc("GO!", "开始!", "開始!"), true)
-			_play_sfx(_sfx_ding)
+	_sync_countdown_hud(true, false)
 	if _prep_remaining <= 0.0:
 		_begin_round(0)
 
 
 func _begin_round(round_idx: int) -> void:
+	var prev_phase: int = _phase
 	_round_idx = round_idx
 	_phase = PH_LIVE
 	_round_elapsed = 0.0
@@ -1039,8 +1122,7 @@ func _begin_round(round_idx: int) -> void:
 
 	var r_txt: String = _pick_loc("ROUND %d/%d", "第 %d/%d 回合", "第 %d/%d 回合") % [_round_idx + 1, int(C.TOTAL_ROUNDS)]
 	_set_banner_local(r_txt, Color(1.0, 0.82, 0.28), 1.4)
-	if _hud != null and not _is_self_test:
-		_hud.set_countdown("", false)
+	_sync_countdown_hud(round_idx == 0 and prev_phase == PH_PREP, round_idx == 0 and prev_phase == PH_PREP)
 
 
 func _step_live(dt: float) -> void:
@@ -1497,6 +1579,7 @@ func _build_snapshot() -> Dictionary:
 			"a": bool(p["alive"]),
 			"l": int(p["lives"]),
 			"rk": int(roundf(float(p["round_kpi"]))),
+			"rb": int(p["round_banked"]),
 			"tk": int(p["total_kpi"]),
 			"ku": bool(p["kick_used"]),
 			"fr": int(p["fried_round"]),
@@ -1518,6 +1601,7 @@ func _build_snapshot() -> Dictionary:
 func _rpc_state_snapshot(snap: Dictionary) -> void:
 	if _is_server_sim:
 		return
+	var prev_phase: int = _phase
 	_round_idx = int(snap.get("ri", _round_idx))
 	_phase = int(snap.get("ph", _phase))
 	var pt: float = float(snap.get("pt", 0.0))
@@ -1527,6 +1611,8 @@ func _rpc_state_snapshot(snap: Dictionary) -> void:
 		_inter_round_timer = pt
 	else:
 		_round_remaining = pt
+	var entered_live: bool = (prev_phase == PH_PREP and _phase == PH_LIVE)
+	_sync_countdown_hud(_phase == PH_PREP or entered_live, entered_live)
 	_display_voltage = float(snap.get("dv", _display_voltage))
 	_public_voltage = _display_voltage
 	_event_id = int(snap.get("ei", _event_id))
@@ -1545,6 +1631,7 @@ func _rpc_state_snapshot(snap: Dictionary) -> void:
 			p["alive"] = bool(ps.get("a", true))
 			p["lives"] = int(ps.get("l", 2))
 			p["round_kpi"] = float(ps.get("rk", 0))
+			p["round_banked"] = int(ps.get("rb", 0))
 			p["total_kpi"] = int(ps.get("tk", 0))
 			p["kick_used"] = bool(ps.get("ku", false))
 			p["fried_round"] = int(ps.get("fr", 0))
@@ -1632,7 +1719,6 @@ func _rpc_round_end(final_scores: Dictionary, rows: Array, winner_tid: int) -> v
 		title = _pick_loc("%s WINS!", "%s 获胜!", "%s 獲勝!") % [str((_summary_rows[0] as Dictionary)["nickname"])]
 	if _hud != null and not _is_self_test:
 		_hud.set_banner(title, Color(1.0, 0.86, 0.28), true)
-	round_finished.emit(_final_scores)
 
 
 ## ============================================================================
@@ -1811,3 +1897,20 @@ func _animate_visuals(dt: float) -> void:
 			_hud.set_key_legend(bool(lp["holding"]), bool(lp["bailed"]), bool(lp["kick_used"]), bool(lp["alive"]))
 		else:
 			_hud.set_you_marker(_camera, Vector3.ZERO, false)
+
+
+func _exit_tree() -> void:
+	for ap in [_sfx_buzz, _sfx_ding, _sfx_warn, _sfx_blast]:
+		if ap != null and is_instance_valid(ap):
+			(ap as AudioStreamPlayer).stop()
+			(ap as AudioStreamPlayer).stream = null
+	_clear_scene_children()
+	if _hud != null and _hud._layer != null and is_instance_valid(_hud._layer):
+		_hud._layer.queue_free()
+		_hud._layer = null
+	if _shader_layer != null and is_instance_valid(_shader_layer):
+		_shader_layer.queue_free()
+		_shader_layer = null
+	_players.clear()
+	_player_order.clear()
+	_parallel_arc_pairs.clear()

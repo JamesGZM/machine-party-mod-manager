@@ -12,8 +12,21 @@ func _enter_tree() -> void:
 	machine.owner = self
 
 
+func _restore_vanilla_minigame_state() -> void:
+	var root_node: Node = get_tree().root if get_tree() != null else null
+	if root_node != null:
+		for mgr_name in ["PropManager", "EffectManager", "DecalManager"]:
+			var mgr: Node = root_node.get_node_or_null(mgr_name)
+			if mgr != null and &"visible" in mgr:
+				mgr.set(&"visible", true)
+	var sfx_bus: int = AudioServer.get_bus_index("MINIGAME_SFX")
+	if sfx_bus >= 0:
+		AudioServer.set_bus_volume_linear(sfx_bus, 1.0)
+
+
 func _ready() -> void:
 	$Stage.round_finished.connect(_finish)
+	_restore_vanilla_minigame_state()
 	GameManager.can_set_cursor = false
 	if multiplayer.is_server():
 		host_loaded.emit()
@@ -108,6 +121,22 @@ func player_disconnected(network_id: int):
 		all_players_loaded.call_deferred()
 
 
+var _end_banner_delay: float = 1.8
+var _finish_emitted: bool = false
+
+
 func _finish(scores: Dictionary) -> void:
+	if _finish_emitted:
+		return
+	_finish_emitted = true
+	set_meta(&"_mpm_celebration_scores_pending", true)
 	player_scores_finalized.emit(scores)
+	var stage: Node = get_node_or_null("Stage")
+	var skip_delay: bool = _end_banner_delay <= 0.0 or not is_inside_tree() or get_tree() == null
+	if not skip_delay and stage != null:
+		skip_delay = bool(stage.get("_is_self_test")) or bool(stage.get("_standalone_mode"))
+	if not skip_delay:
+		await get_tree().create_timer(_end_banner_delay, false).timeout
+		if not is_inside_tree():
+			return
 	minigame_finished.emit(1)

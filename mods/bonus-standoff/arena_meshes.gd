@@ -519,76 +519,27 @@ static func _torus_mesh(inner_r: float, outer_r: float, segs: int = 28) -> Torus
 	return m
 
 
-static func _draw_line_px(img: Image, p0: Vector2, p1: Vector2, col: Color, thickness: float) -> void:
-	var steps: int = maxi(4, int(ceil(p0.distance_to(p1) * 1.6)))
-	var r: float = thickness * 0.5
-	var r_ceil: int = int(ceil(r))
-	var w: int = img.get_width()
-	var h: int = img.get_height()
-	for i in range(steps + 1):
-		var t: float = float(i) / float(steps)
-		var pt: Vector2 = p0.lerp(p1, t)
-		for dy in range(-r_ceil, r_ceil + 1):
-			for dx in range(-r_ceil, r_ceil + 1):
-				if float(dx * dx + dy * dy) <= r * r + 0.15:
-					var px: int = int(round(pt.x)) + dx
-					var py: int = int(round(pt.y)) + dy
-					if px >= 0 and px < w and py >= 0 and py < h:
-						img.set_pixel(px, py, col)
-
-
-static func _fill_rect_px(img: Image, x0: int, y0: int, x1: int, y1: int, col: Color) -> void:
-	var w: int = img.get_width()
-	var h: int = img.get_height()
-	for y in range(maxi(0, y0), mini(h, y1 + 1)):
-		for x in range(maxi(0, x0), mini(w, x1 + 1)):
-			img.set_pixel(x, y, col)
-
-
 static func build_bonus_standoff_icon() -> Texture2D:
-	# 128x128 industrial round-table CRT icon: dark weathered steel disc, gold bars, crossed sights, Desert Eagle.
-	var w: int = 128
-	var h: int = 128
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.06, 0.065, 0.075, 1.0))
-
-	for y in range(h):
-		for x in range(w):
-			if x < 5 or x >= w - 5 or y < 5 or y >= h - 5:
-				var is_rivet: bool = ((x < 10 or x >= w - 10) and (y < 10 or y >= h - 10))
-				img.set_pixel(x, y, Color(0.86, 0.64, 0.20, 1.0) if is_rivet else Color(0.28, 0.24, 0.20, 1.0))
-				continue
-			var dx: float = float(x) - 64.0
-			var dy: float = float(y) - 68.0
-			var d: float = sqrt(dx * dx + dy * dy)
-			if d < 46.0 and d > 41.0:
-				img.set_pixel(x, y, Color(0.36, 0.34, 0.30, 1.0))
-			elif d <= 41.0:
-				img.set_pixel(x, y, Color(0.14, 0.16, 0.15, 1.0))
-
-	_draw_line_px(img, Vector2(18.0, 28.0), Vector2(110.0, 80.0), Color(0.98, 0.20, 0.16, 1.0), 3.0)
-	_draw_line_px(img, Vector2(110.0, 28.0), Vector2(18.0, 80.0), Color(0.98, 0.20, 0.16, 1.0), 3.0)
-
-	_fill_rect_px(img, 28, 30, 92, 44, Color(0.86, 0.88, 0.90, 1.0))
-	_fill_rect_px(img, 32, 32, 94, 37, Color(0.96, 0.97, 0.99, 1.0))
-	_fill_rect_px(img, 88, 32, 100, 42, Color(0.55, 0.58, 0.62, 1.0))
-	_fill_rect_px(img, 30, 44, 72, 50, Color(0.40, 0.42, 0.46, 1.0))
-	_draw_line_px(img, Vector2(38.0, 46.0), Vector2(28.0, 72.0), Color(0.24, 0.15, 0.10, 1.0), 11.0)
-	_draw_line_px(img, Vector2(96.0, 46.0), Vector2(114.0, 46.0), Color(1.0, 0.24, 0.18, 1.0), 2.5)
-
-	for bar in [
-		[24, 92, 58, 106],
-		[68, 92, 102, 106],
-		[46, 76, 80, 90],
-	]:
-		var x0: int = int(bar[0])
-		var y0: int = int(bar[1])
-		var x1: int = int(bar[2])
-		var y1: int = int(bar[3])
-		_fill_rect_px(img, x0, y0, x1, y1, Color(0.96, 0.72, 0.16, 1.0))
-		_fill_rect_px(img, x0 + 2, y0 + 2, x1 - 2, y0 + 5, Color(1.0, 0.92, 0.44, 1.0))
-
-	return ImageTexture.create_from_image(img)
+	## 256x256 monochrome (#000 / #e5e5e5) CRT silhouette: crosshair reticle, pistol & stacked gold bars.
+	var image := Image.new()
+	image.load_svg_from_string("""
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+	  <rect width="256" height="256" fill="#000"/>
+	  <g fill="#e5e5e5">
+	    <!-- Crosshair reticle behind pistol (clean top/bottom ticks, no side stubs) -->
+	    <circle cx="128" cy="84" r="56" fill="none" stroke="#e5e5e5" stroke-width="11"/>
+	    <rect x="122" y="12" width="12" height="28" rx="2"/>
+	    <rect x="122" y="124" width="12" height="24" rx="2"/>
+	    <!-- Heavy pistol silhouette with integrated front sight & bold black halo -->
+	    <polygon points="54,54 176,54 178,46 190,46 192,54 202,62 202,84 104,84 84,136 48,136 66,84 50,76" stroke="#000" stroke-width="12" stroke-linejoin="round"/>
+	    <polygon points="104,84 132,84 128,108 100,108" fill="none" stroke="#e5e5e5" stroke-width="7"/>
+	    <!-- Three stacked vault gold bars -->
+	    <polygon points="94,158 162,158 170,188 86,188" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+	    <polygon points="48,194 118,194 126,226 40,226" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+	    <polygon points="138,194 208,194 216,226 130,226" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+	  </g>
+	</svg>""")
+	return ImageTexture.create_from_image(image)
 
 
 static func preload_stage_assets() -> void:

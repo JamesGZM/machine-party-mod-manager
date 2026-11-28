@@ -17,6 +17,7 @@
 - [能源搶奪戰（Core Heist）玩法與開發規格書](development/core-heist-design.md)
 - [重工炸彈推車（Bomb Cart）玩法與開發規格書](development/bomb-cart-design.md)
 - [高壓績效（Voltage Greed）玩法與開發規格書（含原味系列路線圖）](development/voltage-greed-design.md)
+- [暗槍分紅（Bonus Standoff）玩法與開發規格書](development/bonus-standoff-design.md)
 - [發布管理器更新](development/releasing.md)
 - [現行架構](architecture/README.md)及 ADR
 

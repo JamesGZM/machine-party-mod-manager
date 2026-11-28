@@ -49,8 +49,8 @@ test("bomb-cart integrates with mpm-core 2-4 team admission gating and team-part
     ].join("\n"),
     "globals.gd": [
       "extends Node",
-      "enum MinigameIdentifier { ChiselGauntlet = 0, EMPTY = 20 }",
-      "const CustomMinigamesWhitelist: Array[MinigameIdentifier] = [MinigameIdentifier.ChiselGauntlet]",
+      "enum MinigameIdentifier { ChiselGauntlet = 0, ExplodingCollarRace = 1, EMPTY = 20 }",
+      "const CustomMinigamesWhitelist: Array[MinigameIdentifier] = [MinigameIdentifier.ChiselGauntlet, MinigameIdentifier.ExplodingCollarRace]",
       "const CutsceneMinigameIdentifiers: Array[MinigameIdentifier] = []",
       "const CutsceneGlitchedPickerMinigameIdentifiers: Array[MinigameIdentifier] = []",
       "const MinigamePaths: Dictionary[MinigameIdentifier, String] = {}",
@@ -106,8 +106,8 @@ test("bomb-cart integrates with mpm-core 2-4 team admission gating and team-part
     ].join("\n"),
     "state_machine_stub.gd": "extends Node\nclass_name StateMachine\nvar initial_state: NodePath\n",
     "state_stub.gd": "extends Node\nclass_name State\n",
-    "minigame_list_item.gd": "extends Node\nclass_name MinigameListItem\nenum BehaviourType { All, Selected }\nvar minigame_identifier: int = 0\nvar name_label := Label.new()\nvar minigame_icon := TextureRect.new()\nvar modulate: Color = Color.WHITE\nfunc set_inactive(_v: bool): pass\nfunc set_rounds(_r: int): pass\n",
-    "input_icon_mapping.gd": "extends Node\nclass_name InputIconMapping\nenum InputAction { KeyboardW, KeyboardS, KeyboardSpace, ControllerFaceSouth, ControllerFaceEast, ControllerLeftStick }\n",
+    "minigame_list_item.gd": "extends Node\nclass_name MinigameListItem\nenum BehaviourType { All, Selected }\nvar minigame_identifier: int = 0\nvar visible: bool = true\nvar name_label := Label.new()\nvar minigame_icon := TextureRect.new()\nvar add_button := Button.new()\nvar modulate: Color = Color.WHITE\nfunc set_inactive(v: bool): visible = not v; add_button.visible = not v\nfunc set_rounds(_r: int): pass\n",
+    "input_icon_mapping.gd": "extends Node\nclass_name InputIconMapping\nenum InputAction { MouseLeftButton, MouseRightButton, MouseMovement, MouseScroll, MouseScrollUp, MouseScrollDown, KeyboardWASD, KeyboardW, KeyboardS, KeyboardAD, KeyboardI, KeyboardJ, KeyboardArrows, ControllerAnalog, ControllerDpad, ControllerFaceNorth, ControllerFaceEast, ControllerFaceSouth, ControllerFaceWest, ControllerLeftTrigger, ControllerRightTrigger, ControllerLeftShoulder, ControllerRightShoulder }\n",
     "intermission_icon_resource.gd": "extends Resource\nclass_name Intermission_IconResource\nvar identifier: int = 0\nvar icon_texture: Texture2D = null\nvar brief_instructions_header_pages: Array = []\nvar brief_instructions_content_pages: Array = []\nvar controls_data: Array = []\n",
     "intermission_control_input_label_data.gd": "extends Resource\nclass_name IntermissionControlInputLabelData\nvar control_text: String = \"\"\nvar controller_text: String = \"\"\nvar keyboard_icons: Array[InputIconMapping.InputAction] = []\nvar controller_icons: Array[InputIconMapping.InputAction] = []\n",
     "scripts/resources/minigame_list_resource.gd": [
@@ -131,6 +131,8 @@ test("bomb-cart integrates with mpm-core 2-4 team admission gating and team-part
       "var minigame: Minigame = null",
       "var minigame_parent: Node = null",
       "var debug_player_handler = null",
+      "var session_next_minigame_index: int = 0",
+      "var session_next_minigame_identifier: int = 0",
       "var session_minigame_list: Array[Globals.MinigameIdentifier] = []",
       "var session_minigame_rounds: Dictionary[Globals.MinigameIdentifier, int] = {}",
       "func generate_session_playlist() -> void: pass",
@@ -140,12 +142,21 @@ test("bomb-cart integrates with mpm-core 2-4 team admission gating and team-part
       "func _on_minigame_ready(_id): pass",
       "func _on_minigame_player_scored(_id, _s): pass",
       "func _on_minigame_player_score_finalized(_s): pass",
+      "func update_scores(_more_rounds: bool): pass",
+      "func clear_game_scores(): pass",
+      "func _on_peer_disconnected(_network_id: int): pass",
+      "var is_viewing_final_credits: bool = false",
+      "var disconnected_scores_by_id: Dictionary = {}",
+      "var total_score_by_network_id: Dictionary = {}",
+      "var game_score_by_network_id: Dictionary = {}",
+      "var round_score_by_network_id: Dictionary = {}",
+      "func is_current_game_cutscene() -> bool: return false",
       "func _on_debug_specifics_initialized(): pass",
       ""
     ].join("\n"),
     "scenes/local_game/script/local_game.gd": "extends Node\nvar debug_no_shuffle := true\nvar total_games_count := 0\nvar session_current_minigame_round := 0\nvar session_current_minigame_max_rounds := 0\nvar minigame: Minigame = null\nvar minigame_parent: Node = null\nvar session_minigame_list: Array[Globals.MinigameIdentifier] = []\nvar session_minigame_rounds: Dictionary[Globals.MinigameIdentifier, int] = {}\nfunc generate_session_playlist() -> void: pass\nfunc load_minigame(_id, _is_round, _total_rounds = -1): pass\nfunc _on_minigame_loaded(_id): pass\nfunc _on_minigame_ready(_id): pass\nfunc _on_minigame_player_scored(_id, _s): pass\nfunc _on_minigame_player_score_finalized(_s): pass\n",
-    "scenes/lobby/components/playlist_handler.gd": "extends Node\nvar all_minigames_list_items: Array = []\nvar selected_minigames_list_items: Array = []\nfunc _ready(): pass\nfunc add_minigame_button(_b, _id, _r = 1): pass\nfunc load_current_playlist(): pass\nfunc _on_reset_button_pressed(): pass\nfunc _on_minigame_add_pressed(_b, _s): pass\n",
-    "minigames/intermission_new/components/intermission_game_picker.gd": "extends Node\nvar intermission_manager = null\nvar minigame_icon_spawn_parent = null\nvar active_icons: Array = []\nvar debug_active_identifier := 0\nvar next_minigame_label = null\nvar next_minigame_label_higher = null\nfunc _ready(): pass\n@rpc func setup_icons_from_data_rpc(_a, _b, _c, _d): pass\nfunc debug_update(): pass\nfunc pick_next_game(_i, _r): pass\nfunc set_viewfinder_for_briefing_screen(_id): pass\n"
+    "scenes/lobby/components/playlist_handler.gd": "extends Node\nvar all_minigames_list_items: Array = []\nvar selected_minigames_list_items: Array = []\nvar selected_minigames_list: Control = null\nfunc _ready(): pass\nfunc add_minigame_button(_b, _id, _r = 1): pass\nfunc load_current_playlist(): pass\nfunc _on_reset_button_pressed(): pass\nfunc _on_minigame_add_pressed(_b, _s): pass\nfunc _on_accept_button_pressed(): pass\n",
+    "minigames/intermission_new/components/intermission_game_picker.gd": "extends Node\nvar intermission_manager = null\nvar minigame_icon_spawn_parent = null\nvar active_icons: Array = []\nvar debug_active_identifier := 0\nvar next_minigame_label = null\nvar next_minigame_label_higher = null\nvar last_moved_grid_idx: int = -1\nfunc _ready(): pass\n@rpc func setup_icons_from_data_rpc(_a, _b, _c, _d): pass\nfunc debug_update(): pass\nfunc pick_next_game(index: int, _r: int):\n\tvar identifier: Globals.MinigameIdentifier = 0\n\tfor i in Globals.MinigameIdentifier.values():\n\t\tif i == index:\n\t\t\tidentifier = i\n\t\t\tbreak\n\tintermission_manager.game.session_next_minigame_index = index\n\tintermission_manager.game.session_next_minigame_identifier = identifier\n\tmove_viewfinder(0, false)\nfunc move_viewfinder(grid_idx: int, _glitched: bool):\n\tlast_moved_grid_idx = grid_idx\nfunc set_viewfinder_for_briefing_screen(_id): pass\n"
   };
 
   for (const [rel, content] of Object.entries(fixtures)) {

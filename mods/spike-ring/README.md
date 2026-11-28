@@ -5,7 +5,7 @@
 ![尖刺圆环小游戏图示](../../catalog/covers/spike-ring.png)
 
 - **模组 ID**：`spike-ring`
-- **版本**：`0.1.5`（目录清单对应 `v0.1.5`）
+- **版本**：`0.1.6`（目录清单对应 `v0.1.6`）
 - **授权**：`GPL-3.0-only`
 - **目标游戏版本**：Steam Windows `v2.1.2`
 - **设计参数与算法细节**：[Spike Ring 设计与开发文档](DESIGN.md)

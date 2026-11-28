@@ -121,6 +121,7 @@ var _mon_phase_text: String = ""
 var _mon_phase_col: Color = Color(-1.0, -1.0, -1.0, -1.0)
 
 var _prev_action_pressed: bool = false
+var _wait_action_release: bool = false
 var _input_send_accum: float = 0.0
 var _pending_client_action: bool = false
 var _pck_mounted: bool = false
@@ -655,6 +656,8 @@ func _setup_match_local(round_idx: int, seed_val: int, roster: Array, all_ai: bo
 	_fx_warmed_up = false
 
 	_winner_team = 0
+	_prev_action_pressed = false
+	_wait_action_release = false
 	_last_attacker_team = 0
 
 	_cart_x = 0.0
@@ -1136,7 +1139,24 @@ func _exit_tree() -> void:
 	_cart_light = null
 
 
+func _is_pause_menu_open() -> bool:
+	if get_tree() == null:
+		return false
+	if get_tree().paused:
+		return true
+	var root_node: Node = get_tree().root
+	if root_node != null:
+		var pm: Node = root_node.get_node_or_null("PauseMenu")
+		if pm != null and bool(pm.get("active")):
+			return true
+	return false
+
+
 func _read_local_input() -> Dictionary:
+	if _is_pause_menu_open():
+		_prev_action_pressed = false
+		_wait_action_release = true
+		return {"move": Vector2.ZERO, "action": false}
 	var mv := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_action_pressed("ui_left"):
 		mv.x -= 1.0
@@ -1149,6 +1169,11 @@ func _read_local_input() -> Dictionary:
 	if mv.length() > 1.0:
 		mv = mv.normalized()
 	var down: bool = Input.is_key_pressed(KEY_SPACE) or Input.is_action_pressed("ui_accept")
+	if _wait_action_release:
+		if not down:
+			_wait_action_release = false
+		_prev_action_pressed = down
+		return {"move": mv, "action": false}
 	var pressed: bool = down and not _prev_action_pressed
 	_prev_action_pressed = down
 	return {"move": mv, "action": pressed}
@@ -2415,7 +2440,6 @@ func _rpc_round_end(final_scores: Dictionary, team_scores_snap: Dictionary = {},
 	_winner_team = winner_tid
 	if not team_scores_snap.is_empty():
 		_team_scores = team_scores_snap.duplicate()
-	round_finished.emit(final_scores)
 
 
 func _update_diegetic_monitor() -> void:

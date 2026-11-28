@@ -1,7 +1,7 @@
 extends Node
 
-## MPML API v2 Entry Point for Voltage Greed (電刑貪婪).
-## Uses mpm-core Hub v2 dynamic slot allocation (>= 1000) with "both" (FFA + team-party + local couch) admission.
+## MPML API v2 Entry Point for Voltage Greed (高壓績效).
+## Uses mpm-core Hub v2 dynamic slot allocation (>= 1000) with "both" (FFA + team-party, allow_local_couch = false) admission.
 
 const MOD_ID := "voltage-greed"
 const REG_RES_DIR := "res://mods_voltage_greed/"
@@ -17,6 +17,7 @@ var _official_script: GDScript = null
 var _registered_scripts: Dictionary = {}
 var _packed_minigame_scene: PackedScene = null
 var _icon_texture: Texture2D = null
+var _added_playlist_entry: Resource = null
 
 
 static func _pick_loc(en: String, cn: String, tw: String) -> String:
@@ -29,7 +30,7 @@ static func _pick_loc(en: String, cn: String, tw: String) -> String:
 
 
 static func _display_name() -> String:
-	return _pick_loc("VOLTAGE GREED", "电刑贪婪", "電刑貪婪")
+	return _pick_loc("VOLTAGE GREED", "高压绩效", "高壓績效")
 
 
 static func _brief_content() -> String:
@@ -45,7 +46,7 @@ static func _controls_data() -> Array:
 		{
 			"control_text": _pick_loc("HOLD LEVER / RELEASE BANK [SPACE / W]", "按住拉闸 / 松手锁分 [空格 / W]", "按住拉閘 / 鬆手鎖分 [空白鍵 / W]"),
 			"controller_text": "HOLD / BAIL",
-			"keyboard_icons": ["KeyboardSpace"],
+			"keyboard_icons": ["KeyboardW"],
 			"controller_icons": ["ControllerFaceSouth"],
 		},
 		{
@@ -167,7 +168,7 @@ func _register_into_hub(loader) -> void:
 			"max_teams": 4,
 			"min_total_players": 2,
 			"min_players_per_team": 1,
-			"allow_local_couch": true,
+			"allow_local_couch": false,
 		},
 	}
 	if _slot_id > 0:
@@ -222,6 +223,7 @@ func _ensure_default_playlist_entry() -> void:
 				mlr.set("game_identifier", _slot_id)
 				mlr.set("total_rounds", DEFAULT_ROUNDS)
 				default_pl.append(mlr)
+				_added_playlist_entry = mlr
 
 
 func _on_game_entered(game_node: Node) -> void:
@@ -231,6 +233,12 @@ func _on_game_entered(game_node: Node) -> void:
 
 
 func _exit_tree() -> void:
+	var glb := _get_globals_node()
+	if glb != null and _added_playlist_entry != null:
+		var default_pl = glb.get("default_playlist")
+		if default_pl is Array:
+			(default_pl as Array).erase(_added_playlist_entry)
+	_added_playlist_entry = null
 	if Engine.has_meta(&"mpm_core"):
 		var core = Engine.get_meta(&"mpm_core")
 		if core is Dictionary:

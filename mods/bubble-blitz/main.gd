@@ -60,15 +60,15 @@ static func _controls_data() -> Array:
 	return [
 		{
 			"control_text": move_text,
-			"controller_text": "MOVE",
-			"keyboard_icons": ["KeyboardW"],
-			"controller_icons": ["ControllerLeftStick"],
+			"controller_text": move_text,
+			"keyboard_icons": ["KeyboardWASD", "KeyboardArrows"],
+			"controller_icons": [],
 		},
 		{
 			"control_text": bomb_text,
-			"controller_text": "BUBBLE",
-			"keyboard_icons": ["KeyboardSpace"],
-			"controller_icons": ["ControllerFaceSouth"],
+			"controller_text": bomb_text,
+			"keyboard_icons": [],
+			"controller_icons": [],
 		},
 	]
 

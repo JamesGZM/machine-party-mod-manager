@@ -5,7 +5,7 @@
 ![滾筒嘉年華小遊戲圖示](../../catalog/covers/roller-carnival.png)
 
 - **模組 ID**：`roller-carnival`
-- **版本**：`0.1.13`（目錄清單對應 `v0.1.13`）
+- **版本**：`0.1.14`（目錄清單對應 `v0.1.14`）
 - **授權**：`GPL-3.0-only`
 - **目標遊戲版本**：Steam Windows `v2.1.2`
 - **開發與打包規範**：[自研模組開發、測試、接入與打包規範](../../docs/zh-TW/development/mod-development.md) · [ADR-009](../../docs/zh-TW/architecture/ADR-009-bundled-first-party-mods.md)

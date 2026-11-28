@@ -48,13 +48,13 @@ static func _controls_data() -> Array:
 		{
 			"control_text": _pick_loc("LMB GOLD: GRAB   ·   LMB SELF / RMB: DUCK", "左键点金条: 抢钱   ·   点自己 / 右键: 缩头", "左鍵點金條: 搶錢   ·   點自己 / 右鍵: 縮頭"),
 			"controller_text": mouse_only,
-			"keyboard_icons": [],
+			"keyboard_icons": ["MouseLeftButton", "MouseRightButton"],
 			"controller_icons": [],
 		},
 		{
 			"control_text": _pick_loc("HOVER & LMB RIVAL: SHOOT TARGET", "悬停并左键点对手: 掏枪射击", "懸停並左鍵點對手: 掏槍射擊"),
 			"controller_text": mouse_only,
-			"keyboard_icons": [],
+			"keyboard_icons": ["MouseMovement", "MouseLeftButton"],
 			"controller_icons": [],
 		},
 	]

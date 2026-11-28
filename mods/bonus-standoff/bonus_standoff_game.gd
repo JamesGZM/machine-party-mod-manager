@@ -64,6 +64,7 @@ var _map_seed: int = 20261128
 var _sync_accum: float = 0.0
 var _fx_warmed_up: bool = false
 var _early_victory: bool = false
+var _client_round_end_locked: bool = false
 var _all_cowards_round: bool = false
 var _reveal_fx_played_round: int = -1
 var _reveal_fx_dispatch_count: int = 0
@@ -494,6 +495,14 @@ func stage_choose_screenshot_scene(team_mode: bool = false) -> void:
 ## Match Setup & Official Minigame Entry
 ## ============================================================================
 
+func _pick_match_seed(round_num: int) -> int:
+	if _is_server_sim and not _is_self_test and not _standalone_mode:
+		var priv_rng := RandomNumberGenerator.new()
+		priv_rng.randomize()
+		return priv_rng.randi_range(1, 0x7FFFFFFF)
+	return 20261128 + round_num * 97
+
+
 @rpc("authority", "call_local", "reliable")
 func start_round(roster: Array) -> void:
 	_load_helpers()
@@ -502,7 +511,7 @@ func start_round(roster: Array) -> void:
 	var round_num: int = 0
 	if not roster.is_empty() and roster[0] is Dictionary:
 		round_num = int((roster[0] as Dictionary).get("round_number", 0))
-	_setup_match_local(round_num, 20261128 + round_num * 97, roster, false)
+	_setup_match_local(round_num, _pick_match_seed(round_num), roster, false)
 
 
 func player_disconnected(network_id: int) -> void:
@@ -514,7 +523,6 @@ func player_disconnected(network_id: int) -> void:
 	p["action"] = int(C.ACT_DUCK)
 	p["locked_in"] = true
 	if _phase == PH_CHOOSE:
-		var unlocked_any_shooter: bool = false
 		for raw_oid in _player_order:
 			var oid: int = int(raw_oid)
 			if oid == network_id or not _players.has(oid):
@@ -522,33 +530,16 @@ func player_disconnected(network_id: int) -> void:
 			var op: Dictionary = _players[oid] as Dictionary
 			if not bool(op["alive"]):
 				continue
-			var rem: Array = _eligible_targets_for(oid)
-			var next_target: int = int(rem[0]) if not rem.is_empty() else 0
-			var was_locked: bool = bool(op["locked_in"])
-			var was_shooting_dc: bool = int(op["action"]) == int(C.ACT_SHOOT) and int(op["aim_target_nid"]) == network_id
-			if int(op["aim_target_nid"]) == network_id:
+			# Never unlock already-locked shooters on target disconnect (prevents leaking action/target via public locked_in snapshot).
+			# Unlocked players keep safe preview aim target; locked shooters fallback safely to ACT_GRAB without spending ammo at _resolve_showdown.
+			if not bool(op["locked_in"]) and int(op["aim_target_nid"]) == network_id:
+				var rem: Array = _eligible_targets_for(oid)
+				var next_target: int = int(rem[0]) if not rem.is_empty() else 0
 				op["aim_target_nid"] = next_target
-			if was_shooting_dc:
-				unlocked_any_shooter = true
-				# Only unlock Shooters whose locked target disappeared; keep locked Grab/Duck intact!
-				op["locked_in"] = false
-				op["action"] = int(C.ACT_GRAB)
-				op["submit_seq"] = int(op.get("submit_seq", 0)) + 1
-				if bool(op["is_ai"]):
-					if _ai_ctrl != null and _ai_ctrl.has_method("reset_bot_pick"):
-						_ai_ctrl.reset_bot_pick(oid, _phase_elapsed)
-				elif oid == _local_net_id:
-					_local_pick_action = int(C.ACT_GRAB)
+				if oid == _local_net_id and _local_pick_target == network_id:
 					_local_pick_target = next_target
-					_local_pick_locked = false
-					_local_submit_seq = int(op["submit_seq"])
-				elif not _standalone_mode and multiplayer.has_multiplayer_peer() and oid > 1:
-					_rpc_action_ack.rpc_id(oid, _round_idx, int(op["submit_seq"]), int(C.ACT_GRAB), next_target, false)
-			elif not was_locked and int(op["aim_target_nid"]) == next_target and oid == _local_net_id and _local_pick_target == network_id:
-				_local_pick_target = next_target
-		if unlocked_any_shooter and _choose_fast_forwarded:
-			_choose_fast_forwarded = false
-			_phase_timer = maxf(_phase_timer, _choose_deadline_timer)
+		if not _local_pick_locked and not _is_valid_target(_local_net_id, _local_pick_target):
+			_local_pick_target = _default_target_for(_local_net_id)
 
 
 func _clear_scene_children() -> void:
@@ -599,6 +590,7 @@ func _setup_match_local(round_idx: int, seed_val: int, roster: Array, all_ai: bo
 	_sync_accum = 0.0
 	_fx_warmed_up = false
 	_early_victory = false
+	_client_round_end_locked = false
 	_all_cowards_round = false
 	_reveal_fx_played_round = -1
 	_reveal_fx_dispatch_count = 0
@@ -2163,6 +2155,9 @@ func _build_snapshot() -> Dictionary:
 func _rpc_state_snapshot(snap: Dictionary) -> void:
 	if _is_server_sim:
 		return
+	var incoming_phase: int = int(snap.get("phase", _phase))
+	if (_client_round_end_locked or _phase == PH_ENDED) and incoming_phase != PH_ENDED:
+		return
 	var prev_phase: int = _phase
 	var prev_round: int = _round_idx
 	_phase = int(snap.get("phase", _phase))
@@ -2259,7 +2254,7 @@ func _rpc_reveal_resolution(round_idx: int, events: Array, btxt: String, bcol: C
 		"bcol": bcol,
 		"all_cowards": all_cowards,
 	}
-	if round_idx == _round_idx:
+	if round_idx == _round_idx and _phase == PH_REVEAL:
 		_all_cowards_round = all_cowards
 		_last_reveal_events = events.duplicate(true)
 		_set_banner_local(btxt, bcol, 2.2)
@@ -2270,6 +2265,7 @@ func _rpc_reveal_resolution(round_idx: int, events: Array, btxt: String, bcol: C
 func _rpc_round_end(scores: Dictionary, rows: Array, winner_tid: int) -> void:
 	if _is_server_sim:
 		return
+	_client_round_end_locked = true
 	_phase = PH_ENDED
 	_final_scores = scores.duplicate()
 	_summary_rows = rows.duplicate(true)
@@ -2277,12 +2273,12 @@ func _rpc_round_end(scores: Dictionary, rows: Array, winner_tid: int) -> void:
 	if _team != null and _team.is_active() and winner_tid > 0:
 		title = _team.team_win_banner(winner_tid)
 	elif not _summary_rows.is_empty():
-		title = "%s WINS!" % str((_summary_rows[0] as Dictionary)["nickname"])
+		var wname: String = str((_summary_rows[0] as Dictionary)["nickname"])
+		title = _pick_loc("%s WINS!" % [wname], "%s 获胜!" % [wname], "%s 獲勝!" % [wname])
 	if _hud != null and not _is_self_test:
 		_hud.set_banner(title, Color(1.0, 0.86, 0.28), true)
 	if not _is_self_test:
 		_set_cursor_visible(false)
-	round_finished.emit(_final_scores)
 
 
 ## ============================================================================

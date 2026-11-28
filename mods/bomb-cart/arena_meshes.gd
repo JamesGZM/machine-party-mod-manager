@@ -220,62 +220,38 @@ static func _team_color(team_id: int, cfg) -> Color:
 
 
 static func build_bomb_cart_icon() -> ImageTexture:
-	# High-contrast warm foundry charcoal / iron / amber bomb-on-rails icon.
-	var w: int = 128
-	var h: int = 128
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.09, 0.07, 0.06, 1.0))
-	for y in range(h):
-		for x in range(w):
-			# Riveted copper-amber industrial border
-			if x < 5 or x >= w - 5 or y < 5 or y >= h - 5:
-				var is_rivet: bool = ((x < 10 or x >= w - 10) and (y < 10 or y >= h - 10))
-				img.set_pixel(x, y, Color(1.0, 0.78, 0.28, 1.0) if is_rivet else Color(0.68, 0.42, 0.16, 1.0))
-				continue
-			# Subtle warm furnace radial glow behind cart
-			var gx: float = (float(x) - 64.0) / 56.0
-			var gy: float = (float(y) - 60.0) / 56.0
-			var gd2: float = gx * gx + gy * gy
-			if gd2 < 1.0:
-				var glow: float = (1.0 - gd2) * 0.22
-				img.set_pixel(x, y, Color(0.09 + glow * 1.1, 0.07 + glow * 0.52, 0.06 + glow * 0.15, 1.0))
-			# Industrial rail ties & steel track bar across lower third
-			if y >= 88 and y <= 98 and x >= 12 and x <= w - 13:
-				if (x % 14) < 5:
-					img.set_pixel(x, y, Color(0.36, 0.25, 0.18, 1.0))
-			if absf(float(y - 86)) <= 3.5 and x >= 10 and x <= w - 11:
-				img.set_pixel(x, y, Color(0.76, 0.70, 0.64, 1.0))
-			# Heavy iron cart chassis + hazard bumpers
-			if absf(float(x - 64)) <= 30.0 and y >= 68 and y <= 82:
-				if absf(float(x - 64)) >= 24.0:
-					var stripe: bool = ((x + y) / 4) % 2 == 0
-					img.set_pixel(x, y, Color(0.98, 0.70, 0.14, 1.0) if stripe else Color(0.14, 0.11, 0.10, 1.0))
-				else:
-					img.set_pixel(x, y, Color(0.34, 0.28, 0.24, 1.0))
-			# Heavy cast-iron bomb warhead with glowing furnace amber core
-			var dx: float = (float(x) - 64.0) / 28.0
-			var dy: float = (float(y) - 50.0) / 20.0
-			var d2: float = dx * dx + dy * dy
-			if d2 <= 1.0:
-				if absf(float(x - 64)) <= 5.0:
-					img.set_pixel(x, y, Color(1.0, 0.84, 0.22, 1.0))
-				elif absf(float(x - 64)) <= 10.0:
-					img.set_pixel(x, y, Color(0.98, 0.42, 0.12, 1.0))
-				else:
-					img.set_pixel(x, y, Color(0.24, 0.20, 0.19, 1.0))
-			# Top detonator beacon dome
-			var bdx: float = (float(x) - 64.0) / 8.0
-			var bdy: float = (float(y) - 27.0) / 7.0
-			if bdx * bdx + bdy * bdy <= 1.0:
-				img.set_pixel(x, y, Color(1.0, 0.74, 0.18, 1.0))
-			# Flanged steel wheels
-			for wx in [44.0, 84.0]:
-				var wdx: float = float(x) - wx
-				var wdy: float = float(y) - 84.0
-				var wd2: float = wdx * wdx + wdy * wdy
-				if wd2 <= 64.0:
-					img.set_pixel(x, y, Color(0.95, 0.74, 0.24, 1.0) if wd2 <= 16.0 else Color(0.72, 0.66, 0.60, 1.0))
-	return ImageTexture.create_from_image(img)
+	## 256x256 monochrome (#000 / #e5e5e5) CRT silhouette: heavy warhead bomb cart on steel rails.
+	var image := Image.new()
+	image.load_svg_from_string("""
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+	  <rect width="256" height="256" fill="#000"/>
+	  <g fill="#e5e5e5">
+	    <!-- Fuse & spark star -->
+	    <path d="M128 42c0-15 15-21 27-24" fill="none" stroke="#e5e5e5" stroke-width="9" stroke-linecap="round"/>
+	    <polygon points="168,8 173,19 186,19 175,27 179,38 168,31 157,38 161,27 150,19 163,19"/>
+	    <!-- Warhead collar + heavy bomb shell -->
+	    <rect x="104" y="38" width="48" height="22" rx="5" stroke="#000" stroke-width="8"/>
+	    <ellipse cx="128" cy="102" rx="58" ry="40" stroke="#000" stroke-width="10"/>
+	    <rect x="74" y="94" width="108" height="16" fill="#000"/>
+	    <rect x="86" y="98" width="84" height="8" fill="#e5e5e5"/>
+	    <!-- Armored minecart chassis -->
+	    <polygon points="50,130 206,130 192,174 64,174" stroke="#000" stroke-width="8" stroke-linejoin="round"/>
+	    <rect x="40" y="142" width="16" height="20" rx="3"/>
+	    <rect x="200" y="142" width="16" height="20" rx="3"/>
+	    <!-- Flanged wheels -->
+	    <circle cx="84" cy="186" r="24" stroke="#000" stroke-width="8"/>
+	    <circle cx="84" cy="186" r="9" fill="#000"/>
+	    <circle cx="172" cy="186" r="24" stroke="#000" stroke-width="8"/>
+	    <circle cx="172" cy="186" r="9" fill="#000"/>
+	    <!-- Steel rail track & ties -->
+	    <rect x="20" y="210" width="216" height="12" rx="2"/>
+	    <rect x="34" y="224" width="20" height="14"/>
+	    <rect x="82" y="224" width="20" height="14"/>
+	    <rect x="154" y="224" width="20" height="14"/>
+	    <rect x="202" y="224" width="20" height="14"/>
+	  </g>
+	</svg>""")
+	return ImageTexture.create_from_image(image)
 
 
 static func _build_foundry_backdrop(

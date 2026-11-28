@@ -28,10 +28,16 @@ class MockLoader extends Node:
 	var registries: Dictionary = {}
 	var notes: Array[String] = []
 	var overrides: Dictionary = {}
+	var fail_paths: Dictionary = {}
+	var _base_scripts: Dictionary = {}
+	var _v1_scripts: Dictionary = {}
+	var _temp_files: Array[String] = []
+	var _kept: Array = []
 	var scene_hooks: Dictionary = {}
+	var node_cbs: Array = []
 
 	func has_api(name: String) -> bool:
-		return name in ["registry", "override_script_rel", "on_scene_script", "note"]
+		return name in ["registry", "override_script_rel", "on_scene_script", "on_node_added", "note"]
 
 	func registry(name: String) -> Dictionary:
 		if not registries.has(name):
@@ -44,9 +50,58 @@ class MockLoader extends Node:
 	func on_scene_script(path: String, cb: Callable) -> void:
 		scene_hooks[path] = cb
 
+	func on_node_added(cb: Callable) -> void:
+		node_cbs.append(cb)
+
+	func prepare_v1_chain(target_path: String) -> Dictionary:
+		var idx: int = _base_scripts.size()
+		var base_path: String = OS.get_user_data_dir().path_join("mpm_hub_base_%d_%d.gd" % [Time.get_ticks_usec(), idx])
+		var bf := FileAccess.open(base_path, FileAccess.WRITE)
+		bf.store_string("extends Node\n@export var kept_val: int = 0\nfunc hub_tier() -> int:\n\treturn 0\n")
+		bf.close()
+		_temp_files.append(base_path)
+		var base_gd := ResourceLoader.load(base_path) as GDScript
+		var v1_path: String = OS.get_user_data_dir().path_join("mpm_hub_v1_%d_%d.gd" % [Time.get_ticks_usec(), idx])
+		var vf := FileAccess.open(v1_path, FileAccess.WRITE)
+		vf.store_string("extends \"%s\"\nfunc hub_tier() -> int:\n\treturn 1\n" % base_path)
+		vf.close()
+		_temp_files.append(v1_path)
+		var v1_gd := ResourceLoader.load(v1_path) as GDScript
+		_base_scripts[target_path] = base_gd
+		_v1_scripts[target_path] = v1_gd
+		_kept.append(base_gd)
+		_kept.append(v1_gd)
+		return {"base": base_gd, "v1": v1_gd}
+
 	func override_script_rel(_mod_id: String, target_path: String, _rel: String) -> bool:
+		if fail_paths.has(target_path):
+			return false
+		var parent_gd: GDScript = _v1_scripts.get(target_path, _base_scripts.get(target_path, null)) as GDScript
+		if parent_gd == null:
+			var base_path: String = OS.get_user_data_dir().path_join("mpm_hub_base_%d_%d.gd" % [Time.get_ticks_usec(), _base_scripts.size()])
+			var bf := FileAccess.open(base_path, FileAccess.WRITE)
+			bf.store_string("extends Node\n@export var kept_val: int = 0\nfunc hub_tier() -> int:\n\treturn 0\n")
+			bf.close()
+			_temp_files.append(base_path)
+			parent_gd = ResourceLoader.load(base_path) as GDScript
+			_base_scripts[target_path] = parent_gd
+		var sub_gd := GDScript.new()
+		sub_gd.source_code = "extends \"%s\"\nfunc is_hub_v2_override() -> bool:\n\treturn true\nfunc hub_tier() -> int:\n\treturn 2\n" % parent_gd.resource_path
+		if sub_gd.reload() != OK:
+			return false
+		sub_gd.take_over_path(target_path)
+		_kept.append(parent_gd)
+		_kept.append(sub_gd)
 		overrides[target_path] = true
 		return true
+
+	func cleanup_temp_files() -> void:
+		for p in _temp_files:
+			if FileAccess.file_exists(p):
+				DirAccess.remove_absolute(p)
+			if FileAccess.file_exists(p + ".uid"):
+				DirAccess.remove_absolute(p + ".uid")
+		_temp_files.clear()
 
 
 func _init() -> void:
@@ -58,7 +113,7 @@ func _run() -> void:
 	var loader := MockLoader.new()
 	root.add_child(loader)
 
-	# Simulate legacy HUB_VERSION = 1 installed before mpm-core
+	# Simulate legacy HUB_VERSION = 1 installed before mpm-core (including 2-hop base -> v1 -> v2 chain), plus partial upgrade retry on _mod_ready
 	var hub: Dictionary = loader.registry("custom_minigames_hub")
 	hub["version"] = 1
 	hub["installed_paths"] = {
@@ -67,15 +122,31 @@ func _run() -> void:
 		"res://scenes/lobby/components/playlist_handler.gd": true,
 		"res://minigames/intermission_new/components/intermission_game_picker.gd": true,
 	}
+	var v1_chain: Dictionary = loader.prepare_v1_chain("res://scripts/scenes/game/game.gd")
+	hub["cached_overrides"] = {
+		v1_chain["base"]: v1_chain["v1"],
+	}
+	loader.fail_paths["res://scripts/scenes/game/game.gd"] = true
 
 	var core_script := load("res://main.gd") as GDScript
 	var core := core_script.new() as Node
 	root.add_child(core)
 	core.call("_mod_init", loader)
+	expect(int(hub.get("version", 0)) == 1, "partial v2 upgrade keeps HUB_VERSION at 1 until all paths succeed")
+	loader.fail_paths.erase("res://scripts/scenes/game/game.gd")
 	core.call("_mod_ready", loader)
 
-	expect(int(hub.get("version", 0)) == 2, "mpm-core upgrades HUB_VERSION 1 -> 2")
+	expect(int(hub.get("version", 0)) == 2, "mpm-core upgrades HUB_VERSION 1 -> 2 after retry")
 	expect(loader.overrides.size() == 4, "mpm-core installs all 4 HUB v2 overrides")
+	expect((hub.get("cached_overrides", {}) as Dictionary).size() >= 4, "mpm-core caches all HUB v2 base->override mappings")
+	expect(bool(hub.get("node_hook_installed", false)) and loader.node_cbs.size() == 1, "mpm-core registers cached_overrides on_node_added hook")
+	var pre_node := Node.new()
+	var game_base_gd: GDScript = loader._base_scripts["res://scripts/scenes/game/game.gd"] as GDScript
+	pre_node.set_script(game_base_gd)
+	pre_node.set(&"kept_val", 42)
+	core.call("_apply_cached_override", pre_node)
+	expect(pre_node.has_method("is_hub_v2_override") and bool(pre_node.call("is_hub_v2_override")) and int(pre_node.call("hub_tier")) == 2 and int(pre_node.get(&"kept_val")) == 42, "_apply_cached_override upgrades 2-hop preloaded base script directly to v2 and preserves exports")
+	pre_node.free()
 	expect(Engine.has_meta(&"mpm_core"), "mpm_core Engine meta published")
 	var meta: Dictionary = Engine.get_meta(&"mpm_core") as Dictionary
 	var bus = meta["event_bus"]
@@ -117,11 +188,12 @@ func _run() -> void:
 	ui_layer.add_child(p2)
 
 	coord.attach_lobby(lobby)
+	expect(not Engine.has_meta(&"mpm_lobby_ui_coordinator_v2"), "mpm_lobby_ui_coordinator_v2 stays inactive until a panel registers")
 	coord.register_panel(p1)
 	coord.register_panel(p2)
 	await process_frame
 	coord.layout()
-	expect(bool(Engine.get_meta(&"mpm_lobby_ui_coordinator_v2", false)), "mpm_lobby_ui_coordinator_v2 active")
+	expect(bool(Engine.get_meta(&"mpm_lobby_ui_coordinator_v2", false)), "mpm_lobby_ui_coordinator_v2 active after panel registration")
 	expect(p2.offset_top > p1.offset_top, "lobby_ui_coordinator shifts overlapping panel down")
 
 	# Minigame SDK & dynamic slot allocation (>= 1000)
@@ -136,12 +208,21 @@ func _run() -> void:
 	var r1: Dictionary = sdk.register_minigame({"mod_id": "demo-a", "display_name": "Demo A"}, loader)
 	var r2: Dictionary = sdk.register_minigame({"mod_id": "demo-b", "display_name": "Demo B"}, loader)
 	var r1_dup: Dictionary = sdk.register_minigame({"mod_id": "demo-a", "display_name": "Demo A"}, loader)
-	expect(bool(r1.get("ok", false)) and int(r1.get("slot_id", 0)) == 1000, "first dynamic slot is 1000")
-	expect(bool(r2.get("ok", false)) and int(r2.get("slot_id", 0)) == 1001, "second dynamic slot is 1001")
-	expect(int(r1_dup.get("slot_id", 0)) == 1000, "re-registering demo-a reuses slot 1000")
-	expect(reg_events.size() == 3 and reg_events[0] == "demo-a:1000", "minigame_registered event emitted")
+	var slot_a: int = int(r1.get("slot_id", 0))
+	var slot_b: int = int(r2.get("slot_id", 0))
+	expect(bool(r1.get("ok", false)) and slot_a >= 1000, "first dynamic slot >= 1000")
+	expect(bool(r2.get("ok", false)) and slot_b >= 1000 and slot_b != slot_a, "second dynamic slot >= 1000 and distinct")
+	expect(int(r1_dup.get("slot_id", 0)) == slot_a, "re-registering demo-a reuses slot %d" % slot_a)
+	expect(reg_events.size() == 3 and reg_events[0] == "demo-a:" + str(slot_a), "minigame_registered event emitted with deterministic slot")
 	expect(bool(sdk.unregister_minigame("demo-a", loader)), "unregister_minigame removes demo-a")
-	expect(not custom_map.has(1000), "slot 1000 removed from _mpm_custom_minigames")
+	expect(not custom_map.has(slot_a), "slot %d removed from _mpm_custom_minigames" % slot_a)
+	var subset_loader := MockLoader.new()
+	var r2_subset: Dictionary = sdk.register_minigame({"mod_id": "demo-b", "display_name": "Demo B"}, subset_loader)
+	expect(int(r2_subset.get("slot_id", 0)) == slot_b, "demo-b receives identical slot regardless of installed mod subset")
+	sdk.unregister_minigame("demo-b", subset_loader)
+	sdk.unregister_minigame("demo-b", loader)
+	subset_loader.free()
+	Engine.set_meta("_mpm_custom_minigames", custom_map)
 
 	# MpmFxPool tests
 	var fx_holder := Node3D.new()
@@ -261,6 +342,80 @@ func _run() -> void:
 	expect(bool(auto_ctx.get("is_local", false)), "build_admission_context auto-detects GameManager.local_game = true")
 	gm_node.free()
 
+	# Regression #3: online game.gd:_ready() calls generate_session_playlist() before PlayerManager.add_player();
+	# build_admission_context() must count NetworkManager.connected_players + lobby-bots bots.
+	var pm_script := GDScript.new()
+	pm_script.source_code = "extends Node\nvar player_presences: Dictionary = {}\n"
+	pm_script.reload()
+	var pm_node := pm_script.new() as Node
+	pm_node.name = "PlayerManager"
+	root.add_child(pm_node)
+
+	var nm_script := GDScript.new()
+	nm_script.source_code = "extends Node\nvar active_backend: Dictionary = {\"connected_players\": {1: {\"name\": \"Host\"}}}\n"
+	nm_script.reload()
+	var nm_node := nm_script.new() as Node
+	nm_node.name = "NetworkManager"
+	root.add_child(nm_node)
+
+	var ml_node := Node.new()
+	ml_node.name = "ModLoader"
+	root.add_child(ml_node)
+	var lb_script := GDScript.new()
+	lb_script.source_code = "extends Node\nconst FIRST_ID := 2147483647\nvar bots: Dictionary = {2147483646: 1, 2147483645: 2, 2147483644: 3}\n"
+	lb_script.reload()
+	var lb_node := lb_script.new() as Node
+	lb_node.name = "lobby-bots"
+	ml_node.add_child(lb_node)
+
+	var online_ctx: Dictionary = sdk.build_admission_context({"is_local": false})
+	expect(int(online_ctx.get("total_players", -1)) == 4, "build_admission_context counts NetworkManager + lobby-bots when player_presences is empty")
+	var online_min2: Dictionary = sdk.evaluate_minigame_eligibility({"mod_id": "vg-sim", "admission": {"min_total_players": 2}}, {"is_local": false})
+	expect(bool(online_min2.get("eligible", false)), "min_total_players=2 passes before PlayerManager.add_player when host+bots >= 2")
+	ml_node.free()
+	nm_node.free()
+	pm_node.free()
+
+	# Regression #4: dynamic-slot (>= 1000) custom playlist sidecar save & restore across slot shifts
+	var sidecar_dir: String = OS.get_user_data_dir().path_join("mpm_sidecar_test_%d" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(sidecar_dir)
+	var vanilla_save: String = sidecar_dir.path_join("machine_party_playlist.save")
+	var vf := FileAccess.open(vanilla_save, FileAccess.WRITE)
+	vf.store_line(JSON.stringify([{"gid": 0, "r": 2}, {"gid": 1002, "r": 3}]))
+	vf.close()
+	var custom_saved_map: Dictionary = {
+		1002: {"mod_id": "voltage-greed", "slot_id": 1002},
+		1003: {"mod_id": "bonus-standoff", "slot_id": 1003},
+	}
+	var session_pl := [
+		{"game_identifier": 1002, "total_rounds": 3},
+		{"game_identifier": 0, "total_rounds": 2},
+	]
+	expect(bool(sdk.save_custom_playlist_sidecar(session_pl, custom_saved_map, vanilla_save)), "save_custom_playlist_sidecar succeeds with dynamic slot")
+	var shifted_map: Dictionary = {
+		1005: {"mod_id": "voltage-greed", "slot_id": 1005},
+	}
+	var restored: Array = sdk.restore_custom_playlist_sidecar(shifted_map, vanilla_save, [0, 1])
+	expect(restored.size() == 2 and int((restored[0] as Dictionary)["gid"]) == 1005 and int((restored[0] as Dictionary)["r"]) == 3 and int((restored[1] as Dictionary)["gid"]) == 0, "restore_custom_playlist_sidecar remaps mod_id to shifted slot 1005 and preserves order/rounds")
+	var restored_state: Dictionary = sdk.restore_custom_playlist_sidecar_state({}, vanilla_save, [0, 1])
+	var vf_only_dyn := FileAccess.open(vanilla_save, FileAccess.WRITE)
+	vf_only_dyn.store_line(JSON.stringify([{"gid": 1002, "r": 3}]))
+	vf_only_dyn.close()
+	sdk.save_custom_playlist_sidecar([{"game_identifier": 1002, "total_rounds": 3}], custom_saved_map, vanilla_save)
+	restored_state = sdk.restore_custom_playlist_sidecar_state({}, vanilla_save, [0, 1])
+	expect(bool(restored_state.get("matched", false)) and (restored_state.get("entries", []) as Array).is_empty(), "matched sidecar with all saved dynamic mods disabled reports matched=true with empty entries")
+	# External vanilla overwrite invalidates sidecar
+	var vf2 := FileAccess.open(vanilla_save, FileAccess.WRITE)
+	vf2.store_line(JSON.stringify([{"gid": 0, "r": 1}]))
+	vf2.close()
+	var unmatched_state: Dictionary = sdk.restore_custom_playlist_sidecar_state(shifted_map, vanilla_save, [0, 1])
+	expect(not bool(unmatched_state.get("matched", true)) and sdk.restore_custom_playlist_sidecar(shifted_map, vanilla_save, [0, 1]).is_empty(), "external vanilla playlist overwrite yields matched=false and empty entries")
+	# Vanilla-only save removes sidecar file
+	expect(bool(sdk.save_custom_playlist_sidecar([{"game_identifier": 0, "total_rounds": 1}], custom_saved_map, vanilla_save)), "vanilla-only save cleans up sidecar")
+	expect(not FileAccess.file_exists(sidecar_dir.path_join("mpm_custom_playlist.json")), "sidecar file removed when no dynamic slots remain")
+	DirAccess.remove_absolute(vanilla_save)
+	DirAccess.remove_absolute(sidecar_dir)
+
 	# Event bus round-trip for team_party.state_changed
 	var tp_events: Array = []
 	var tp_cb := func(p: Dictionary) -> void:
@@ -270,6 +425,15 @@ func _run() -> void:
 	bus.off("team_party.state_changed", tp_cb)
 	expect(tp_events == [true], "team_party.state_changed event round-trip works")
 
+	for meta_key in ["_mpm_custom_minigames", "_mpm_custom_minigames_hub", "mpm_core", "mpm_team_party", "mpm_lobby_ui_coordinator_v2"]:
+		if Engine.has_meta(meta_key):
+			Engine.remove_meta(meta_key)
+	hub.clear()
+	loader.registries.clear()
+	loader._base_scripts.clear()
+	loader._v1_scripts.clear()
+	loader._kept.clear()
+	loader.cleanup_temp_files()
 	lobby.free()
 	core.free()
 	loader.free()

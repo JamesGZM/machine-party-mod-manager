@@ -45,7 +45,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 | 平台 | 架構 | 下載 | 說明 |
 | --- | --- | --- | --- |
-| Windows | x64 | [正式版 v0.2.7（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.7/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
+| Windows | x64 | [正式版 v0.2.8（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.8/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
 
 下載並執行 Windows x64 安裝程式。
 
@@ -68,7 +68,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 | --- | --- |
 | ![設定彈窗](../images/screenshot-settings.zh-TW.png) | ![應用內更新提示](../images/screenshot-update.zh-TW.png) |
 
-**v0.2.7** · 單模組啟停開關 · 即時聯動數量狀態與分類篩選 · 批量安裝/啟用/禁用/卸載 · 自動相依管理 · 獨立設定彈窗（內建載入器 v6 與還原 Steam 原版）
+**v0.2.8** · 單模組啟停開關 · 即時聯動數量狀態與分類篩選 · 批量安裝/啟用/禁用/卸載 · 自動相依管理 · 獨立設定彈窗（內建載入器 v6 與還原 Steam 原版）
 
 更新提示截圖示範從 0.1.2-11 到 0.1.2-12 的模擬升級。
 
@@ -80,22 +80,23 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 | --- | --- | --- | --- |
 | [Overtime](https://github.com/DarkJadeStone/MachineParty-Overtime) | `v1.7` | 最多 8 人線上或本機同玩 | 作者 CLI 資源清單 → MPML |
 | [MachineParty+](https://github.com/Ghostx10742/MachineParty-Plus) | `v2.1.0` | 公開房間、語音與文字聊天 | 原生 MPML |
-| [滾筒嘉年華](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival) | `v0.1.14` | 機械狂歡躲避小遊戲 | 原生 MPML |
+| [滾筒嘉年華](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival) | `v0.1.15` | 機械狂歡躲避小遊戲 | 原生 MPML |
 | [Lobby Bots](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/lobby-bots) | `v0.2.2` | 房主可加入或移除預設就緒的測試機器人。 | 原生 MPML |
 | [獨立高清](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/standalone-hd) | `v0.1.2` | 提高 3D 渲染清晰度，保留視窗模式與 HUD 配置 | 原生 MPML |
 | [玩家聚光燈](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/player-spotlight) | `v0.1.1` | 在所有 3D 小遊戲中只為自己點亮頭頂工業聚光燈 | 原生 MPML |
-| [泡泡爆破](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bubble-blitz) | `v0.1.8` | 3 滴血結合版泡泡堂小遊戲，4 套隨機地圖與傳送帶互坑 | 原生 MPML |
-| [尖刺圓環](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/spike-ring) | `v0.1.6` | 60 秒重工業環形生存賽：牆壁缺口雷射、電鋸、伸縮地刺、縮圈尖刺環與空投道具互推 | 原生 MPML |
-| [組隊派對](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/team-party) | `v0.1.1` | 房間 2–4 隊手動／洗牌／拖曳分隊、原版小遊戲掛接與全模組共享團隊註冊表 | 原生 MPML |
-| [能源搶奪戰](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/core-heist) | `v0.1.3` | 純組隊 2–4 隊 75 秒能源搶奪對抗：雙人合抬反應爐核心共振加速、回收爐磁吸鎖與過載偷家 | 原生 MPML |
-| [炸彈推車](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bomb-cart) | `v0.1.3` | 2–4 隊 75 秒自適應軌道攻防（直軌／Y 型／十字轉盤）：強力撞車、蒸氣閥門火箭助推、震盪脈衝與突然死亡加時 | 原生 MPML |
-| [高壓績效](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/voltage-greed) | `v0.1.1` | 3 輪近景電椅貪心博弈（2–8+ 人，支援混戰與組隊）：按住刷 KPI、鬆手鎖分、硬撐專屬 S +12% 偷踢、工廠監控電罰與工業事件 | 原生 MPML |
-| [暗槍分紅](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff) | `v0.1.1` | 5 輪地下金庫圓桌分贓對峙（2–8+ 人，連線混戰與組隊，純滑鼠互動）：點擊金條搶錢、點擊對手開槍搶劫 +20 分、點擊自己／右鍵縮盾誘騙按射手人數疊加 +30 分與 +1 彈藥，第 3 輪空投補彈 | 原生 MPML |
+| [泡泡爆破](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bubble-blitz) | `v0.1.9` | 3 滴血結合版泡泡堂小遊戲，4 套隨機地圖與傳送帶互坑 | 原生 MPML |
+| [尖刺圓環](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/spike-ring) | `v0.1.7` | 60 秒重工業環形生存賽：牆壁缺口雷射、電鋸、伸縮地刺、縮圈尖刺環與空投道具互推 | 原生 MPML |
+| [組隊派對](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/team-party) | `v0.1.2` | 房間 2–4 隊手動／洗牌／拖曳分隊、原版小遊戲掛接與全模組共享團隊註冊表 | 原生 MPML |
+| [能源搶奪戰](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/core-heist) | `v0.1.4` | 純組隊 2–4 隊 75 秒能源搶奪對抗：雙人合抬反應爐核心共振加速、回收爐磁吸鎖與過載偷家 | 原生 MPML |
+| [炸彈推車](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bomb-cart) | `v0.1.4` | 2–4 隊 75 秒自適應軌道攻防（直軌／Y 型／十字轉盤）：強力撞車、蒸氣閥門火箭助推、震盪脈衝與突然死亡加時 | 原生 MPML |
+| [高壓績效](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/voltage-greed) | `v0.1.2` | 3 輪近景電椅貪心博弈（2–8+ 人，支援混戰與組隊）：按住刷 KPI、鬆手鎖分、硬撐專屬 S +12% 偷踢、工廠監控電罰與工業事件 | 原生 MPML |
+| [暗槍分紅](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff) | `v0.1.2` | 5 輪地下金庫圓桌分贓對峙（2–8+ 人，連線混戰與組隊，純滑鼠互動）：點擊金條搶錢、點擊對手開槍搶劫 +20 分、點擊自己／右鍵縮盾誘騙按射手人數疊加 +30 分與 +1 彈藥，第 3 輪空投補彈 | 原生 MPML |
 
 驗收清單、上游授權邊界與互斥群組規則詳見[候選模組與收錄規範](../zh-TW/catalog/mods.md)。
 
 ## 更新紀錄
 
+- **桌面端 `v0.2.8` & 目錄 `2026-11-29.2-mpml1`**：自動升級已安裝的過期隱藏 `library` 依賴（`mpm-core` `v0.1.3`）並強化安裝前預檢與 Overtime 衝突偵測；大廳保留並灰顯停用未開組隊的純組隊遊戲（**能源搶奪戰 `v0.1.4`**、**炸彈推車 `v0.1.4`**），准入人數校驗計入 `lobby-bots` 機器人，隔離臨時隊伍 Stage HUD 計分與勝負（`team-party` `v0.1.2`），並同步更新 `voltage-greed`（`v0.1.2`）、`bonus-standoff`（`v0.1.2`）、`bubble-blitz`（`v0.1.9`）、`roller-carnival`（`v0.1.15`）與 `spike-ring`（`v0.1.7`）。
 - **桌面端 `v0.2.7`**：在正式版目錄開放 **炸彈推車** 與 **能源搶奪戰**，並由 **`mpm-core`（`v0.1.1`）** 准入門檻系統與 **`team-party`（`v0.1.1`）** 提供組隊支援。
 - **目錄 `2026-11-29.1-mpml1`**：正式收錄 **暗槍分紅（`v0.1.1`）**、升級 **`mpm-core`（`v0.1.2`）**，並於 **滾筒嘉年華（`v0.1.14`）**、**泡泡爆破（`v0.1.8`）**、**尖刺圓環（`v0.1.6`）**、**能源搶奪戰（`v0.1.3`）**、**炸彈推車（`v0.1.3`）** 與 **高壓績效（`v0.1.1`）** 修正多輪切換清理、過場／簡報按鍵圖示、暫停防誤觸與慶祝期斷線補分。[完整更新紀錄](../zh-TW/CHANGELOG.md)。
 

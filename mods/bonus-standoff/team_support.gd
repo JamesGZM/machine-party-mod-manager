@@ -19,6 +19,7 @@ const KNOWN_PREFIXES := [
 
 var active: bool = false
 var roster_teams: Dictionary = {}
+var _using_temp_teams: bool = false
 
 
 func tp_node():
@@ -35,6 +36,7 @@ func tp_node():
 
 func resolve_roster_teams(roster: Array) -> void:
 	roster_teams.clear()
+	_using_temp_teams = false
 	var tp = tp_node()
 	var distinct: Dictionary = {}
 	for raw in roster:
@@ -42,6 +44,8 @@ func resolve_roster_teams(roster: Array) -> void:
 			continue
 		var entry: Dictionary = raw as Dictionary
 		var nid: int = int(entry.get("network_id", 0))
+		if bool(entry.get("_auto_temp_team", false)):
+			_using_temp_teams = true
 		var tid: int = int(entry.get("team_id", 0))
 		if tid <= 0 and tp != null:
 			tid = int(tp.call("get_team", nid))
@@ -56,6 +60,8 @@ func begin_match(stage: Node, roster: Array) -> void:
 	if stage == null or not is_instance_valid(stage):
 		return
 	stage.set_meta(&"mpm_native_team_stage", true)
+	stage.set_meta(&"mpm_roster_teams", roster_teams.duplicate())
+	stage.set_meta(&"mpm_temp_teams_active", _using_temp_teams)
 	var parent := stage.get_parent()
 	if parent != null and is_instance_valid(parent):
 		parent.set_meta(&"mpm_custom_team_game", active)
@@ -301,7 +307,14 @@ func sync_scores(raw_scores: Dictionary, alive_ids: Array) -> Dictionary:
 	if not active or raw_scores.is_empty():
 		return raw_scores.duplicate()
 	var tp = tp_node()
-	if tp != null and tp.has_method("compute_team_synchronized_scores"):
+	var roster_matches_tp: bool = not _using_temp_teams and tp != null and tp.has_method("compute_team_synchronized_scores")
+	if roster_matches_tp:
+		for raw_nid in raw_scores.keys():
+			var nid: int = int(raw_nid)
+			if int(tp.call("get_team", nid)) != player_team(nid):
+				roster_matches_tp = false
+				break
+	if roster_matches_tp:
 		return tp.call("compute_team_synchronized_scores", raw_scores, alive_ids) as Dictionary
 	var alive_map: Dictionary = {}
 	for raw_id in alive_ids:
@@ -332,6 +345,8 @@ func sync_scores(raw_scores: Dictionary, alive_ids: Array) -> Dictionary:
 
 
 func notify_round_win(scores: Dictionary, stage_node: Node) -> void:
+	if _using_temp_teams:
+		return
 	var tp = tp_node()
 	if tp != null and tp.has_method("record_team_win"):
 		tp.call("record_team_win", scores, stage_node)

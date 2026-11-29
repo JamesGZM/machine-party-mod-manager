@@ -39,24 +39,32 @@ static func _resolve_icon_texture(slot_id: int, spec: Dictionary) -> Texture2D:
 	return null
 
 
-static func _is_slot_eligible(slot_id: int, custom_map: Dictionary) -> bool:
+static func _evaluate_slot(slot_id: int, custom_map: Dictionary) -> Dictionary:
 	if not custom_map.has(slot_id):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var spec_raw = custom_map[slot_id]
 	if not (spec_raw is Dictionary):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	if not Engine.has_meta(&"mpm_core"):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var core_raw = Engine.get_meta(&"mpm_core")
 	if not (core_raw is Dictionary):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var sdk = (core_raw as Dictionary).get("minigame_sdk", null)
 	if sdk == null or not sdk.has_method("evaluate_minigame_eligibility"):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var res = sdk.evaluate_minigame_eligibility(spec_raw as Dictionary, {})
 	if res is Dictionary:
-		return bool((res as Dictionary).get("eligible", true))
-	return true
+		return res as Dictionary
+	return {"eligible": true, "hard_blocked": false}
+
+
+static func _is_slot_eligible(slot_id: int, custom_map: Dictionary) -> bool:
+	return bool(_evaluate_slot(slot_id, custom_map).get("eligible", true))
+
+
+static func _is_slot_hard_blocked(slot_id: int, custom_map: Dictionary) -> bool:
+	return bool(_evaluate_slot(slot_id, custom_map).get("hard_blocked", false))
 
 
 func _ensure_custom_icon_resources() -> void:

@@ -170,11 +170,11 @@ func _run() -> void:
 		return
 
 	var res_5teams: Dictionary = sdk.evaluate_minigame_eligibility(vg_spec, {"is_local": false, "team_enabled": true, "team_count": 5, "total_players": 10})
-	if not _expect(not bool(res_5teams["eligible"]) and bool(res_5teams["hard_blocked"]) and str(res_5teams["reason_key"]) == "team_count_out_of_range", "5 teams must hard-block voltage-greed"):
+	if not _expect(bool(res_5teams["eligible"]), "'both' voltage-greed must remain eligible even with 5 teams via FFA fallback"):
 		return
 
 	var res_1team: Dictionary = sdk.evaluate_minigame_eligibility(vg_spec, {"is_local": false, "team_enabled": true, "team_count": 2, "total_players": 3, "teams": {1: 1, 2: 1, 3: 1}})
-	if not _expect(not bool(res_1team["eligible"]) and bool(res_1team["soft_warning"]) and str(res_1team["reason_key"]) == "needs_more_teams", "all players on 1 team must soft-warn needs_more_teams"):
+	if not _expect(bool(res_1team["eligible"]), "'both' voltage-greed must remain eligible when all players sit on 1 team"):
 		return
 
 	for ok_ctx in [

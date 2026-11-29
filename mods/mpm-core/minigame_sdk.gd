@@ -102,6 +102,7 @@ func register_minigame(spec: Dictionary, loader = null) -> Dictionary:
 	entry["admission"] = {
 		"mode_support": normalized_adm["mode_support"],
 		"auto_temp_teams": normalized_adm["auto_temp_teams"],
+		"auto_ffa_fallback": normalized_adm["auto_ffa_fallback"],
 		"min_teams": normalized_adm["min_teams"],
 		"max_teams": normalized_adm["max_teams"],
 		"min_total_players": normalized_adm["min_total_players"],
@@ -158,6 +159,7 @@ func normalize_admission(spec: Dictionary) -> Dictionary:
 	if mode_support != "team_only" and mode_support != "ffa_only":
 		mode_support = "both"
 	var auto_temp_teams: bool = bool(raw.get("auto_temp_teams", false))
+	var auto_ffa_fallback: bool = bool(raw.get("auto_ffa_fallback", false))
 	var min_teams: int = max(2, int(raw.get("min_teams", 2)))
 	var max_teams: int = max(min_teams, int(raw.get("max_teams", 4)))
 	var min_total_players: int = max(0, int(raw.get("min_total_players", 0)))
@@ -170,6 +172,7 @@ func normalize_admission(spec: Dictionary) -> Dictionary:
 	return {
 		"mode_support": mode_support,
 		"auto_temp_teams": auto_temp_teams,
+		"auto_ffa_fallback": auto_ffa_fallback,
 		"min_teams": min_teams,
 		"max_teams": max_teams,
 		"min_total_players": min_total_players,
@@ -191,7 +194,7 @@ func _count_lobby_bots(root: Window) -> int:
 			return (raw_bots as Dictionary).size()
 	var queue: Array = [root]
 	var depth: int = 0
-	while not queue.is_empty() and depth < 3:
+	while not queue.is_empty() and depth < 5:
 		var next_q: Array = []
 		for raw_n in queue:
 			var n := raw_n as Node
@@ -267,7 +270,8 @@ func build_admission_context(overrides: Dictionary = {}) -> Dictionary:
 		if not is_local:
 			var net_count: int = _count_network_players(root_win)
 			var bot_count: int = _count_lobby_bots(root_win)
-			var online_count: int = (maxi(0, net_count) + bot_count) if (net_count >= 0 or bot_count > 0) else -1
+			var base_human: int = maxi(1, net_count) if bot_count > 0 else net_count
+			var online_count: int = (maxi(0, base_human) + bot_count) if (net_count >= 0 or bot_count > 0) else -1
 			if presences_count > 0 or online_count >= 0 or teams_count >= 0:
 				total_players = maxi(presences_count, maxi(online_count, teams_count))
 		else:
@@ -291,27 +295,32 @@ func evaluate_minigame_eligibility(spec: Dictionary, context: Dictionary = {}) -
 	var teams: Dictionary = ctx["teams"] as Dictionary
 	var total_players: int = int(ctx["total_players"])
 	var mode_support: String = str(adm["mode_support"])
+	var auto_temp_teams: bool = bool(adm.get("auto_temp_teams", false))
+	var auto_ffa_fallback: bool = bool(adm.get("auto_ffa_fallback", false))
 	var min_teams: int = int(adm["min_teams"])
 	var max_teams: int = int(adm["max_teams"])
 	var min_total_players: int = int(adm["min_total_players"])
 	var min_players_per_team: int = int(adm["min_players_per_team"])
-	var has_explicit_bounds: bool = bool(adm["_has_explicit_team_bounds"])
-	var has_explicit_per_team: bool = bool(adm["_has_explicit_per_team"])
+	var has_explicit_bounds: bool = bool(adm.get("_has_explicit_team_bounds", false))
+	var has_explicit_per_team: bool = bool(adm.get("_has_explicit_per_team", false))
+	var enforce_bounds: bool = (mode_support == "team_only") or (has_explicit_bounds and not auto_ffa_fallback)
+	var enforce_active_teams: bool = (mode_support == "team_only") or ((has_explicit_bounds or has_explicit_per_team) and not auto_ffa_fallback)
+	var auto_temp_teams_active: bool = false
 
 	if not bool(adm["allow_local_couch"]) and is_local:
-		return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "local_unsupported", "admission": adm}
+		return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "local_unsupported", "auto_temp_teams_active": false, "admission": adm}
 	if mode_support == "team_only" and not team_enabled:
-		return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "needs_team_mode", "admission": adm}
+		return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "needs_team_mode", "auto_temp_teams_active": false, "admission": adm}
 	if mode_support == "ffa_only" and team_enabled:
-		return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "ffa_only", "admission": adm}
-	if team_enabled and (mode_support == "team_only" or has_explicit_bounds):
+		return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "ffa_only", "auto_temp_teams_active": false, "admission": adm}
+	if team_enabled and enforce_bounds:
 		if team_count < min_teams or team_count > max_teams:
-			return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "team_count_out_of_range", "admission": adm}
+			return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "team_count_out_of_range", "auto_temp_teams_active": false, "admission": adm}
 
 	if min_total_players > 0 and total_players >= 0 and total_players < min_total_players:
-		return {"eligible": false, "hard_blocked": false, "soft_warning": true, "reason_key": "needs_more_players", "admission": adm}
+		return {"eligible": false, "hard_blocked": false, "soft_warning": true, "reason_key": "needs_more_players", "auto_temp_teams_active": auto_temp_teams_active, "admission": adm}
 
-	if team_enabled and (mode_support == "team_only" or has_explicit_bounds or has_explicit_per_team):
+	if team_enabled and enforce_active_teams and not auto_temp_teams_active:
 		if not teams.is_empty() or total_players >= 0:
 			var team_sizes: Dictionary = {}
 			for raw_tid in teams.values():
@@ -320,12 +329,19 @@ func evaluate_minigame_eligibility(spec: Dictionary, context: Dictionary = {}) -
 					team_sizes[tid] = int(team_sizes.get(tid, 0)) + 1
 			var active_team_count: int = team_sizes.size()
 			if active_team_count < min_teams:
-				return {"eligible": false, "hard_blocked": false, "soft_warning": true, "reason_key": "needs_more_teams", "admission": adm}
-			var min_active_size: int = 999999
-			for sz in team_sizes.values():
-				min_active_size = min(min_active_size, int(sz))
-			if min_players_per_team > 1 and min_active_size < min_players_per_team:
-				return {"eligible": false, "hard_blocked": false, "soft_warning": true, "reason_key": "needs_more_per_team", "admission": adm}
+				if auto_temp_teams:
+					auto_temp_teams_active = true
+				else:
+					return {"eligible": false, "hard_blocked": false, "soft_warning": true, "reason_key": "needs_more_teams", "auto_temp_teams_active": false, "admission": adm}
+			if not auto_temp_teams_active:
+				var min_active_size: int = 999999
+				for sz in team_sizes.values():
+					min_active_size = min(min_active_size, int(sz))
+				if min_players_per_team > 1 and min_active_size < min_players_per_team:
+					if auto_temp_teams:
+						auto_temp_teams_active = true
+					else:
+						return {"eligible": false, "hard_blocked": false, "soft_warning": true, "reason_key": "needs_more_per_team", "auto_temp_teams_active": false, "admission": adm}
 
 	var custom_check: Callable = adm["custom_check"] as Callable
 	if custom_check.is_valid():
@@ -339,12 +355,13 @@ func evaluate_minigame_eligibility(spec: Dictionary, context: Dictionary = {}) -
 					"hard_blocked": bool(d.get("hard_blocked", false)),
 					"soft_warning": bool(d.get("soft_warning", not bool(d.get("hard_blocked", false)))),
 					"reason_key": str(d.get("reason_key", "custom_blocked")),
+					"auto_temp_teams_active": auto_temp_teams_active,
 					"admission": adm,
 				}
 		elif res is bool and not bool(res):
-			return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "custom_blocked", "admission": adm}
+			return {"eligible": false, "hard_blocked": true, "soft_warning": false, "reason_key": "custom_blocked", "auto_temp_teams_active": auto_temp_teams_active, "admission": adm}
 
-	return {"eligible": true, "hard_blocked": false, "soft_warning": false, "reason_key": "", "admission": adm}
+	return {"eligible": true, "hard_blocked": false, "soft_warning": false, "reason_key": "", "auto_temp_teams_active": auto_temp_teams_active, "admission": adm}
 
 
 func _pick_locale(en: String, cn: String, tw: String) -> String:
@@ -360,6 +377,8 @@ func _pick_locale(en: String, cn: String, tw: String) -> String:
 
 func format_admission_tag(result: Dictionary, spec: Dictionary = {}) -> String:
 	if bool(result.get("eligible", true)):
+		if bool(result.get("auto_temp_teams_active", false)):
+			return _pick_locale("[Auto Teams]", "[自动分队]", "[自動分隊]")
 		return ""
 	var reason: String = str(result.get("reason_key", ""))
 	var adm_raw = result.get("admission", normalize_admission(spec))
@@ -425,6 +444,9 @@ func save_custom_playlist_sidecar(session_playlist: Array, custom_map: Dictionar
 			has_dynamic = true
 		entries.append({"gid": gid, "mod_id": mod_id, "r": rounds})
 	if not has_dynamic:
+		var abs_bak_cleanup: String = abs_sidecar + ".bak"
+		if FileAccess.file_exists(abs_bak_cleanup):
+			DirAccess.remove_absolute(abs_bak_cleanup)
 		if FileAccess.file_exists(sidecar):
 			return DirAccess.remove_absolute(abs_sidecar) == OK
 		return true
@@ -447,32 +469,277 @@ func save_custom_playlist_sidecar(session_playlist: Array, custom_map: Dictionar
 		if FileAccess.file_exists(abs_tmp):
 			DirAccess.remove_absolute(abs_tmp)
 		return false
+	var abs_bak: String = abs_sidecar + ".bak"
+	var moved_existing := false
+	if FileAccess.file_exists(abs_sidecar):
+		if FileAccess.file_exists(abs_bak):
+			DirAccess.remove_absolute(abs_bak)
+		if DirAccess.rename_absolute(abs_sidecar, abs_bak) != OK:
+			if FileAccess.file_exists(abs_tmp):
+				DirAccess.remove_absolute(abs_tmp)
+			return false
+		moved_existing = true
 	var rename_err: int = DirAccess.rename_absolute(abs_tmp, abs_sidecar)
 	if rename_err != OK:
 		if FileAccess.file_exists(abs_tmp):
 			DirAccess.remove_absolute(abs_tmp)
+		if moved_existing and FileAccess.file_exists(abs_bak) and not FileAccess.file_exists(abs_sidecar):
+			DirAccess.rename_absolute(abs_bak, abs_sidecar)
 		return false
+	if moved_existing and FileAccess.file_exists(abs_bak):
+		DirAccess.remove_absolute(abs_bak)
 	return true
 
 
-func restore_custom_playlist_sidecar_state(custom_map: Dictionary, vanilla_save_path: String, vanilla_valid_ids: Array = []) -> Dictionary:
-	var sidecar: String = _sidecar_path(vanilla_save_path)
-	if sidecar.is_empty() or not FileAccess.file_exists(sidecar):
-		return {"matched": false, "entries": []}
-	var txt: String = FileAccess.get_file_as_string(sidecar)
+func _read_parsed_sidecar_file(sidecar_path: String, vanilla_raw: String) -> Dictionary:
+	if sidecar_path.is_empty() or not FileAccess.file_exists(sidecar_path):
+		return {}
+	var txt: String = FileAccess.get_file_as_string(sidecar_path)
 	if txt.is_empty():
-		return {"matched": false, "entries": []}
+		return {}
 	var parsed = JSON.parse_string(txt)
 	if not (parsed is Dictionary):
-		return {"matched": false, "entries": []}
+		return {}
 	var data: Dictionary = parsed as Dictionary
 	if int(data.get("version", 0)) != 1:
-		return {"matched": false, "entries": []}
-	if str(data.get("vanilla_raw", "")) != _read_vanilla_playlist_raw(vanilla_save_path):
-		return {"matched": false, "entries": []}
+		return {}
+	if str(data.get("vanilla_raw", "")) != vanilla_raw:
+		return {}
 	var entries_raw = data.get("entries", [])
 	if not (entries_raw is Array):
+		return {}
+	return data
+
+
+func _atomic_write_text_file(target_path: String, content: String) -> bool:
+	if target_path.is_empty():
+		return false
+	var abs_target: String = ProjectSettings.globalize_path(target_path) if (target_path.begins_with("user://") or target_path.begins_with("res://")) else target_path
+	var tmp_path: String = target_path + ".swap.tmp"
+	var abs_tmp: String = abs_target + ".swap.tmp"
+	var abs_old: String = abs_target + ".swap_old"
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if f == null:
+		return false
+	var ok_write: bool = f.store_string(content) and f.get_error() == OK
+	f.flush()
+	f.close()
+	if not ok_write:
+		if FileAccess.file_exists(abs_tmp):
+			DirAccess.remove_absolute(abs_tmp)
+		return false
+	var moved_old := false
+	if FileAccess.file_exists(abs_target):
+		if FileAccess.file_exists(abs_old):
+			DirAccess.remove_absolute(abs_old)
+		if DirAccess.rename_absolute(abs_target, abs_old) != OK:
+			if FileAccess.file_exists(abs_tmp):
+				DirAccess.remove_absolute(abs_tmp)
+			return false
+		moved_old = true
+	if DirAccess.rename_absolute(abs_tmp, abs_target) != OK:
+		if FileAccess.file_exists(abs_tmp):
+			DirAccess.remove_absolute(abs_tmp)
+		if moved_old and FileAccess.file_exists(abs_old) and not FileAccess.file_exists(abs_target):
+			DirAccess.rename_absolute(abs_old, abs_target)
+		return false
+	if moved_old and FileAccess.file_exists(abs_old):
+		DirAccess.remove_absolute(abs_old)
+	return true
+
+
+func _commit_journal_path(vanilla_save_path: String) -> String:
+	if vanilla_save_path.is_empty():
+		return ""
+	return vanilla_save_path.get_base_dir().path_join("mpm_playlist_commit.json")
+
+
+func _globalize(path: String) -> String:
+	return ProjectSettings.globalize_path(path) if (path.begins_with("user://") or path.begins_with("res://")) else path
+
+
+func recover_interrupted_playlist_commit(vanilla_save_path: String) -> Dictionary:
+	var journal_path: String = _commit_journal_path(vanilla_save_path)
+	if journal_path.is_empty() or not FileAccess.file_exists(journal_path):
+		return {"found": false, "recovered": false}
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(journal_path))
+	if not (parsed is Dictionary):
+		return {"found": true, "recovered": false}
+	var info: Dictionary = parsed as Dictionary
+	if int(info.get("version", 0)) != 1:
+		return {"found": true, "recovered": false}
+	var had_prev_vanilla: bool = bool(info.get("had_prev_vanilla", false))
+	var had_prev_sidecar: bool = bool(info.get("had_prev_sidecar", false))
+	var vanilla_bak: String = vanilla_save_path + ".commit.bak"
+	var sidecar: String = _sidecar_path(vanilla_save_path)
+	var sidecar_bak: String = sidecar + ".commit.bak"
+
+	# Verify full backup pair BEFORE mutating either live file so we never split a pair.
+	if had_prev_vanilla and not FileAccess.file_exists(vanilla_bak):
+		return {"found": true, "recovered": false}
+	if had_prev_sidecar and (sidecar.is_empty() or not FileAccess.file_exists(sidecar_bak)):
+		return {"found": true, "recovered": false}
+
+	var ok_all := true
+	if had_prev_vanilla:
+		var prev_v: String = FileAccess.get_file_as_string(vanilla_bak)
+		if not _atomic_write_text_file(vanilla_save_path, prev_v):
+			ok_all = false
+	elif FileAccess.file_exists(vanilla_save_path):
+		if DirAccess.remove_absolute(_globalize(vanilla_save_path)) != OK:
+			ok_all = false
+
+	if ok_all and not sidecar.is_empty():
+		if had_prev_sidecar:
+			var prev_s: String = FileAccess.get_file_as_string(sidecar_bak)
+			if not _atomic_write_text_file(sidecar, prev_s):
+				ok_all = false
+		elif FileAccess.file_exists(sidecar):
+			if DirAccess.remove_absolute(_globalize(sidecar)) != OK:
+				ok_all = false
+
+	if not ok_all:
+		return {"found": true, "recovered": false}
+
+	# Completion point: remove journal FIRST before deleting .commit.bak files.
+	if DirAccess.remove_absolute(_globalize(journal_path)) != OK:
+		return {"found": true, "recovered": false}
+	if FileAccess.file_exists(vanilla_bak):
+		DirAccess.remove_absolute(_globalize(vanilla_bak))
+	if not sidecar.is_empty() and FileAccess.file_exists(sidecar_bak):
+		DirAccess.remove_absolute(_globalize(sidecar_bak))
+	return {"found": true, "recovered": true}
+
+
+func commit_custom_playlist_save(new_playlist: Array, custom_map: Dictionary, vanilla_save_path: String) -> bool:
+	if vanilla_save_path.is_empty():
+		return false
+	var rec: Dictionary = recover_interrupted_playlist_commit(vanilla_save_path)
+	if bool(rec.get("found", false)) and not bool(rec.get("recovered", false)):
+		return false
+	var sidecar: String = _sidecar_path(vanilla_save_path)
+	var journal_path: String = _commit_journal_path(vanilla_save_path)
+	if sidecar.is_empty() or journal_path.is_empty():
+		return false
+	var had_prev_vanilla: bool = FileAccess.file_exists(vanilla_save_path)
+	var prev_vanilla: String = FileAccess.get_file_as_string(vanilla_save_path) if had_prev_vanilla else ""
+	var had_prev_sidecar: bool = FileAccess.file_exists(sidecar)
+	var prev_sidecar: String = FileAccess.get_file_as_string(sidecar) if had_prev_sidecar else ""
+	var vanilla_bak: String = vanilla_save_path + ".commit.bak"
+	var sidecar_bak: String = sidecar + ".commit.bak"
+
+	if had_prev_vanilla and not _atomic_write_text_file(vanilla_bak, prev_vanilla):
+		return false
+	if had_prev_sidecar and not _atomic_write_text_file(sidecar_bak, prev_sidecar):
+		if FileAccess.file_exists(vanilla_bak):
+			DirAccess.remove_absolute(_globalize(vanilla_bak))
+		return false
+
+	var journal_payload := JSON.stringify({
+		"version": 1,
+		"had_prev_vanilla": had_prev_vanilla,
+		"had_prev_sidecar": had_prev_sidecar,
+	})
+	if not _atomic_write_text_file(journal_path, journal_payload):
+		if FileAccess.file_exists(vanilla_bak):
+			DirAccess.remove_absolute(_globalize(vanilla_bak))
+		if FileAccess.file_exists(sidecar_bak):
+			DirAccess.remove_absolute(_globalize(sidecar_bak))
+		return false
+
+	var vanilla_data: Array = []
+	for mlr in new_playlist:
+		if mlr == null:
+			continue
+		vanilla_data.append({
+			"gid": int(mlr.get("game_identifier")),
+			"r": int(mlr.get("total_rounds")),
+		})
+	var vanilla_line: String = JSON.stringify(vanilla_data) + "\n"
+	if not _atomic_write_text_file(vanilla_save_path, vanilla_line):
+		recover_interrupted_playlist_commit(vanilla_save_path)
+		return false
+	if not save_custom_playlist_sidecar(new_playlist, custom_map, vanilla_save_path):
+		recover_interrupted_playlist_commit(vanilla_save_path)
+		return false
+
+	# Completion point: remove journal FIRST; if removal fails, keep backups & recover/abort!
+	if DirAccess.remove_absolute(_globalize(journal_path)) != OK:
+		recover_interrupted_playlist_commit(vanilla_save_path)
+		return false
+	if FileAccess.file_exists(vanilla_bak):
+		DirAccess.remove_absolute(_globalize(vanilla_bak))
+	if FileAccess.file_exists(sidecar_bak):
+		DirAccess.remove_absolute(_globalize(sidecar_bak))
+	return true
+
+
+func _parse_vanilla_playlist_entries(cur_vanilla_raw: String, vanilla_valid_ids: Array) -> Array:
+	var vanilla_set: Dictionary = {}
+	for vid in vanilla_valid_ids:
+		vanilla_set[int(vid)] = true
+	var out: Array = []
+	if cur_vanilla_raw.strip_edges().is_empty():
+		return out
+	var parsed = JSON.parse_string(cur_vanilla_raw)
+	if not (parsed is Array):
+		return out
+	for raw_item in (parsed as Array):
+		if not (raw_item is Dictionary):
+			continue
+		var d: Dictionary = raw_item as Dictionary
+		var gid: int = int(d.get("gid", -1))
+		var r: int = maxi(1, int(d.get("r", 1)))
+		if gid >= 0 and (vanilla_set.is_empty() or vanilla_set.has(gid)):
+			out.append({"gid": gid, "r": r})
+	return out
+
+
+func restore_custom_playlist_sidecar_state(custom_map: Dictionary, vanilla_save_path: String, vanilla_valid_ids: Array = []) -> Dictionary:
+	var rec: Dictionary = recover_interrupted_playlist_commit(vanilla_save_path)
+	var sidecar: String = _sidecar_path(vanilla_save_path)
+	if sidecar.is_empty():
 		return {"matched": false, "entries": []}
+	var cur_vanilla_raw: String = _read_vanilla_playlist_raw(vanilla_save_path)
+	var data: Dictionary = _read_parsed_sidecar_file(sidecar, cur_vanilla_raw)
+	if data.is_empty():
+		var sidecar_bak: String = sidecar + ".bak"
+		var abs_sidecar: String = ProjectSettings.globalize_path(sidecar) if (sidecar.begins_with("user://") or sidecar.begins_with("res://")) else sidecar
+		var abs_sidecar_bak: String = abs_sidecar + ".bak"
+		var candidate_bak: Dictionary = _read_parsed_sidecar_file(sidecar_bak, cur_vanilla_raw)
+		if not candidate_bak.is_empty():
+			var bak_txt: String = FileAccess.get_file_as_string(sidecar_bak)
+			if _atomic_write_text_file(sidecar, bak_txt) and not _read_parsed_sidecar_file(sidecar, cur_vanilla_raw).is_empty():
+				data = candidate_bak
+				if FileAccess.file_exists(abs_sidecar_bak):
+					DirAccess.remove_absolute(abs_sidecar_bak)
+		elif not vanilla_save_path.is_empty() and FileAccess.file_exists(vanilla_save_path + ".bak"):
+			var vanilla_bak_path: String = vanilla_save_path + ".bak"
+			var abs_vanilla_bak: String = ProjectSettings.globalize_path(vanilla_bak_path) if (vanilla_bak_path.begins_with("user://") or vanilla_bak_path.begins_with("res://")) else vanilla_bak_path
+			var bak_vanilla_raw: String = _read_vanilla_playlist_raw(vanilla_bak_path)
+			var primary_with_bak: Dictionary = _read_parsed_sidecar_file(sidecar, bak_vanilla_raw)
+			if not primary_with_bak.is_empty():
+				if _atomic_write_text_file(vanilla_save_path, bak_vanilla_raw) and _read_vanilla_playlist_raw(vanilla_save_path) == bak_vanilla_raw:
+					data = primary_with_bak
+					if FileAccess.file_exists(abs_vanilla_bak):
+						DirAccess.remove_absolute(abs_vanilla_bak)
+			else:
+				candidate_bak = _read_parsed_sidecar_file(sidecar_bak, bak_vanilla_raw)
+				if not candidate_bak.is_empty():
+					var bak_txt2: String = FileAccess.get_file_as_string(sidecar_bak)
+					var v_ok: bool = _atomic_write_text_file(vanilla_save_path, bak_vanilla_raw) and _read_vanilla_playlist_raw(vanilla_save_path) == bak_vanilla_raw
+					var s_ok: bool = v_ok and _atomic_write_text_file(sidecar, bak_txt2) and not _read_parsed_sidecar_file(sidecar, bak_vanilla_raw).is_empty()
+					if s_ok:
+						data = candidate_bak
+						if FileAccess.file_exists(abs_vanilla_bak):
+							DirAccess.remove_absolute(abs_vanilla_bak)
+						if FileAccess.file_exists(abs_sidecar_bak):
+							DirAccess.remove_absolute(abs_sidecar_bak)
+	if data.is_empty():
+		if bool(rec.get("recovered", false)):
+			return {"matched": true, "entries": _parse_vanilla_playlist_entries(cur_vanilla_raw, vanilla_valid_ids)}
+		return {"matched": false, "entries": []}
+	var entries_raw = data.get("entries", [])
 	var mod_id_to_slot: Dictionary = {}
 	for raw_k in custom_map.keys():
 		var slot_id: int = int(raw_k)

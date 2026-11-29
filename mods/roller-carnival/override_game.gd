@@ -34,24 +34,32 @@ static func _slot_debug_name(slot_id: int, custom_map: Dictionary) -> String:
 	return str(slot_id)
 
 
-static func _is_slot_eligible(slot_id: int, custom_map: Dictionary) -> bool:
+static func _evaluate_slot(slot_id: int, custom_map: Dictionary) -> Dictionary:
 	if not custom_map.has(slot_id):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var spec_raw = custom_map[slot_id]
 	if not (spec_raw is Dictionary):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	if not Engine.has_meta(&"mpm_core"):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var core_raw = Engine.get_meta(&"mpm_core")
 	if not (core_raw is Dictionary):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var sdk = (core_raw as Dictionary).get("minigame_sdk", null)
 	if sdk == null or not sdk.has_method("evaluate_minigame_eligibility"):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var res = sdk.evaluate_minigame_eligibility(spec_raw as Dictionary, {"is_local": false})
 	if res is Dictionary:
-		return bool((res as Dictionary).get("eligible", true))
-	return true
+		return res as Dictionary
+	return {"eligible": true, "hard_blocked": false}
+
+
+static func _is_slot_eligible(slot_id: int, custom_map: Dictionary) -> bool:
+	return bool(_evaluate_slot(slot_id, custom_map).get("eligible", true))
+
+
+static func _is_slot_hard_blocked(slot_id: int, custom_map: Dictionary) -> bool:
+	return bool(_evaluate_slot(slot_id, custom_map).get("hard_blocked", false))
 
 
 static func _maybe_restore_saved_custom_playlist(custom_map: Dictionary) -> void:
@@ -185,6 +193,9 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 		return await super(minigame_identifier, _is_round, _total_rounds)
 
 	var spec: Dictionary = custom_map[slot_id]
+	if multiplayer.is_server() and _is_slot_hard_blocked(slot_id, custom_map):
+		push_error("[mpm-core] Refusing to start hard-blocked custom slot %d (requires Team Party 2-4 teams)." % slot_id)
+		return
 	var minigame_scene: PackedScene = spec.get("packed_scene", null) as PackedScene
 	if minigame_scene == null:
 		var scene_path: String = str(spec.get("scene_path", ""))
@@ -192,6 +203,14 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 			minigame_scene = load(scene_path) as PackedScene
 	if minigame_scene == null:
 		return await super(minigame_identifier, _is_round, _total_rounds)
+
+	var mp8_has_load_serial: bool = "_mp8_load_serial" in self
+	var mp8_load_serial: int = 0
+	if mp8_has_load_serial:
+		mp8_load_serial = int(get("_mp8_load_serial")) + 1
+		set("_mp8_load_serial", mp8_load_serial)
+	if has_method("_mp8_round_close"):
+		call("_mp8_round_close", "load")
 
 	Globals.current_minigame_identifier = minigame_identifier
 	if multiplayer.is_server():
@@ -212,6 +231,8 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 			if not prev_minigame.is_queued_for_deletion():
 				prev_minigame.cleanup_rpc.rpc()
 				await get_tree().create_timer(1.0).timeout
+				if mp8_has_load_serial and mp8_load_serial != int(get("_mp8_load_serial")):
+					return
 		else:
 			if not prev_minigame.is_queued_for_deletion():
 				prev_minigame.cleanup()
@@ -221,6 +242,8 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 
 	var minigame_instance = minigame_scene.instantiate()
 	minigame = minigame_instance
+	if multiplayer.is_server() and has_method("_mp8_round_open"):
+		call("_mp8_round_open", slot_id)
 
 	minigame.host_loaded.connect(_on_host_minigame_loaded)
 	minigame.minigame_loaded.connect(_on_minigame_loaded)
@@ -245,6 +268,13 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 	GameManager.minigame_loaded.emit(minigame_identifier)
 	GameManager.current_minigame_identifier = minigame_identifier
 	minigame_parent.add_child(minigame_instance, true)
+
+	if has_method("_mp8_vote_refresh_ui"):
+		call("_mp8_vote_refresh_ui")
+	if multiplayer.is_server() and has_method("_mp8_vote_broadcast") and has_method("_mp8_vote_roster"):
+		var mp8_roster = call("_mp8_vote_roster")
+		var mp8_need: int = int((mp8_roster as Dictionary).size() / 2) + 1 if mp8_roster is Dictionary else 1
+		call("_mp8_vote_broadcast", mp8_need)
 
 
 func _on_minigame_player_score_finalized(player_scores):

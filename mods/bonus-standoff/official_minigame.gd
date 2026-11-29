@@ -63,7 +63,7 @@ func _collect_lobby_bot_ids() -> Dictionary:
 		return bot_ids
 	var queue: Array = [get_tree().root]
 	var depth: int = 0
-	while not queue.is_empty() and depth < 3:
+	while not queue.is_empty() and depth < 5:
 		var next_q: Array = []
 		for raw_n in queue:
 			var n := raw_n as Node

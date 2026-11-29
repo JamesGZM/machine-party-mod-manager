@@ -4,6 +4,13 @@
 
 Notable changes for players and contributors. Versions follow the desktop app version.
 
+## 0.2.8 — 2026-11-29
+
+- **Desktop App `v0.2.8`**: Automatically upgrades outdated hidden `library` dependencies (including `mpm-core`) even when `minVersion` was not bumped, unifies diamond transitive max `minVersion`, detects legacy Overtime `pck` conflicts during mod installation, and runs dependency preflight (clearing residual unregistered dependency folders first) before switching game files.
+- **Lobby Bots, Team-Only Playlist UI & Catalog `2026-11-29.2-mpml1`**:
+  - Upgraded **`mpm-core` (`v0.1.3`)**: keeps `team_only` minigames (**Core Heist `v0.1.4`**, **Bomb Cart `v0.1.4`**) visible, greyed out, and unselectable (`[Team Mode]`) instead of hidden when Team Party is off and unlocks them live when 2–4 teams are active; includes `lobby-bots` when checking minigame player counts; fixes atomic journaled custom playlist saving (`Globals.session_playlist` recovery); and restricts temp-team auto-balancing strictly to active Team Party sessions.
+  - Upgraded **`team-party` (`v0.1.2`)**, **`voltage-greed` (`v0.1.2`)**, **`bonus-standoff` (`v0.1.2`)**, **`bubble-blitz` (`v0.1.9`)**, **`roller-carnival` (`v0.1.15`)**, and **`spike-ring` (`v0.1.7`)** with FFA auto-fallback for mixed-mode games, isolated temp-team Stage HUD registration and win tracking, and restored local `▶` HUD arrows.
+
 ## 0.2.7 — 2026-11-25
 
 - Adds **Bomb Cart (`v0.1.0`)**, a strict 2-team (`max_teams: 2`) 75s rail tug-of-war minigame with 3-phase escalation, Power Ram, North/South Steam Boost Valves, shockwave pulses, and 10s Sudden Death overtime.

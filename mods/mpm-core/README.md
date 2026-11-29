@@ -3,7 +3,7 @@
 `mpm-core` 是為第一方《Machine Party》模組提供共用執行期基礎設施的核心函式庫模組（`priority: -100`），透過與一般模組相同的 Cloudflare R2 與 `catalog-worker` 管線分發。
 
 - **模組 ID**：`mpm-core`
-- **版本**：`0.1.2`（目錄清單對應 `v0.1.2`，`role: "library"`）
+- **版本**：`0.1.3`（目錄清單對應 `v0.1.3`，`role: "library"`）
 - **授權**：`GPL-3.0-only`
 - **目標遊戲版本**：Steam Windows `v2.1.2`
 - **載入優先權**：`-100`

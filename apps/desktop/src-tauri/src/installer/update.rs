@@ -147,8 +147,18 @@ pub fn recover(
     Ok(())
 }
 
+struct PreparedUpdate {
+    work: tempfile::TempDir,
+    dir: PathBuf,
+    pck: PathBuf,
+    pck_fp: FileFingerprint,
+    live: PathBuf,
+    before: TransactionRecord,
+    after: TransactionRecord,
+}
+
 #[allow(clippy::too_many_arguments)]
-pub fn apply(
+fn prepare(
     config: &Path,
     game: &Path,
     expected_dir: &Path,
@@ -157,7 +167,7 @@ pub fn apply(
     from: &str,
     mods: &[ModEntry],
     lock: &dyn GameLockCheck,
-) -> Result<(), String> {
+) -> Result<PreparedUpdate, String> {
     let dir = game::resolve_pck_dir(game).ok_or("invalidGame")?;
     if dir != expected_dir {
         return Err("statusUnavailable".into());
@@ -248,6 +258,56 @@ pub fn apply(
         source_sha256: Some(pkg.sha256.clone()),
         ..before.clone()
     };
+    Ok(PreparedUpdate {
+        work,
+        dir,
+        pck,
+        pck_fp: current,
+        live,
+        before,
+        after,
+    })
+}
+
+/// Validates and stages a loader update in-place without committing any files on disk.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn preflight(
+    config: &Path,
+    game: &Path,
+    expected_dir: &Path,
+    zip: &Path,
+    item: &ModEntry,
+    from: &str,
+    mods: &[ModEntry],
+    lock: &dyn GameLockCheck,
+) -> Result<(), String> {
+    let _ = prepare(config, game, expected_dir, zip, item, from, mods, lock)?;
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn apply(
+    config: &Path,
+    game: &Path,
+    expected_dir: &Path,
+    zip: &Path,
+    item: &ModEntry,
+    from: &str,
+    mods: &[ModEntry],
+    lock: &dyn GameLockCheck,
+) -> Result<(), String> {
+    let prepared = prepare(config, game, expected_dir, zip, item, from, mods, lock)?;
+    let PreparedUpdate {
+        work,
+        dir,
+        pck,
+        pck_fp: current,
+        live,
+        before,
+        after,
+    } = prepared;
+    let next_version = after.version.clone();
+    let next = work.path().join("next");
     let journal = Journal {
         workspace: work
             .path()
@@ -281,7 +341,7 @@ pub fn apply(
         }
         lock.ensure_unlocked(&dir, &pck)?;
         // Commit point: before this write recovery restores the previous directory.
-        inventory::record_installed(config, game, item.inventory_key(), version)?;
+        inventory::record_installed(config, game, item.inventory_key(), &next_version)?;
         save_transaction(config, game, journal.after.clone())
     })();
     if let Err(error) = result {

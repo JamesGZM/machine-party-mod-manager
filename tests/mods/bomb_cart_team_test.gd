@@ -157,7 +157,7 @@ func _run() -> void:
 	# 2. 2-4 team admission gating matrix via mpm-core minigame_sdk
 	var sdk = (Engine.get_meta(&"mpm_core") as Dictionary)["minigame_sdk"]
 	var res_ffa: Dictionary = sdk.evaluate_minigame_eligibility(bc_spec, {"is_local": false, "team_enabled": false, "team_count": 2, "total_players": 4})
-	if not _expect(not bool(res_ffa["eligible"]) and bool(res_ffa["hard_blocked"]) and str(res_ffa["reason_key"]) == "needs_team_mode", "FFA must hard-block bomb-cart"):
+	if not _expect(not bool(res_ffa["eligible"]) and bool(res_ffa["hard_blocked"]) and str(res_ffa["reason_key"]) == "needs_team_mode", "FFA must hard-block team_only bomb-cart"):
 		return
 
 	var res_local: Dictionary = sdk.evaluate_minigame_eligibility(bc_spec, {"is_local": true, "team_enabled": true, "team_count": 2, "total_players": 4})
@@ -173,7 +173,7 @@ func _run() -> void:
 		return
 
 	var res_1team: Dictionary = sdk.evaluate_minigame_eligibility(bc_spec, {"is_local": false, "team_enabled": true, "team_count": 2, "total_players": 3, "teams": {1: 1, 2: 1, 3: 1}})
-	if not _expect(not bool(res_1team["eligible"]) and bool(res_1team["soft_warning"]) and str(res_1team["reason_key"]) == "needs_more_teams", "all players on 1 team must soft-warn needs_more_teams"):
+	if not _expect(bool(res_1team["eligible"]) and bool(res_1team.get("auto_temp_teams_active", false)), "all players on 1 team when Team Party ON must stay eligible for bomb-cart via auto_temp_teams"):
 		return
 
 	for ok_ctx in [
@@ -354,7 +354,7 @@ func _run() -> void:
 		return
 	mg4.queue_free()
 
-	# 5. Hub v2 end-to-end: FFA blocked, 2-team / 3-team / 4-team ALL unlocked & in playlist!
+	# 5. Hub v2 end-to-end: FFA visible/greyed-out/disabled with [Team Mode], 2-team / 3-team / 4-team ALL unlocked & in playlist!
 	tp.set_team_mode(0) # FFA
 	var game_script := ResourceLoader.load("res://scripts/scenes/game/game.gd") as GDScript
 	var game_node = game_script.new()
@@ -367,7 +367,8 @@ func _run() -> void:
 		return
 
 	var globals_node: Node = root.get_node("Globals")
-	globals_node.set("session_playlist", [])
+	globals_node.set("session_playlist", [MinigameListResource.create(bc_slot, 1)])
+	globals_node.set("playlist_save_path", "")
 	var pl_script := ResourceLoader.load("res://scenes/lobby/components/playlist_handler.gd") as GDScript
 	var pl_node = pl_script.new()
 	var item_bc := MinigameListItem.new()
@@ -375,40 +376,44 @@ func _run() -> void:
 	pl_node.all_minigames_list_items.append(item_bc)
 	root.add_child(pl_node)
 	if not _expect(
-		bool(item_bc.get_meta(&"_mpm_hard_blocked", false)) and item_bc.visible and item_bc.add_button.disabled,
-		"playlist item must remain visible with disabled add_button when hard-blocked in FFA"
+		bool(item_bc.get_meta(&"_mpm_hard_blocked", false)) and item_bc.visible and item_bc.modulate.r < 0.7 and item_bc.add_button.disabled and item_bc.add_button.mouse_filter == Control.MOUSE_FILTER_IGNORE and item_bc.name_label.text.contains("[Team Mode]"),
+		"playlist item must remain visible, greyed-out, and disabled with [Team Mode] tag in FFA (visible=%s, modulate=%s, label=%s)" % [str(item_bc.visible), str(item_bc.modulate), item_bc.name_label.text]
 	):
 		return
+	var pre_sel_bc: int = pl_node.selected_minigames_list_items.size()
+	pl_node._on_minigame_add_pressed(item_bc, false)
+	if not _expect(pl_node.selected_minigames_list_items.size() == pre_sel_bc, "clicking add on greyed-out bomb-cart in FFA must not add to selected playlist"):
+		return
 
-	# Switch to 3-team mode -> MUST unlock and enter playlist!
+	# Switch to 3-team mode -> MUST unlock live and enter playlist!
 	tp.set_team_mode(3)
 	tp.assign_player_team(1, 1)
 	tp.assign_player_team(2, 2)
 	tp.assign_player_team(3, 3)
-	if not _expect(not bool(item_bc.get_meta(&"_mpm_hard_blocked", false)), "playlist item must unlock in 3-team mode"):
+	if not _expect(not bool(item_bc.get_meta(&"_mpm_hard_blocked", false)) and item_bc.visible and item_bc.modulate == Color.WHITE and not item_bc.add_button.disabled and item_bc.add_button.mouse_filter == Control.MOUSE_FILTER_STOP, "playlist item must unlock in 3-team mode"):
 		return
 	game_node.generate_session_playlist()
 	if not _expect(game_node.session_minigame_list.has(bc_slot), "3-team playlist must include bomb-cart"):
 		return
 
-	# Switch to 4-team mode -> MUST unlock and enter playlist!
+	# Switch to 4-team mode -> MUST unlock live and enter playlist!
 	tp.set_team_mode(4)
 	tp.assign_player_team(1, 1)
 	tp.assign_player_team(2, 2)
 	tp.assign_player_team(3, 3)
 	tp.assign_player_team(4, 4)
-	if not _expect(not bool(item_bc.get_meta(&"_mpm_hard_blocked", false)), "playlist item must unlock in 4-team mode"):
+	if not _expect(not bool(item_bc.get_meta(&"_mpm_hard_blocked", false)) and not item_bc.add_button.disabled, "playlist item must unlock in 4-team mode"):
 		return
 	game_node.generate_session_playlist()
 	if not _expect(game_node.session_minigame_list.has(bc_slot), "4-team playlist must include bomb-cart"):
 		return
 
-	# Switch to 2-team mode -> MUST unlock, enter playlist & load dynamic slot!
+	# Switch to 2-team mode -> MUST unlock live, enter playlist & load dynamic slot!
 	tp.set_team_mode(2)
 	tp.assign_player_team(1, 1)
 	tp.assign_player_team(2, 2)
 	if not _expect(
-		not bool(item_bc.get_meta(&"_mpm_hard_blocked", false)) and item_bc.visible and not item_bc.add_button.disabled,
+		not bool(item_bc.get_meta(&"_mpm_hard_blocked", false)) and item_bc.visible and not item_bc.add_button.disabled and item_bc.add_button.mouse_filter == Control.MOUSE_FILTER_STOP,
 		"playlist item must unlock live in 2-team mode"
 	):
 		return

@@ -392,7 +392,7 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
     assert_eq!(newly_installed[0].id, "mpm-core");
     assert!(recs[0].auto_installed);
 
-    // Calling again when mpm-core already satisfies min_version is a no-op.
+    // Calling again when mpm-core already matches catalog version and min_version is a no-op.
     let (newly_installed_2, recs_2) = deps::ensure_dependencies_installed(
         &config,
         &game_root,
@@ -406,4 +406,210 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
     .unwrap();
     assert!(newly_installed_2.is_empty());
     assert_eq!(recs_2.len(), 1);
+
+    // Outdated hidden library mod (mpm-core v0.1.0 -> catalog v0.2.0) upgrades even if min_version stayed v0.1.0.
+    let core_v2_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            b"{\"id\":\"mpm-core\",\"version\":\"v0.2.0\",\"entry\":\"main.gd\"}",
+            true,
+        ),
+        ("main.gd", b"extends Node\n# v0.2.0", true),
+    ]);
+    let core_v2_zip = root.join("mpm-core-v0.2.0.zip");
+    fs::write(&core_v2_zip, &core_v2_bytes).unwrap();
+    let core_v2 = make_loader_mod(
+        "mpm-core",
+        1,
+        "v0.2.0",
+        Some("library"),
+        vec![],
+        &core_v2_bytes,
+        &baseline,
+    );
+    assert!(deps::dependency_needs_upgrade(
+        &core_v2,
+        "v0.1.0",
+        Some("v0.1.0")
+    ));
+    let non_lib_v2 = make_loader_mod(
+        "helper-mod",
+        1,
+        "v0.2.0",
+        None,
+        vec![],
+        &core_v2_bytes,
+        &baseline,
+    );
+    assert!(!deps::dependency_needs_upgrade(
+        &non_lib_v2,
+        "v0.1.0",
+        Some("v0.1.0")
+    ));
+
+    let all_mods_v2 = vec![core_v2.clone(), sample.clone()];
+    let mut zips_v2 = BTreeMap::new();
+    zips_v2.insert("mpm-core".into(), core_v2_zip);
+    let (_newly_3, recs_3) = deps::ensure_dependencies_installed(
+        &config,
+        &game_root,
+        &sample,
+        &zips_v2,
+        &staging,
+        &all_mods_v2,
+        &runner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    assert_eq!(recs_3[0].version, "v0.2.0");
+
+    // Diamond transitive minVersion maxing & preflight rejection on tampered library files before switching
+    let leaf_zip_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            b"{\"id\":\"leaf-diamond\",\"version\":\"v0.1.0\",\"entry\":\"main.gd\"}",
+            true,
+        ),
+        ("main.gd", b"extends Node", true),
+    ]);
+    let leaf_diamond = make_loader_mod(
+        "leaf-diamond",
+        3,
+        "v0.1.0",
+        None,
+        vec![
+            ModRequirement {
+                id: "mid-dep".into(),
+                min_version: None,
+            },
+            ModRequirement {
+                id: "mpm-core".into(),
+                min_version: Some("v0.1.0".into()),
+            },
+        ],
+        &leaf_zip_bytes,
+        &baseline,
+    );
+    let mid_dep = make_loader_mod(
+        "mid-dep",
+        2,
+        "v0.1.0",
+        None,
+        vec![ModRequirement {
+            id: "mpm-core".into(),
+            min_version: Some("v0.2.0".into()),
+        }],
+        &leaf_zip_bytes,
+        &baseline,
+    );
+    let chain =
+        deps::resolve_install_order("leaf-diamond", &[core_v2.clone(), mid_dep, leaf_diamond])
+            .unwrap();
+    assert_eq!(
+        deps::required_min_version("mpm-core", &chain),
+        Some("v0.2.0")
+    );
+
+    // Simulate tampered live mpm-core file -> preflight_dependencies rejects before switch_from_zip runs
+    let live_core_main = _pck_dir.join("mods/mpm-core/main.gd");
+    fs::write(&live_core_main, b"tampered").unwrap();
+    let core_v3_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            b"{\"id\":\"mpm-core\",\"version\":\"v0.3.0\",\"entry\":\"main.gd\"}",
+            true,
+        ),
+        ("main.gd", b"extends Node\n# v0.3.0", true),
+    ]);
+    let core_v3_zip = root.join("mpm-core-v0.3.0.zip");
+    fs::write(&core_v3_zip, &core_v3_bytes).unwrap();
+    let core_v3 = make_loader_mod(
+        "mpm-core",
+        1,
+        "v0.3.0",
+        Some("library"),
+        vec![],
+        &core_v3_bytes,
+        &baseline,
+    );
+    let mut zips_v3 = BTreeMap::new();
+    zips_v3.insert("mpm-core".into(), core_v3_zip);
+    let preflight_err = deps::preflight_dependencies(
+        &config,
+        &game_root,
+        &sample,
+        &zips_v3,
+        &staging,
+        &[core_v3, sample.clone()],
+        &runner,
+        &UnlockedCheck,
+    )
+    .unwrap_err();
+    assert!(preflight_err.starts_with("gameUpdatedOrModified"));
+
+    // Legacy Overtime PCK transaction (catalog says exclusive="loader" while committed tx says exclusive="pck")
+    let legacy_root = test_root("legacy-pck-switch");
+    let (legacy_game_root, legacy_pck_dir, legacy_base) =
+        setup_synthetic_game(&legacy_root, &pck_bytes);
+    let mut legacy_overtime = make_loader_mod(
+        "overtime",
+        10,
+        "v1.7.0",
+        None,
+        vec![],
+        &core_v2_bytes,
+        &legacy_base,
+    );
+    legacy_overtime.adapter.as_mut().unwrap().exclusive = "loader".into();
+    let legacy_cfg = legacy_root.join("config");
+    let legacy_tx = TransactionRecord {
+        mod_id: "overtime".into(),
+        repo: legacy_overtime.repo.clone(),
+        version: "v1.6.0".into(),
+        status: TransactionStatus::Committed,
+        pck_dir: legacy_pck_dir.clone(),
+        backup_dir: legacy_cfg.join("bak-ot"),
+        touched_files: vec!["Machine Party.pck".into()],
+        exclusive: "pck".into(),
+        pre_pck: legacy_base,
+        post_pck: None,
+        upstream_uninstall: false,
+        restoring_pck: None,
+        preparation_rule: None,
+        source_sha256: None,
+        owned_files: BTreeMap::new(),
+        auto_installed: false,
+        failure: None,
+    };
+    save_transaction(&legacy_cfg, &legacy_game_root, legacy_tx).unwrap();
+    assert!(
+        deps::removals_include_pck(
+            &legacy_cfg,
+            &legacy_game_root,
+            &["overtime".into()],
+            std::slice::from_ref(&legacy_overtime)
+        )
+        .unwrap()
+    );
+
+    // Unregistered mods/mpm-core dir on legacy Overtime copy must reject preflight_dependencies
+    // BEFORE uninstalling/switching away from Overtime.
+    fs::create_dir_all(legacy_pck_dir.join("mods/mpm-core")).unwrap();
+    let legacy_dep_err = deps::preflight_dependencies(
+        &legacy_cfg,
+        &legacy_game_root,
+        &sample,
+        &zips_v2,
+        &legacy_root.join("staging"),
+        &all_mods_v2,
+        &runner,
+        &UnlockedCheck,
+    )
+    .unwrap_err();
+    assert_eq!(legacy_dep_err, "restoreResidue");
+    assert!(
+        crate::installer::get_transaction(&legacy_cfg, &legacy_game_root, "overtime")
+            .unwrap()
+            .is_some_and(|tx| tx.status == TransactionStatus::Committed)
+    );
 }

@@ -71,7 +71,7 @@ func _collect_lobby_bot_ids() -> Dictionary:
 		return bot_ids
 	var queue: Array = [get_tree().root]
 	var depth: int = 0
-	while not queue.is_empty() and depth < 3:
+	while not queue.is_empty() and depth < 5:
 		var next_q: Array = []
 		for raw_n in queue:
 			var n := raw_n as Node
@@ -93,10 +93,20 @@ func initialize(current_round: int, rounds: int, _scores: Dictionary = {}):
 	round_number = current_round
 	total_rounds = rounds
 	var tp_node = null
+	var tp_enabled: bool = false
+	var tp_team_count: int = 0
 	if Engine.has_meta(&"mpm_team_party"):
 		var tp_meta = Engine.get_meta(&"mpm_team_party")
-		if tp_meta is Dictionary and bool((tp_meta as Dictionary).get("enabled", false)):
-			tp_node = (tp_meta as Dictionary).get("node", null)
+		if tp_meta is Dictionary:
+			var tp_dict: Dictionary = tp_meta as Dictionary
+			tp_enabled = bool(tp_dict.get("enabled", false))
+			tp_team_count = int(tp_dict.get("team_count", 0))
+			if tp_enabled:
+				tp_node = tp_dict.get("node", null)
+	if not tp_enabled or tp_node == null or not is_instance_valid(tp_node) or tp_team_count < 2 or tp_team_count > 4:
+		push_error("[mpm] %s requires active Team Party (2-4 teams) at match start; aborting round." % name)
+		minigame_finished.emit(1)
+		return
 	var bot_ids: Dictionary = _collect_lobby_bot_ids()
 	var roster: Array = []
 	var ids: Array = PlayerManager.player_presences.keys()
@@ -120,6 +130,42 @@ func initialize(current_round: int, rounds: int, _scores: Dictionary = {}):
 			if tid > 0:
 				entry["team_id"] = tid
 		roster.append(entry)
+	var distinct_teams: Dictionary = {}
+	for raw_entry in roster:
+		if raw_entry is Dictionary:
+			var tid_val: int = int((raw_entry as Dictionary).get("team_id", 0))
+			if tid_val > 0:
+				distinct_teams[tid_val] = true
+	if (distinct_teams.size() < 2 or distinct_teams.size() > 4) and roster.size() >= 2:
+		for idx in range(roster.size()):
+			if roster[idx] is Dictionary:
+				var e: Dictionary = roster[idx] as Dictionary
+				e["team_id"] = (idx % 2) + 1
+				e["_auto_temp_team"] = true
+	else:
+		var active_tids: Array = distinct_teams.keys()
+		active_tids.sort()
+		var team_counts: Dictionary = {}
+		for tid_v in active_tids:
+			team_counts[int(tid_v)] = 0
+		for raw_entry in roster:
+			if raw_entry is Dictionary:
+				var tid_cur: int = int((raw_entry as Dictionary).get("team_id", 0))
+				if tid_cur > 0 and team_counts.has(tid_cur):
+					team_counts[tid_cur] = int(team_counts[tid_cur]) + 1
+		for raw_entry in roster:
+			if raw_entry is Dictionary and int((raw_entry as Dictionary).get("team_id", 0)) <= 0 and not active_tids.is_empty():
+				var best_tid: int = int(active_tids[0])
+				var best_cnt: int = int(team_counts.get(best_tid, 0))
+				for tid_v in active_tids:
+					var tid_i: int = int(tid_v)
+					var cnt: int = int(team_counts.get(tid_i, 0))
+					if cnt < best_cnt:
+						best_cnt = cnt
+						best_tid = tid_i
+				var e2: Dictionary = raw_entry as Dictionary
+				e2["team_id"] = best_tid
+				team_counts[best_tid] = int(team_counts.get(best_tid, 0)) + 1
 	$Stage.start_round.rpc(roster)
 
 

@@ -50,8 +50,20 @@ func hide_hud() -> void:
 		tp._hud_layer.visible = false
 
 
+func _resolve_stage_team(nid: int, stage_node: Node) -> int:
+	if stage_node != null and is_instance_valid(stage_node) and stage_node.has_meta(&"mpm_roster_teams"):
+		var raw_map = stage_node.get_meta(&"mpm_roster_teams")
+		if raw_map is Dictionary and (raw_map as Dictionary).has(nid):
+			var r_tid: int = int((raw_map as Dictionary).get(nid, 0))
+			if r_tid > 0:
+				return r_tid
+	return tp._reg.get_team(nid)
+
+
 func record_team_win(scores: Dictionary, stage_node: Node = null) -> void:
 	if not tp._reg.is_team_mode_active() or scores.is_empty():
+		return
+	if stage_node != null and is_instance_valid(stage_node) and stage_node.has_meta(&"mpm_temp_teams_active") and bool(stage_node.get_meta(&"mpm_temp_teams_active")):
 		return
 	if stage_node != null and is_instance_valid(stage_node):
 		if bool(stage_node.get_meta(&"mpm_hud_win_recorded", false)):
@@ -60,7 +72,7 @@ func record_team_win(scores: Dictionary, stage_node: Node = null) -> void:
 	var team_best: Dictionary = {}
 	var best_score: int = -999999
 	for raw_nid in scores.keys():
-		var tid: int = tp._reg.get_team(int(raw_nid))
+		var tid: int = _resolve_stage_team(int(raw_nid), stage_node)
 		if tid <= 0:
 			continue
 		var sc: int = int(scores[raw_nid])
@@ -92,7 +104,7 @@ func _gather_hud_teams() -> Dictionary:
 				continue
 			var p: Dictionary = p_raw as Dictionary
 			var nid: int = int(p.get("network_id", 0))
-			var tid: int = tp._reg.get_team(nid)
+			var tid: int = _resolve_stage_team(nid, tp._current_stage_node)
 			if tid <= 0:
 				continue
 			seen_nids[nid] = true
@@ -198,7 +210,7 @@ func refresh_hud(force: bool = false) -> void:
 	var stats: Dictionary = _gather_hud_teams()
 	var keys: Array = stats.keys()
 	keys.sort()
-	var my_tid: int = tp._reg.get_team(tp._assign.local_peer_id())
+	var my_tid: int = _resolve_stage_team(tp._assign.local_peer_id(), tp._current_stage_node)
 	var sig_parts: PackedStringArray = PackedStringArray()
 	for tid_v in keys:
 		var tid: int = int(tid_v)

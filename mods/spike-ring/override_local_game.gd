@@ -30,24 +30,32 @@ static func _slot_debug_name(slot_id: int, custom_map: Dictionary) -> String:
 	return str(slot_id)
 
 
-static func _is_slot_eligible(slot_id: int, custom_map: Dictionary) -> bool:
+static func _evaluate_slot(slot_id: int, custom_map: Dictionary) -> Dictionary:
 	if not custom_map.has(slot_id):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var spec_raw = custom_map[slot_id]
 	if not (spec_raw is Dictionary):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	if not Engine.has_meta(&"mpm_core"):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var core_raw = Engine.get_meta(&"mpm_core")
 	if not (core_raw is Dictionary):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var sdk = (core_raw as Dictionary).get("minigame_sdk", null)
 	if sdk == null or not sdk.has_method("evaluate_minigame_eligibility"):
-		return true
+		return {"eligible": true, "hard_blocked": false}
 	var res = sdk.evaluate_minigame_eligibility(spec_raw as Dictionary, {"is_local": true})
 	if res is Dictionary:
-		return bool((res as Dictionary).get("eligible", true))
-	return true
+		return res as Dictionary
+	return {"eligible": true, "hard_blocked": false}
+
+
+static func _is_slot_eligible(slot_id: int, custom_map: Dictionary) -> bool:
+	return bool(_evaluate_slot(slot_id, custom_map).get("eligible", true))
+
+
+static func _is_slot_hard_blocked(slot_id: int, custom_map: Dictionary) -> bool:
+	return bool(_evaluate_slot(slot_id, custom_map).get("hard_blocked", false))
 
 
 static func _maybe_restore_saved_custom_playlist(custom_map: Dictionary) -> void:
@@ -187,6 +195,14 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 	if minigame_scene == null:
 		return await super(minigame_identifier, _is_round, _total_rounds)
 
+	var mp8_has_epoch: bool = "_mp8_round_epoch" in self
+	var mp8_epoch: int = 0
+	if mp8_has_epoch:
+		mp8_epoch = int(get("_mp8_round_epoch")) + 1
+		set("_mp8_round_epoch", mp8_epoch)
+	if "_mp8_finish_claimed" in self:
+		set("_mp8_finish_claimed", true)
+
 	Globals.current_minigame_identifier = minigame_identifier
 	if multiplayer.is_server():
 		if _total_rounds >= 0:
@@ -202,14 +218,26 @@ func load_minigame(minigame_identifier: Globals.MinigameIdentifier, _is_round: b
 			prev_minigame.minigame_loaded.disconnect(_on_minigame_loaded)
 		if prev_minigame.minigame_ready.is_connected(_on_minigame_ready):
 			prev_minigame.minigame_ready.disconnect(_on_minigame_ready)
+		if prev_minigame.player_scored.is_connected(_on_minigame_player_scored):
+			prev_minigame.player_scored.disconnect(_on_minigame_player_scored)
+		if prev_minigame.player_scores_finalized.is_connected(_on_minigame_player_score_finalized):
+			prev_minigame.player_scores_finalized.disconnect(_on_minigame_player_score_finalized)
 		if not prev_minigame.is_queued_for_deletion():
 			prev_minigame.cleanup_rpc()
 			if is_instance_valid(prev_minigame) and prev_minigame.get_parent() != null:
 				prev_minigame.get_parent().remove_child(prev_minigame)
 			await get_tree().create_timer(1.0).timeout
+			if mp8_has_epoch and mp8_epoch != int(get("_mp8_round_epoch")):
+				return
 		if is_instance_valid(prev_minigame) and prev_minigame.get_parent() != null:
 			prev_minigame.get_parent().remove_child(prev_minigame)
 
+	if mp8_has_epoch and mp8_epoch != int(get("_mp8_round_epoch")):
+		return
+
+	for mp8_flag in ["_mp8_round_committed", "_mp8_final_scores_received", "_mp8_finish_claimed", "_mp8_minigame_initialized"]:
+		if mp8_flag in self:
+			set(mp8_flag, false)
 	var minigame_instance = minigame_scene.instantiate()
 	minigame = minigame_instance
 

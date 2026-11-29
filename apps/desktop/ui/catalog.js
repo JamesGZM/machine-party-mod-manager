@@ -34,6 +34,26 @@ export function resolveDependencies(targetId, mods) {
   return err ? {order: [], error: err.error, missingId: err.id} : {order};
 }
 
+export function requiredMinVersion(depId, order) {
+  let best;
+  for (const item of order || []) {
+    for (const req of item.requires || []) {
+      const id = typeof req === "string" ? req : req?.id;
+      const minVersion = typeof req === "string" ? undefined : req?.minVersion;
+      if (id !== depId || !minVersion) continue;
+      if (!best || versionState(minVersion, best, true) === "newer") best = minVersion;
+    }
+  }
+  return best;
+}
+
+export function dependencyNeedsUpgrade(dep, localVersion, order) {
+  if (!localVersion) return false;
+  const minReq = requiredMinVersion(dep.id, order);
+  if (minReq && versionState(localVersion, minReq, true) === "available") return true;
+  return isLibraryMod(dep) && Boolean(dep.version) && versionState(localVersion, dep.version, true) === "available";
+}
+
 export function dependentsOf(modId, mods, installedIds) {
   const installed = installedIds instanceof Set ? installedIds : new Set(installedIds || []);
   return (mods || []).filter(mod =>

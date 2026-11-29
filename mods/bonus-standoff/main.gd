@@ -166,6 +166,7 @@ func _register_into_hub(loader) -> void:
 		"controls_data": Callable(self, "_controls_data"),
 		"admission": {
 			"mode_support": "both",
+			"auto_ffa_fallback": true,
 			"min_teams": 2,
 			"max_teams": 4,
 			"min_total_players": 2,

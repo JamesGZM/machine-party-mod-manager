@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { catalogCategories, dependentsOf, isLibraryMod, resolveDependencies, visibleMods } from "../../apps/desktop/ui/catalog.js";
+import {
+  catalogCategories, dependencyNeedsUpgrade, dependentsOf, isLibraryMod, requiredMinVersion, resolveDependencies, visibleMods
+} from "../../apps/desktop/ui/catalog.js";
 import { validCatalog } from "../../apps/desktop/ui/online-catalog.js";
 
 test("resolveDependencies orders topological DAG and rejects cycles, missing and old versions", () => {
@@ -66,4 +68,23 @@ test("visibleMods and catalogCategories hide library mods from player-facing bro
   assert.deepEqual(catalogCategories(mods), ["game"]);
   assert.deepEqual(visibleMods(mods, {}).map(m => m.id), ["roller-carnival"]);
   assert.deepEqual(visibleMods(mods, {includeLibraries: true}).map(m => m.id), ["mpm-core", "roller-carnival"]);
+});
+
+test("requiredMinVersion and dependencyNeedsUpgrade use transitive diamond max minVersion and auto-upgrade libraries", () => {
+  const mods = [
+    {id: "helper-lib", order: 1, role: "library", version: "v0.3.0", requires: []},
+    {id: "mid", order: 2, role: "library", version: "v0.1.0", requires: [{id: "helper-lib", minVersion: "v0.2.0"}]},
+    {id: "leaf", order: 3, version: "v0.1.0", requires: [{id: "mid"}, {id: "helper-lib", minVersion: "v0.1.0"}]},
+    {id: "helper-normal", order: 4, version: "v0.3.0", requires: []},
+    {id: "mid-n", order: 5, version: "v0.1.0", requires: [{id: "helper-normal", minVersion: "v0.2.0"}]},
+    {id: "leaf-n", order: 6, version: "v0.1.0", requires: [{id: "mid-n"}, {id: "helper-normal", minVersion: "v0.1.0"}]}
+  ];
+  const libOrder = resolveDependencies("leaf", mods).order;
+  assert.equal(requiredMinVersion("helper-lib", libOrder), "v0.2.0");
+  assert.equal(dependencyNeedsUpgrade(mods[0], "v0.2.0", libOrder), true);
+
+  const normalOrder = resolveDependencies("leaf-n", mods).order;
+  assert.equal(requiredMinVersion("helper-normal", normalOrder), "v0.2.0");
+  assert.equal(dependencyNeedsUpgrade(mods[3], "v0.1.0", normalOrder), true);
+  assert.equal(dependencyNeedsUpgrade(mods[3], "v0.2.0", normalOrder), false);
 });

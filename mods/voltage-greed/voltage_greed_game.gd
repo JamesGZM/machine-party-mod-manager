@@ -1497,6 +1497,8 @@ func _finish_match() -> void:
 			var row: Dictionary = raw_row as Dictionary
 			raw_scores[int(row["network_id"])] = maxi(1, total_p - int(row["rank"]) + 1)
 		_final_scores = raw_scores
+		if not _standalone_mode and _team != null:
+			_team.mark_scores_applied(self)
 
 	var title: String = _pick_loc("FINAL RESULTS", "最终结算", "最終結算")
 	if team_active and winner_tid > 0 and _team != null:

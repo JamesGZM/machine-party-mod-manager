@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2026-11-29.1-mpml1",
+  "revision": "2026-11-29.2-mpml1",
   "repo": "JamesGZM/machine-party-mod-manager",
   "mods": [
     {
@@ -165,7 +165,7 @@
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.0"
+          "minVersion": "v0.1.3"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -179,18 +179,18 @@
         "size": 302400,
         "sha256": "5742f2e2290797a99ee4e2514bf36933b23b66201d9c852dbf157925da717632"
       },
-      "version": "v0.1.14",
+      "version": "v0.1.15",
       "releaseNotes": {
-        "version": "v0.1.14",
-        "zh-CN": "同步升级多小游戏共存 Hub，修复过场抽签池忽略未知按键图标及连局切换清理问题。",
-        "zh-TW": "同步升級多小遊戲共存 Hub，修正過場抽籤池忽略未知按鍵圖示及連局切換清理問題。",
-        "en": "Updates the bundled Multi-Minigame Coexistence Hub to skip unknown controls_data icon keys in the picker and harden consecutive-round scene cleanup."
+        "version": "v0.1.15",
+        "zh-CN": "同步升级多小游戏共存 Hub 与团队支持模块（支持临时分队 HUD 追踪与自订清单原子持久化）。",
+        "zh-TW": "同步升級多小遊戲共存 Hub 與團隊支援模組（支援臨時分隊 HUD 追蹤與自訂清單原子持久化）。",
+        "en": "Updates bundled Multi-Minigame Coexistence Hub and team_support for greyed-out team-only gating, atomic custom playlists, and temp-team HUD accuracy."
       },
       "package": {
         "assetId": "1051",
-        "filename": "roller-carnival-0.1.14.zip",
-        "size": 212394,
-        "sha256": "8ab1686e0730d99c90d9f90724592f548a9a184f44e3fa003b60084fd8b8115c",
+        "filename": "roller-carnival-0.1.15.zip",
+        "size": 218982,
+        "sha256": "1b2872be4c0d057087f1b3f5c0ee9215362a6d2f22afad5824c27261d294fa0d",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -488,7 +488,7 @@
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.0"
+          "minVersion": "v0.1.3"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -499,18 +499,18 @@
         "size": 322282,
         "sha256": "5a4e0ada1ab36c217025e07677bbb0502a8aa9c0f30b85aae9c503de3cc37fe7"
       },
-      "version": "v0.1.8",
+      "version": "v0.1.9",
       "releaseNotes": {
-        "version": "v0.1.8",
-        "zh-CN": "同步升级多小游戏共存 Hub，并将简报与过场按键说明统一为键盘图标（移除不存在的手柄图标）。",
-        "zh-TW": "同步升級多小遊戲共存 Hub，並將簡報與過場按鍵說明統一為鍵盤圖示（移除不存在的手把圖示）。",
-        "en": "Updates the bundled Multi-Minigame Coexistence Hub and aligns briefing control prompts with keyboard-only controls."
+        "version": "v0.1.9",
+        "zh-CN": "同步升级多小游戏共存 Hub 与团队支持模块（支持组队限定灰锁提示、自订清单原子持久化及临时分队 HUD 追踪）。",
+        "zh-TW": "同步升級多小遊戲共存 Hub 與團隊支援模組（支援組隊限定灰鎖提示、自訂清單原子持久化及臨時分隊 HUD 追蹤）。",
+        "en": "Updates bundled Multi-Minigame Coexistence Hub and team_support for greyed-out team-only gating, atomic custom playlists, and temp-team HUD accuracy."
       },
       "package": {
         "assetId": "1050",
-        "filename": "bubble-blitz-0.1.8.zip",
-        "size": 236246,
-        "sha256": "858ef43d930825f0dc8ec964083c10e8c00f01b68105f5ea874019849183a678",
+        "filename": "bubble-blitz-0.1.9.zip",
+        "size": 242834,
+        "sha256": "f15856e24115eaacf8e1c1a0267593d559d5f1463745b8fb5af8e264720f0f77",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -584,7 +584,7 @@
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.0"
+          "minVersion": "v0.1.3"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -595,18 +595,18 @@
         "size": 206823,
         "sha256": "216b4843b76f6a40bb287748628af4d745634be140f87c1a5bdd1014bbb80832"
       },
-      "version": "v0.1.6",
+      "version": "v0.1.7",
       "releaseNotes": {
-        "version": "v0.1.6",
-        "zh-CN": "同步升级多小游戏共存 Hub，并将简报与过场按键说明统一为键盘图标（移除不存在的手柄图标）。",
-        "zh-TW": "同步升級多小遊戲共存 Hub，並將簡報與過場按鍵說明統一為鍵盤圖示（移除不存在的手把圖示）。",
-        "en": "Updates the bundled Multi-Minigame Coexistence Hub and aligns briefing control prompts with keyboard-only controls."
+        "version": "v0.1.7",
+        "zh-CN": "同步升级多小游戏共存 Hub 与团队支持模块（支持组队限定灰锁提示、自订清单原子持久化及临时分队 HUD 追踪）。",
+        "zh-TW": "同步升級多小遊戲共存 Hub 與團隊支援模組（支援組隊限定灰鎖提示、自訂清單原子持久化及臨時分隊 HUD 追蹤）。",
+        "en": "Updates bundled Multi-Minigame Coexistence Hub and team_support for greyed-out team-only gating, atomic custom playlists, and temp-team HUD accuracy."
       },
       "package": {
         "assetId": "1047",
-        "filename": "spike-ring-0.1.6.zip",
-        "size": 283717,
-        "sha256": "98e3eba1b387c808afad7ce992b596455c2a1d4628efd1327641bf7f549da0cc",
+        "filename": "spike-ring-0.1.7.zip",
+        "size": 290305,
+        "sha256": "1460f733001e5ef288fc9e8b5a3ce22665d9973256f34043b799c9d4a5f3503c",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -685,18 +685,18 @@
         "size": 1433634,
         "sha256": "a34ec1e2cf8a646c1c72527fcb85c6c0a4c2c7e83c8bb140cef83efa458e407b"
       },
-      "version": "v0.1.1",
+      "version": "v0.1.2",
       "releaseNotes": {
-        "version": "v0.1.1",
-        "zh-CN": "分队状态变更时向 mpm-core 事件总线发送 team_party.state_changed，联动大厅列表即时刷新准入状态。",
-        "zh-TW": "分隊狀態變更時向 mpm-core 事件匯流排發送 team_party.state_changed，連動大廳清單即時刷新准入狀態。",
-        "en": "Emits team_party.state_changed on the mpm-core event bus so lobby playlists refresh minigame admission states live."
+        "version": "v0.1.2",
+        "zh-CN": "支持自定义小游戏读取当前回合队伍映射，在单队塌缩触发临时平衡分队时精准显示人数与本机队伍箭头并隔离累计胜场。",
+        "zh-TW": "支援自訂小遊戲讀取當前回合隊伍對應，於單隊塌縮觸發臨時平衡分隊時精準顯示人數與本機隊伍箭頭並隔離累計勝場。",
+        "en": "Tracks per-stage team rosters (`mpm_roster_teams`) for live HUD counts and local team arrow during temporary balanced splits while excluding temp teams from cumulative wins."
       },
       "package": {
         "assetId": "1040",
-        "filename": "team-party-0.1.1.zip",
-        "size": 148083,
-        "sha256": "f7cd7f91bc1685bf67bfe2ebfe9de04d7406122eaf6bfc808b07accc9c387241",
+        "filename": "team-party-0.1.2.zip",
+        "size": 148738,
+        "sha256": "19773d223894f38f620e03434b39bf6fae6f30979861476c6ca2e0a7d228eedf",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -763,18 +763,18 @@
       "order": 12,
       "repo": "JamesGZM/machine-party-mod-manager",
       "inventoryById": true,
-      "version": "v0.1.2",
+      "version": "v0.1.3",
       "releaseNotes": {
-        "version": "v0.1.2",
-        "zh-CN": "修复多小游戏连局切换清理与联机/本地重载节点冲突，支持自定义小游戏结束庆祝期断线不丢分（且不干扰原版及记分板计分），过场抽签跳过未知图标键，并确保大厅 UI 协调器仅在存在注册面板时接管布局。",
-        "zh-TW": "修正多小遊戲連局切換清理與連線／本機重載節點衝突，支援自訂小遊戲結束慶祝期斷線不掉分（且不影響原版與記分板計分），過場抽籤跳過未知圖示鍵，並確保大廳 UI 協調器僅於實際註冊面板時接管排版。",
-        "en": "Hardens online/local multi-round minigame cleanup and reloading, preserves pending celebration-window scores on disconnect without affecting vanilla rounds or double-counting scoreboards, skips unknown picker icon keys, and activates Lobby UI Coordinator v2 only when panels register."
+        "version": "v0.1.3",
+        "zh-CN": "升级 Hub v3：修复动态槽位在未开组队下被隐藏而非灰显不可选的问题，补全 Lobby Bots 深度人数识别与自订清单 sidecar 原子事务提交/回滚、兼容 Overtime v1.7 结算钩子，并防止未开组队时硬锁小游戏回退至扫雷。",
+        "zh-TW": "升級 Hub v3：修正動態槽位在未開組隊下被隱藏而非灰顯不可選的問題，補全 Lobby Bots 深度人數識別與自訂清單 sidecar 原子事務提交/回滾、相容 Overtime v1.7 結算鉤子，並防止未開組隊時硬鎖小遊戲回退至掃雷。",
+        "en": "Upgrades Hub to v3: keeps team-only dynamic mods visible & greyed-out/disabled when Team Party is off, fixes depth-5 Lobby Bots counting, adds journaled atomic custom-playlist sidecar persistence, Overtime v1.7 hooks, and runtime team-only guards."
       },
       "package": {
         "assetId": "1039",
-        "filename": "mpm-core-0.1.2.zip",
-        "size": 86482,
-        "sha256": "493acaaaffebc0dc7e2b157fb6c64cde2322563012e6e077a92cd7d8b3122755",
+        "filename": "mpm-core-0.1.3.zip",
+        "size": 104806,
+        "sha256": "c92a99b057bf881be46a268192e37b2b3fd7bbf116c5cc6c481cae1484baf7cd",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -843,11 +843,11 @@
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.1"
+          "minVersion": "v0.1.3"
         },
         {
           "id": "team-party",
-          "minVersion": "v0.1.1"
+          "minVersion": "v0.1.2"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -858,18 +858,18 @@
         "size": 189133,
         "sha256": "fa184e06902875322426d1c9c6f2f0fca5f23dafe5bb4949553c47ec72ae2dde"
       },
-      "version": "v0.1.3",
+      "version": "v0.1.4",
       "releaseNotes": {
-        "version": "v0.1.3",
-        "zh-CN": "对齐原版计分乘数（保持 HUD 显示原始电池数同时输出标准名次权重点数），修复切关恢复原版管理器与音频总线音量、修复暂停菜单输入防护与解开暂停首帧防误触、补全合法简报按键图标并加入庆祝窗口断线护栏。",
-        "zh-TW": "對齊原版計分乘數（保留 HUD 顯示原始電池數並輸出標準名次權重點數），修正切關還原原版管理器與音訊匯流排音量、修正暫停選單輸入防護與解除暫停首幀防誤觸、補全合法簡報按鍵圖示並加入慶祝視窗斷線護欄。",
-        "en": "Balances final match scoring against vanilla score_multiplier while keeping raw battery HUD totals, restores vanilla managers & audio volume on load, adds PauseMenu input & unpause-edge guards, fixes briefing input icons, and adds celebration-window disconnect score protection."
+        "version": "v0.1.4",
+        "zh-CN": "严格保留未开组队时灰显不可选，开启组队（含 1 真人 + Lobby Bots 塌缩单队测试）可平衡分队开局不回退扫雷，同步要求 mpm-core v0.1.3。",
+        "zh-TW": "嚴格保留未開組隊時灰顯不可選，開啟組隊（含 1 真人 + Lobby Bots 塌縮單隊測試）可平衡分隊開局不回退掃雷，同步要求 mpm-core v0.1.3。",
+        "en": "Requires mpm-core v0.1.3 & team-party v0.1.2: strictly greyed-out/disabled when Team Party is off, while unlocking cleanly and balancing single-team bot lobbies without falling back to Minefield."
       },
       "package": {
         "assetId": "1048",
-        "filename": "core-heist-0.1.3.zip",
-        "size": 218563,
-        "sha256": "2ec29841af0d584aad6997b8daba3bdf44efb7fc71792fa3921af16fc9ca4b08",
+        "filename": "core-heist-0.1.4.zip",
+        "size": 221183,
+        "sha256": "64deae9cc5779d4e2bb5a675bb3488b9611c24425fbf68405c99a04ccd405123",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -937,11 +937,11 @@
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.1"
+          "minVersion": "v0.1.3"
         },
         {
           "id": "team-party",
-          "minVersion": "v0.1.1"
+          "minVersion": "v0.1.2"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -952,18 +952,18 @@
         "size": 197630,
         "sha256": "7bfdc285ef29b02e932005ad128ba37a6b65fb2eb8927900bc99e471fd4dfac0"
       },
-      "version": "v0.1.3",
+      "version": "v0.1.4",
       "releaseNotes": {
-        "version": "v0.1.3",
-        "zh-CN": "修复切换小游戏时还原原版管理器与音频总线音量，修复简报合法按键图标显示，并新增暂停菜单屏蔽、解开暂停首帧防误触及结算庆祝窗口处理。",
-        "zh-TW": "修正切換小遊戲時還原原版管理器與音訊匯流排音量，修正簡報合法按鍵圖示顯示，並新增暫停選單屏蔽、解除暫停首幀防誤觸與結算慶祝視窗處理。",
-        "en": "Restores vanilla scene managers & MINIGAME_SFX volume on load, fixes valid briefing input icons, adds PauseMenu input & unpause-edge guards, and adds the post-match celebration hold window."
+        "version": "v0.1.4",
+        "zh-CN": "严格保留未开组队时灰显不可选，开启 2–4 队（含 1 真人 + Lobby Bots 塌缩单队测试）可平衡分队开局不回退扫雷，同步要求 mpm-core v0.1.3。",
+        "zh-TW": "嚴格保留未開組隊時灰顯不可選，開啟 2–4 隊（含 1 真人 + Lobby Bots 塌縮單隊測試）可平衡分隊開局不回退掃雷，同步要求 mpm-core v0.1.3。",
+        "en": "Requires mpm-core v0.1.3 & team-party v0.1.2: strictly greyed-out/disabled when Team Party is off, while unlocking cleanly and balancing single-team bot lobbies without falling back to Minefield."
       },
       "package": {
         "assetId": "1049",
-        "filename": "bomb-cart-0.1.3.zip",
-        "size": 278358,
-        "sha256": "7cbfe3c95c479c2604cb6eaef2178ce523f2f356f3f62450dbfc7c1a1be331ec",
+        "filename": "bomb-cart-0.1.4.zip",
+        "size": 280967,
+        "sha256": "236befb96404073c3ed2a7ed6e0c0d5c8ca1ae22ed08a62842d710bd03e8fb4a",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -1032,7 +1032,7 @@
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.1"
+          "minVersion": "v0.1.3"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -1043,18 +1043,18 @@
         "size": 388610,
         "sha256": "f972b9a8f2f5a78ccb55ab76595c8668ab1e90c2e25b38414cb93df32a88a889"
       },
-      "version": "v0.1.1",
+      "version": "v0.1.2",
       "releaseNotes": {
-        "version": "v0.1.1",
-        "zh-CN": "明确禁用本地同屏并更新简报合法按键图标；修复暂停时自动松手撤离与跨回合防误踹击锁，补充切换原版状态还原及退出舞台完整清理。",
-        "zh-TW": "明確停用本機同螢幕並更新簡報合法按鍵圖示；修正暫停時自動鬆手撤離與跨回合防誤踢鎖，補充切換原版狀態還原及退出舞台完整清理。",
-        "en": "Explicitly marks online-only (no local couch), fixes briefing input icons, releases held lever on PauseMenu while latching kick edge across inter-round unpause, restores vanilla scene/audio state, and cleans up HUD/shader layers on exit."
+        "version": "v0.1.2",
+        "zh-CN": "启用 auto_ffa_fallback、深度 5 Lobby Bots 识别及个人混战分数隔离，避免带机器人开局或单队塌缩回退扫雷，同步要求 mpm-core v0.1.3。",
+        "zh-TW": "啟用 auto_ffa_fallback、深度 5 Lobby Bots 識別與個人混戰分數隔離，避免帶機器人開局或單隊塌縮回退掃雷，同步要求 mpm-core v0.1.3。",
+        "en": "Enables auto_ffa_fallback, depth-5 Lobby Bots detection, and FFA score isolation so bot rooms never fall back to Minefield; requires mpm-core v0.1.3."
       },
       "package": {
         "assetId": "1046",
-        "filename": "voltage-greed-0.1.1.zip",
-        "size": 213619,
-        "sha256": "d2a301fc9f4bca770627bc18879d2b92b26c5eae571a04c4c642d8bb4e0a262c",
+        "filename": "voltage-greed-0.1.2.zip",
+        "size": 214286,
+        "sha256": "5f655d5853a38a1416530017277309a04a83d8391f0109ad9bcab9a11208fa21",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -1125,7 +1125,7 @@
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.1"
+          "minVersion": "v0.1.3"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -1136,18 +1136,18 @@
         "size": 462971,
         "sha256": "61b095f977e6957bbb4d6470f943b3d7f3609462bf1f2b6dd95ba0b33502aed9"
       },
-      "version": "v0.1.1",
+      "version": "v0.1.2",
       "releaseNotes": {
-        "version": "v0.1.1",
-        "zh-CN": "修复迟到状态快照覆盖终局、补齐单胜者横幅本地化、修正简报合法按键图标、还原原版管理器与音频音量，并加入结算庆祝窗口处理。",
-        "zh-TW": "修正遲到狀態快照覆蓋終局、補齊單一勝者橫幅多語系文案、修正簡報合法按鍵圖示、還原原版管理器與音訊音量，並加入結算慶祝視窗處理。",
-        "en": "Prevents late state snapshots from overwriting ended match state, localizes single-winner banner, fixes valid briefing input icons, restores vanilla managers & audio volume, and adds the post-match celebration hold window."
+        "version": "v0.1.2",
+        "zh-CN": "启用 auto_ffa_fallback、深度 5 Lobby Bots 识别及个人混战分数隔离，避免带机器人开局或单队塌缩回退扫雷，同步要求 mpm-core v0.1.3。",
+        "zh-TW": "啟用 auto_ffa_fallback、深度 5 Lobby Bots 識別與個人混戰分數隔離，避免帶機器人開局或單隊塌縮回退掃雷，同步要求 mpm-core v0.1.3。",
+        "en": "Enables auto_ffa_fallback, depth-5 Lobby Bots detection, and FFA score isolation so bot rooms never fall back to Minefield; requires mpm-core v0.1.3."
       },
       "package": {
         "assetId": "1052",
-        "filename": "bonus-standoff-0.1.1.zip",
-        "size": 320536,
-        "sha256": "d3d37ce3af1e23d33f7c0afa3ea2494c50c19acde83c77f316dc19cc5a375e79",
+        "filename": "bonus-standoff-0.1.2.zip",
+        "size": 321203,
+        "sha256": "09a747f7a0864d4e0f76670d147cba701fa1edfe62cd28905d0effce6f187eac",
         "mirrorApproved": true
       },
       "supportedGameVersions": [

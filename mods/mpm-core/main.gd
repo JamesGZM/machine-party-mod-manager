@@ -8,7 +8,7 @@ extends Node
 
 const MOD_ID := "mpm-core"
 const CORE_VERSION := "0.1.2"
-const HUB_VERSION := 2
+const HUB_VERSION := 3
 const META_KEY := &"mpm_core"
 const REG_RES_DIR := "res://mods_mpm_core/"
 const LOBBY_SCRIPT := "res://scenes/lobby/scripts/lobby_scene.gd"

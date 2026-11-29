@@ -135,7 +135,7 @@ func _run() -> void:
 	# 2. Full admission gating matrix via mpm-core minigame_sdk
 	var sdk = (Engine.get_meta(&"mpm_core") as Dictionary)["minigame_sdk"]
 	var res_ffa: Dictionary = sdk.evaluate_minigame_eligibility(ch_spec, {"is_local": false, "team_enabled": false, "team_count": 2, "total_players": 4})
-	if not _expect(not bool(res_ffa["eligible"]) and bool(res_ffa["hard_blocked"]) and str(res_ffa["reason_key"]) == "needs_team_mode", "FFA must hard-block core-heist"):
+	if not _expect(not bool(res_ffa["eligible"]) and bool(res_ffa["hard_blocked"]) and str(res_ffa["reason_key"]) == "needs_team_mode", "FFA must hard-block team_only core-heist"):
 		return
 
 	var res_local: Dictionary = sdk.evaluate_minigame_eligibility(ch_spec, {"is_local": true, "team_enabled": true, "team_count": 2, "total_players": 4})
@@ -151,7 +151,7 @@ func _run() -> void:
 		return
 
 	var res_1team: Dictionary = sdk.evaluate_minigame_eligibility(ch_spec, {"is_local": false, "team_enabled": true, "team_count": 2, "total_players": 3, "teams": {1: 1, 2: 1, 3: 1}})
-	if not _expect(not bool(res_1team["eligible"]) and bool(res_1team["soft_warning"]) and str(res_1team["reason_key"]) == "needs_more_teams", "all players on 1 team must soft-warn needs_more_teams"):
+	if not _expect(bool(res_1team["eligible"]) and bool(res_1team.get("auto_temp_teams_active", false)), "all players on 1 team when Team Party ON must stay eligible for core-heist via auto_temp_teams"):
 		return
 
 	for ok_ctx in [
@@ -384,7 +384,8 @@ func _run() -> void:
 		return
 
 	var globals_node: Node = root.get_node("Globals")
-	globals_node.set("session_playlist", [])
+	globals_node.set("session_playlist", [MinigameListResource.create(ch_slot, 1)])
+	globals_node.set("playlist_save_path", "")
 	var pl_script := ResourceLoader.load("res://scenes/lobby/components/playlist_handler.gd") as GDScript
 	var pl_node = pl_script.new()
 	var item_ch := MinigameListItem.new()
@@ -392,17 +393,21 @@ func _run() -> void:
 	pl_node.all_minigames_list_items.append(item_ch)
 	root.add_child(pl_node)
 	if not _expect(
-		bool(item_ch.get_meta(&"_mpm_hard_blocked", false)) and item_ch.visible and item_ch.add_button.disabled,
-		"playlist item must remain visible with disabled add_button when hard-blocked in FFA"
+		bool(item_ch.get_meta(&"_mpm_hard_blocked", false)) and item_ch.visible and item_ch.modulate.r < 0.7 and item_ch.add_button.disabled and item_ch.add_button.mouse_filter == Control.MOUSE_FILTER_IGNORE and item_ch.name_label.text.contains("[Team Mode]"),
+		"playlist item must remain visible, greyed-out, and disabled with [Team Mode] tag in FFA (visible=%s, modulate=%s, label=%s)" % [str(item_ch.visible), str(item_ch.modulate), item_ch.name_label.text]
 	):
 		return
+	var pre_sel_count: int = pl_node.selected_minigames_list_items.size()
+	pl_node._on_minigame_add_pressed(item_ch, false)
+	if not _expect(pl_node.selected_minigames_list_items.size() == pre_sel_count, "clicking add on greyed-out core-heist in FFA must not add to selected playlist"):
+		return
 
-	# Enable Team Party -> playlist item unlocks & game.gd includes & loads dynamic slot
+	# Enable Team Party -> playlist item unlocks live & game.gd includes & loads dynamic slot
 	tp.set_team_mode(2)
 	tp.assign_player_team(1, 1)
 	tp.assign_player_team(2, 2)
 	if not _expect(
-		not bool(item_ch.get_meta(&"_mpm_hard_blocked", false)) and item_ch.visible and not item_ch.add_button.disabled,
+		not bool(item_ch.get_meta(&"_mpm_hard_blocked", false)) and item_ch.visible and item_ch.modulate == Color.WHITE and not item_ch.add_button.disabled and item_ch.add_button.mouse_filter == Control.MOUSE_FILTER_STOP,
 		"playlist item must unlock live when Team Party enables"
 	):
 		return

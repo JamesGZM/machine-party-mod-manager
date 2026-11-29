@@ -35,9 +35,9 @@ static func _display_name() -> String:
 
 static func _brief_content() -> String:
 	return _pick_loc(
-		"Team-only 75s energy heist! Grab Standard (+1) & Gold (+3) batteries from the central conveyor or raid rival vaults (3s magnetic lock).\nAt 45s & 62s, Heavy Reactor Cores (+5, permanently locked) drop: carry together within 2.6m for 1.15x Resonance Speed & shove resistance!\n[WASD / Arrows] Move  |  [Space] Shove rivals (zero friendly fire) / Throw or pass battery (+1 Steal Bonus in 60-75s Overdrive).",
-		"纯组队 75 秒能源抢夺战！从中央传送带抢夺标准电池（+1）与黄金电池（+3），或潜入敌队回收炉偷家（存入锁定 3 秒）。\n45 秒与 62 秒空投重型反应炉核心（+5，永久锁死）：与队友保持 2.6 米内触发双人电磁共振，移速飙至 1.15x 且抗推搡！\n[WASD / 方向键] 移动  |  [空格] 推搡敌人（友军免伤）或向前抛投／传接电池（60-75 秒过载期偷家额外 +1 分）。",
-		"純組隊 75 秒能源搶奪戰！從中央傳送帶搶奪標準電池（+1）與黃金電池（+3），或潛入敵隊回收爐偷家（存入鎖定 3 秒）。\n45 秒與 62 秒空投重型反應爐核心（+5，永久鎖死）：與隊友保持 2.6 米內觸發雙人電磁共振，移速飆至 1.15x 且抗推搡！\n[WASD / 方向鍵] 移動  |  [空白鍵] 推搡敵人（友軍免傷）或向前拋投／傳接電池（60-75 秒過載期偷家額外 +1 分）。"
+		"Team-only 75s energy heist (requires Team Party 2-4 teams)! Grab Standard (+1) & Gold (+3) batteries from the central conveyor or raid rival vaults (3s magnetic lock).\nAt 45s & 62s, Heavy Reactor Cores (+5, permanently locked) drop: carry together within 2.6m for 1.15x Resonance Speed & shove resistance!\n[WASD / Arrows] Move  |  [Space] Shove rivals (zero friendly fire) / Throw or pass battery (+1 Steal Bonus in 60-75s Overdrive).",
+		"组队专属 75 秒能源抢夺战（需开启组队模式 2-4 队）！从中央传送带抢夺标准电池（+1）与黄金电池（+3），或潜入敌队回收炉偷家（存入锁定 3 秒）。\n45 秒与 62 秒空投重型反应炉核心（+5，永久锁死）：与队友保持 2.6 米内触发双人电磁共振，移速飙至 1.15x 且抗推搡！\n[WASD / 方向键] 移动  |  [空格] 推搡敌人（友军免伤）或向前抛投／传接电池（60-75 秒过载期偷家额外 +1 分）。",
+		"組隊專屬 75 秒能源搶奪戰（需開啟組隊模式 2-4 隊）！從中央傳送帶搶奪標準電池（+1）與黃金電池（+3），或潛入敵隊回收爐偷家（存入鎖定 3 秒）。\n45 秒與 62 秒空投重型反應爐核心（+5，永久鎖死）：與隊友保持 2.6 公尺內觸發雙人電磁共振，移速飆至 1.15x 且抗推搡！\n[WASD / 方向鍵] 移動  |  [空白鍵] 推搡敵人（友軍免傷）或向前拋投／傳接電池（60-75 秒過載期偷家額外 +1 分）。"
 	)
 
 
@@ -98,7 +98,7 @@ func _try_register(loader) -> void:
 		if reg is Dictionary:
 			(reg as Dictionary)[MOD_ID] = REG_RES_DIR + "core_heist_game.gd"
 
-	loader.note("%s: initialized via mpm-core Hub v2 (slot=%d, mode=team_only)" % [MOD_ID, _slot_id])
+	loader.note("%s: initialized via mpm-core Hub v3 (slot=%d, mode=team_only, teams=2..4, bot_collapse_balance=true)" % [MOD_ID, _slot_id])
 
 
 func _register_mod_scripts(loader) -> void:
@@ -164,6 +164,7 @@ func _register_into_hub(loader) -> void:
 		"controls_data": Callable(self, "_controls_data"),
 		"admission": {
 			"mode_support": "team_only",
+			"auto_temp_teams": true,
 			"min_teams": 2,
 			"max_teams": 4,
 			"min_total_players": 2,

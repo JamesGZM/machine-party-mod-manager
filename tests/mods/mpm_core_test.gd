@@ -136,7 +136,7 @@ func _run() -> void:
 	loader.fail_paths.erase("res://scripts/scenes/game/game.gd")
 	core.call("_mod_ready", loader)
 
-	expect(int(hub.get("version", 0)) == 2, "mpm-core upgrades HUB_VERSION 1 -> 2 after retry")
+	expect(int(hub.get("version", 0)) == 3, "mpm-core upgrades HUB_VERSION 1 -> 3 after retry")
 	expect(loader.overrides.size() == 4, "mpm-core installs all 4 HUB v2 overrides")
 	expect((hub.get("cached_overrides", {}) as Dictionary).size() >= 4, "mpm-core caches all HUB v2 base->override mappings")
 	expect(bool(hub.get("node_hook_installed", false)) and loader.node_cbs.size() == 1, "mpm-core registers cached_overrides on_node_added hook")
@@ -325,6 +325,50 @@ func _run() -> void:
 	expect(not str(sdk.format_admission_tag(res_team_ffa, mod_team)).is_empty(), "format_admission_tag returns non-empty tag for blocked mod")
 	expect(str(sdk.format_admission_tag(res_team_ok, mod_team)).is_empty(), "format_admission_tag returns empty string for eligible mod")
 
+	# Auto-temp-teams admission behavior
+	var mod_auto_team: Dictionary = {
+		"mod_id": "auto-team-mod",
+		"admission": {
+			"mode_support": "team_only",
+			"auto_temp_teams": true,
+			"min_teams": 2,
+			"max_teams": 4,
+			"min_total_players": 2,
+			"min_players_per_team": 1,
+			"allow_local_couch": false,
+		},
+	}
+	var saved_locale: String = TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var res_auto_ffa: Dictionary = sdk.evaluate_minigame_eligibility(mod_auto_team, {"team_enabled": false, "total_players": 2})
+	expect(not bool(res_auto_ffa.get("eligible", true)) and bool(res_auto_ffa.get("hard_blocked", false)) and str(res_auto_ffa.get("reason_key", "")) == "needs_team_mode" and not bool(res_auto_ffa.get("auto_temp_teams_active", true)), "team_only mod stays hard-blocked in FFA even with auto_temp_teams=true")
+	expect(str(sdk.format_admission_tag(res_auto_ffa, mod_auto_team)) == "[Team Mode]", "format_admission_tag returns [Team Mode] for team_only mod in FFA")
+	TranslationServer.set_locale("zh_TW")
+	expect(str(sdk.format_admission_tag(res_auto_ffa, mod_auto_team)) == "[需組隊]", "format_admission_tag returns [需組隊] for team_only mod in zh_TW FFA")
+	TranslationServer.set_locale("en")
+	var res_auto_collapse: Dictionary = sdk.evaluate_minigame_eligibility(mod_auto_team, {"team_enabled": true, "team_count": 2, "teams": {1: 1, 2: 1}, "total_players": 2})
+	expect(bool(res_auto_collapse.get("eligible", false)) and bool(res_auto_collapse.get("auto_temp_teams_active", false)), "auto_temp_teams team_only mod stays eligible on single-team collapse when Team Party is ON")
+	expect(str(sdk.format_admission_tag(res_auto_collapse, mod_auto_team)) == "[Auto Teams]", "format_admission_tag returns [Auto Teams] on single-team collapse")
+	TranslationServer.set_locale("zh_TW")
+	expect(str(sdk.format_admission_tag(res_auto_collapse, mod_auto_team)) == "[自動分隊]", "format_admission_tag returns [自動分隊] in zh_TW on single-team collapse")
+	TranslationServer.set_locale(saved_locale)
+	var res_auto_5teams: Dictionary = sdk.evaluate_minigame_eligibility(mod_auto_team, {"team_enabled": true, "team_count": 5, "total_players": 5})
+	expect(not bool(res_auto_5teams.get("eligible", true)) and bool(res_auto_5teams.get("hard_blocked", false)) and str(res_auto_5teams.get("reason_key", "")) == "team_count_out_of_range", "team_only still enforces max_teams even when auto_temp_teams=true")
+	var res_auto_2teams: Dictionary = sdk.evaluate_minigame_eligibility(mod_auto_team, {"team_enabled": true, "team_count": 2, "teams": {1: 1, 2: 2}, "total_players": 2})
+	expect(bool(res_auto_2teams.get("eligible", false)) and not bool(res_auto_2teams.get("auto_temp_teams_active", true)) and str(sdk.format_admission_tag(res_auto_2teams, mod_auto_team)).is_empty(), "auto_temp_teams clears flag and tag when explicit teams are active")
+	var res_auto_local: Dictionary = sdk.evaluate_minigame_eligibility(mod_auto_team, {"is_local": true, "total_players": 2})
+	expect(bool(res_auto_local.get("hard_blocked", false)) and str(res_auto_local.get("reason_key", "")) == "local_unsupported", "auto_temp_teams still respects allow_local_couch=false")
+
+	# Explicit bounds on a "both" mod WITHOUT auto_ffa_fallback must still be enforced
+	var mod_strict_both: Dictionary = {
+		"mod_id": "strict-both",
+		"admission": {"mode_support": "both", "min_teams": 2, "max_teams": 2, "min_players_per_team": 2},
+	}
+	var res_sb_5t: Dictionary = sdk.evaluate_minigame_eligibility(mod_strict_both, {"team_enabled": true, "team_count": 3, "total_players": 6})
+	expect(bool(res_sb_5t.get("hard_blocked", false)) and str(res_sb_5t.get("reason_key", "")) == "team_count_out_of_range", "strict both mod enforces max_teams")
+	var res_sb_1t: Dictionary = sdk.evaluate_minigame_eligibility(mod_strict_both, {"team_enabled": true, "team_count": 2, "teams": {1: 1, 2: 1}, "total_players": 2})
+	expect(bool(res_sb_1t.get("soft_warning", false)) and str(res_sb_1t.get("reason_key", "")) == "needs_more_teams", "strict both mod enforces min_teams on single-team collapse")
+
 	# Regression #1: register_minigame() round-trip must preserve default "both" without forcing explicit bounds
 	var reg_both: Dictionary = sdk.register_minigame({"mod_id": "default-both-rt"}, loader)
 	var reg_both_entry: Dictionary = reg_both["entry"] as Dictionary
@@ -392,6 +436,45 @@ func _run() -> void:
 		{"game_identifier": 0, "total_rounds": 2},
 	]
 	expect(bool(sdk.save_custom_playlist_sidecar(session_pl, custom_saved_map, vanilla_save)), "save_custom_playlist_sidecar succeeds with dynamic slot")
+	var session_pl_overwrite := [
+		{"game_identifier": 1003, "total_rounds": 1},
+	]
+	expect(bool(sdk.save_custom_playlist_sidecar(session_pl_overwrite, custom_saved_map, vanilla_save)), "save_custom_playlist_sidecar cleanly overwrites existing sidecar")
+	expect(bool(sdk.save_custom_playlist_sidecar(session_pl, custom_saved_map, vanilla_save)), "save_custom_playlist_sidecar restores initial sidecar payload after overwrite")
+	# Failed sidecar overwrite (blocked .bak swap) must preserve existing sidecar intact without leaving empty/corrupt file
+	var sidecar_json_path: String = sidecar_dir.path_join("mpm_custom_playlist.json")
+	var pre_blocker_content: String = FileAccess.get_file_as_string(sidecar_json_path)
+	var bak_blocker_nested: String = sidecar_json_path + ".bak/lock_dir"
+	DirAccess.make_dir_recursive_absolute(bak_blocker_nested)
+	expect(not bool(sdk.save_custom_playlist_sidecar(session_pl_overwrite, custom_saved_map, vanilla_save)), "save_custom_playlist_sidecar returns false when .bak backup swap is blocked")
+	expect(FileAccess.get_file_as_string(sidecar_json_path) == pre_blocker_content and not FileAccess.file_exists(sidecar_json_path + ".tmp"), "blocked sidecar overwrite preserves previous sidecar bytes intact")
+	DirAccess.remove_absolute(bak_blocker_nested)
+	DirAccess.remove_absolute(sidecar_json_path + ".bak")
+	# Crash between vanilla save & sidecar commit: primary sidecar missing, paired .bak + vanilla.bak present -> restore both!
+	var paired_vanilla_raw: String = FileAccess.get_file_as_string(vanilla_save)
+	var v_bak_f := FileAccess.open(vanilla_save + ".bak", FileAccess.WRITE)
+	v_bak_f.store_string(paired_vanilla_raw)
+	v_bak_f.close()
+	var s_bak_f := FileAccess.open(sidecar_json_path + ".bak", FileAccess.WRITE)
+	s_bak_f.store_string(pre_blocker_content)
+	s_bak_f.close()
+	DirAccess.remove_absolute(sidecar_json_path)
+	var v_new_f := FileAccess.open(vanilla_save, FileAccess.WRITE)
+	v_new_f.store_line(JSON.stringify([{"gid": 0, "r": 1}]))
+	v_new_f.close()
+	var bak_recovered: Dictionary = sdk.restore_custom_playlist_sidecar_state(custom_saved_map, vanilla_save, [0, 1])
+	var bak_entries: Array = bak_recovered.get("entries", []) as Array
+	expect(bool(bak_recovered.get("matched", false)) and bak_entries.size() == 2 and int((bak_entries[0] as Dictionary)["gid"]) == 1002 and FileAccess.file_exists(sidecar_json_path) and FileAccess.get_file_as_string(vanilla_save) == paired_vanilla_raw, "restore_custom_playlist_sidecar_state recovers missing primary sidecar + vanilla save from paired .bak backups")
+	# Crash AFTER vanilla save overwritten BEFORE sidecar rotated: primary sidecar still intact + vanilla.bak present -> recovers vanilla save!
+	var v_bak_f2 := FileAccess.open(vanilla_save + ".bak", FileAccess.WRITE)
+	v_bak_f2.store_string(paired_vanilla_raw)
+	v_bak_f2.close()
+	var v_new_f2 := FileAccess.open(vanilla_save, FileAccess.WRITE)
+	v_new_f2.store_line(JSON.stringify([{"gid": 0, "r": 1}]))
+	v_new_f2.close()
+	var pre_rotate_recovered: Dictionary = sdk.restore_custom_playlist_sidecar_state(custom_saved_map, vanilla_save, [0, 1])
+	var pre_rotate_entries: Array = pre_rotate_recovered.get("entries", []) as Array
+	expect(bool(pre_rotate_recovered.get("matched", false)) and pre_rotate_entries.size() == 2 and FileAccess.get_file_as_string(vanilla_save) == paired_vanilla_raw and not FileAccess.file_exists(vanilla_save + ".bak"), "restore_custom_playlist_sidecar_state recovers vanilla.bak paired with unrotated primary sidecar")
 	var shifted_map: Dictionary = {
 		1005: {"mod_id": "voltage-greed", "slot_id": 1005},
 	}
@@ -413,6 +496,35 @@ func _run() -> void:
 	# Vanilla-only save removes sidecar file
 	expect(bool(sdk.save_custom_playlist_sidecar([{"game_identifier": 0, "total_rounds": 1}], custom_saved_map, vanilla_save)), "vanilla-only save cleans up sidecar")
 	expect(not FileAccess.file_exists(sidecar_dir.path_join("mpm_custom_playlist.json")), "sidecar file removed when no dynamic slots remain")
+	# Vanilla-only crash recovery: interrupted commit before first sidecar creation must restore vanilla-only save & clear journal
+	var vonly_dir: String = OS.get_user_data_dir().path_join("mpm_vonly_commit_%d" % Time.get_ticks_usec())
+	DirAccess.make_dir_recursive_absolute(vonly_dir)
+	var vonly_save: String = vonly_dir.path_join("machine_party_playlist.save")
+	var vonly_init: String = "[{\"gid\":0,\"r\":3}]\n"
+	var vof := FileAccess.open(vonly_save, FileAccess.WRITE)
+	vof.store_string(vonly_init)
+	vof.close()
+	var vof_bak := FileAccess.open(vonly_save + ".commit.bak", FileAccess.WRITE)
+	vof_bak.store_string(vonly_init)
+	vof_bak.close()
+	var vof_corrupt := FileAccess.open(vonly_save, FileAccess.WRITE)
+	vof_corrupt.store_string("[]\n")
+	vof_corrupt.close()
+	var j_f := FileAccess.open(vonly_dir.path_join("mpm_playlist_commit.json"), FileAccess.WRITE)
+	j_f.store_string(JSON.stringify({"version": 1, "had_prev_vanilla": true, "had_prev_sidecar": false}))
+	j_f.close()
+	var rec_vonly: Dictionary = sdk.restore_custom_playlist_sidecar_state(custom_saved_map, vonly_save, [0, 1])
+	var vonly_entries: Array = rec_vonly.get("entries", []) as Array
+	expect(bool(rec_vonly.get("matched", false)) and vonly_entries.size() == 1 and int((vonly_entries[0] as Dictionary)["gid"]) == 0 and int((vonly_entries[0] as Dictionary)["r"]) == 3 and FileAccess.get_file_as_string(vonly_save) == vonly_init and not FileAccess.file_exists(vonly_save + ".commit.bak") and not FileAccess.file_exists(vonly_dir.path_join("mpm_playlist_commit.json")), "interrupted vanilla-only-to-custom commit recovers vanilla save and returns matched entries cleanly")
+	# Unrecoverable journal (missing .commit.bak) must fail closed without clobbering on commit_custom_playlist_save
+	var bad_j := FileAccess.open(vonly_dir.path_join("mpm_playlist_commit.json"), FileAccess.WRITE)
+	bad_j.store_string(JSON.stringify({"version": 1, "had_prev_vanilla": true, "had_prev_sidecar": false}))
+	bad_j.close()
+	expect(not bool(sdk.commit_custom_playlist_save(session_pl, custom_saved_map, vonly_save)), "commit_custom_playlist_save refuses overwriting when an unrecoverable journal exists")
+	DirAccess.remove_absolute(vonly_dir.path_join("mpm_playlist_commit.json"))
+	DirAccess.remove_absolute(vonly_save)
+	DirAccess.remove_absolute(vonly_dir)
+
 	DirAccess.remove_absolute(vanilla_save)
 	DirAccess.remove_absolute(sidecar_dir)
 

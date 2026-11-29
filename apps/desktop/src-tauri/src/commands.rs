@@ -279,17 +279,8 @@ fn collect_missing_dep_zips(
     for dep in order.iter().take(order.len().saturating_sub(1)) {
         let needs_zip = match installer::get_transaction(config_dir, game_root, &dep.id)? {
             Some(tx) if tx.status == installer::TransactionStatus::Committed => {
-                let req_min = order
-                    .iter()
-                    .flat_map(|item| item.requires.iter())
-                    .find(|r| r.id == dep.id)
-                    .and_then(|r| r.min_version.as_deref());
-                req_min.is_some_and(|min_v| {
-                    !matches!(
-                        catalog::compare_numeric_versions(&tx.version, min_v),
-                        Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
-                    )
-                })
+                let req_min = installer::deps::required_min_version(&dep.id, &order);
+                installer::deps::dependency_needs_upgrade(dep, &tx.version, req_min)
             }
             _ => true,
         };
@@ -645,11 +636,41 @@ pub async fn install_mod(
             )?;
         } else if matches!(state, Some("modConflict" | "legacyInstalled")) {
             let dep_zips = if !mod_entry.requires.is_empty() {
-                Some(collect_missing_dep_zips(&dir, &path, &id, &list)?)
+                let zips = collect_missing_dep_zips(&dir, &path, &id, &list)?;
+                installer::deps::preflight_dependencies(
+                    &dir,
+                    &path,
+                    &mod_entry,
+                    &zips,
+                    &dir.join("staging"),
+                    &list,
+                    &installer::SystemRunner,
+                    &installer::SystemGameLockCheck,
+                )?;
+                Some(zips)
             } else {
                 None
             };
-            installer::switch_from_zip(
+            let removing_pck =
+                installer::deps::removals_include_pck(&dir, &path, &removals, &list)?;
+            let newly_auto_installed = if let Some(ref zips) = dep_zips
+                && !removing_pck
+            {
+                installer::deps::ensure_dependencies_installed(
+                    &dir,
+                    &path,
+                    &mod_entry,
+                    zips,
+                    &dir.join("staging"),
+                    &list,
+                    &installer::SystemRunner,
+                    &installer::SystemGameLockCheck,
+                )?
+                .0
+            } else {
+                Vec::new()
+            };
+            if let Err(err) = installer::switch_from_zip(
                 &removals,
                 &dir,
                 &path,
@@ -659,13 +680,24 @@ pub async fn install_mod(
                 &list,
                 &installer::SystemRunner,
                 &installer::SystemGameLockCheck,
-            )?;
-            if let Some(zips) = dep_zips {
+            ) {
+                installer::deps::rollback_dependencies(
+                    &dir,
+                    &path,
+                    &newly_auto_installed,
+                    &installer::SystemRunner,
+                    &installer::SystemGameLockCheck,
+                );
+                return Err(err);
+            }
+            if let Some(ref zips) = dep_zips
+                && removing_pck
+            {
                 installer::deps::ensure_dependencies_installed(
                     &dir,
                     &path,
                     &mod_entry,
-                    &zips,
+                    zips,
                     &dir.join("staging"),
                     &list,
                     &installer::SystemRunner,
@@ -897,4 +929,130 @@ pub fn open_project(repo: String) -> Result<(), String> {
 #[tauri::command]
 pub fn set_app_title(window: tauri::Window, title: String) -> Result<(), String> {
     window.set_title(&title).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::{ModEntry, ModRequirement, PackageSpec};
+    use sha2::{Digest, Sha256};
+
+    #[test]
+    fn collect_missing_dep_zips_uses_transitive_diamond_max_min_version() {
+        let tmp = tempfile::tempdir().unwrap();
+        let config_dir = tmp.path().join("config");
+        let game_root = tmp.path().join("game");
+        let pck_dir = game_root.clone();
+        fs::create_dir_all(&config_dir).unwrap();
+        fs::create_dir_all(&pck_dir).unwrap();
+        fs::write(pck_dir.join("Machine Party.pck"), b"pck").unwrap();
+
+        let helper_v2_bytes = b"helper-v2-zip-bytes";
+        let helper_v2_sha = hex::encode(Sha256::digest(helper_v2_bytes));
+        let helper_v2 = ModEntry {
+            id: "helper-normal".into(),
+            order: 1,
+            repo: "JamesGZM/machine-party-mod-manager".into(),
+            inventory_by_id: true,
+            legacy_inventory_repos: Vec::new(),
+            version: Some("v0.2.0".into()),
+            verified: true,
+            package: Some(PackageSpec {
+                asset_id: "1".into(),
+                filename: "helper-v0.2.0.zip".into(),
+                size: helper_v2_bytes.len() as u64,
+                sha256: helper_v2_sha,
+                mirror_approved: true,
+            }),
+            adapter: None,
+            requires: Vec::new(),
+            role: None,
+        };
+        let cached_path = packages::destination(&config_dir, &helper_v2).unwrap();
+        fs::create_dir_all(cached_path.parent().unwrap()).unwrap();
+        fs::write(&cached_path, helper_v2_bytes).unwrap();
+
+        let mid = ModEntry {
+            id: "mid".into(),
+            order: 2,
+            repo: "JamesGZM/machine-party-mod-manager".into(),
+            inventory_by_id: true,
+            legacy_inventory_repos: Vec::new(),
+            version: Some("v0.1.0".into()),
+            verified: true,
+            package: None,
+            adapter: None,
+            requires: vec![ModRequirement {
+                id: "helper-normal".into(),
+                min_version: Some("v0.1.0".into()),
+            }],
+            role: None,
+        };
+        let leaf = ModEntry {
+            id: "leaf".into(),
+            order: 3,
+            repo: "JamesGZM/machine-party-mod-manager".into(),
+            inventory_by_id: true,
+            legacy_inventory_repos: Vec::new(),
+            version: Some("v0.1.0".into()),
+            verified: true,
+            package: None,
+            adapter: None,
+            requires: vec![
+                ModRequirement {
+                    id: "helper-normal".into(),
+                    min_version: Some("v0.2.0".into()),
+                },
+                ModRequirement {
+                    id: "mid".into(),
+                    min_version: None,
+                },
+            ],
+            role: None,
+        };
+
+        // Helper installed at v0.1.0 satisfies mid's direct edge (seen first in topological order),
+        // while leaf's later edge requires helper >= v0.2.0.
+        let dummy_sha = hex::encode(Sha256::digest(b"pck"));
+        let txs = serde_json::json!({
+            game_root.to_string_lossy().to_string(): {
+                "helper-normal": {
+                    "mod_id": "helper-normal",
+                    "repo": helper_v2.repo,
+                    "version": "v0.1.0",
+                    "exclusive": "loader",
+                    "pck_dir": pck_dir,
+                    "status": "committed",
+                    "pre_pck": { "size": 3, "sha256": dummy_sha },
+                    "post_pck": null,
+                    "upstream_uninstall": false,
+                    "backup_dir": config_dir.join("bak-helper"),
+                    "touched_files": ["mods/helper-normal"]
+                },
+                "mid": {
+                    "mod_id": "mid",
+                    "repo": mid.repo,
+                    "version": "v0.1.0",
+                    "exclusive": "loader",
+                    "pck_dir": pck_dir,
+                    "status": "committed",
+                    "pre_pck": { "size": 3, "sha256": dummy_sha },
+                    "post_pck": null,
+                    "upstream_uninstall": false,
+                    "backup_dir": config_dir.join("bak-mid"),
+                    "touched_files": ["mods/mid"]
+                }
+            }
+        });
+        fs::write(
+            config_dir.join("transactions.json"),
+            serde_json::to_vec(&txs).unwrap(),
+        )
+        .unwrap();
+
+        let zips =
+            collect_missing_dep_zips(&config_dir, &game_root, "leaf", &[helper_v2, mid, leaf])
+                .unwrap();
+        assert_eq!(zips.get("helper-normal"), Some(&cached_path));
+    }
 }

@@ -31,6 +31,45 @@ fn satisfies_min_version(installed: &str, min_version: Option<&str>) -> bool {
     )
 }
 
+/// Returns true when any removal target is an exclusive `pck` mod by catalog profile or recorded transaction.
+pub fn removals_include_pck(
+    config_dir: &Path,
+    game_root: &Path,
+    removals: &[String],
+    all_mods: &[ModEntry],
+) -> Result<bool, String> {
+    for rid in removals {
+        if find_entry(rid, all_mods)
+            .and_then(|m| m.adapter.as_ref())
+            .is_some_and(|a| a.exclusive == "pck")
+        {
+            return Ok(true);
+        }
+        if get_transaction(config_dir, game_root, rid)?.is_some_and(|tx| tx.exclusive == "pck") {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Returns true when an installed dependency is below `min_version` or is an outdated `library` mod.
+pub fn dependency_needs_upgrade(
+    dep: &ModEntry,
+    installed_version: &str,
+    min_version: Option<&str>,
+) -> bool {
+    if !satisfies_min_version(installed_version, min_version) {
+        return true;
+    }
+    dep.is_library()
+        && dep.version.as_deref().is_some_and(|catalog_ver| {
+            matches!(
+                compare_numeric_versions(installed_version, catalog_ver),
+                Some(Ordering::Less)
+            )
+        })
+}
+
 /// Resolves the topological install order for `target_id` (prerequisites first, target last).
 pub fn resolve_install_order(
     target_id: &str,
@@ -140,7 +179,7 @@ pub fn check_uninstall_allowed(
     Ok(())
 }
 
-fn required_min_version<'a>(dep_id: &str, chain: &'a [ModEntry]) -> Option<&'a str> {
+pub(crate) fn required_min_version<'a>(dep_id: &str, chain: &'a [ModEntry]) -> Option<&'a str> {
     let mut best: Option<&'a str> = None;
     for item in chain {
         for req in &item.requires {
@@ -161,6 +200,69 @@ fn required_min_version<'a>(dep_id: &str, chain: &'a [ModEntry]) -> Option<&'a s
         }
     }
     best
+}
+
+/// Pre-validates and stages missing/outdated prerequisites without mutating the live game copy.
+#[allow(clippy::too_many_arguments)]
+pub fn preflight_dependencies(
+    config_dir: &Path,
+    game_root: &Path,
+    target_entry: &ModEntry,
+    zip_paths: &BTreeMap<String, PathBuf>,
+    staging_root: &Path,
+    all_mods: &[ModEntry],
+    runner: &dyn ProcessRunner,
+    lock_check: &dyn GameLockCheck,
+) -> Result<(), String> {
+    let pck_dir = game::resolve_pck_dir(game_root).ok_or("invalidGame")?;
+    let order = resolve_install_order(&target_entry.id, all_mods)?;
+    for dep in order.iter().take(order.len().saturating_sub(1)) {
+        let min_v = required_min_version(&dep.id, &order);
+        let existing = get_transaction(config_dir, game_root, &dep.id)?;
+        if let Some(tx) = existing
+            && tx.status == TransactionStatus::Committed
+        {
+            if dependency_needs_upgrade(dep, &tx.version, min_v) {
+                let dep_zip = zip_paths
+                    .get(&dep.id)
+                    .ok_or_else(|| "downloadFirst".to_string())?;
+                update::preflight(
+                    config_dir,
+                    game_root,
+                    &pck_dir,
+                    dep_zip,
+                    dep,
+                    &tx.version,
+                    all_mods,
+                    lock_check,
+                )?;
+            }
+            continue;
+        }
+        let dep_zip = zip_paths
+            .get(&dep.id)
+            .ok_or_else(|| "downloadFirst".to_string())?;
+        let pkg = dep.package.as_ref().ok_or("missingPackage")?;
+        let adapter = dep.adapter.as_ref().ok_or("unsupportedAdapter")?;
+        super::validate_adapter(adapter)?;
+        if adapter.kind == "loader-files" && super::loader_mod_dir(&pck_dir, dep).exists() {
+            return Err("restoreResidue".into());
+        }
+        std::fs::create_dir_all(staging_root).map_err(|_| "fileWriteError")?;
+        let preflight_stage = tempfile::Builder::new()
+            .prefix(&format!(".preflight-{}-", dep.id))
+            .tempdir_in(staging_root)
+            .map_err(|_| "fileWriteError")?;
+        super::stage_package(
+            dep_zip,
+            preflight_stage.path(),
+            pkg,
+            adapter,
+            &pck_dir,
+            runner,
+        )?;
+    }
+    Ok(())
 }
 
 /// Rolls back newly auto-installed dependency mods in reverse installation order.
@@ -200,7 +302,7 @@ pub fn ensure_dependencies_installed(
         if let Some(tx) = existing
             && tx.status == TransactionStatus::Committed
         {
-            if !satisfies_min_version(&tx.version, min_v) {
+            if dependency_needs_upgrade(dep, &tx.version, min_v) {
                 let Some(dep_zip) = zip_paths.get(&dep.id) else {
                     rollback_dependencies(
                         config_dir,

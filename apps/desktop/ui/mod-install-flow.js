@@ -1,12 +1,11 @@
 import { downloadMod, installMod, setModsEnabled, updateMod, verifyPackage } from "./bridge.js";
-import { inventoryKey, resolveDependencies } from "./catalog.js";
+import { dependencyNeedsUpgrade, inventoryKey, resolveDependencies } from "./catalog.js";
 import { $, button, closeDialog, element, progress, show } from "./dom.js";
 import { confirmGameExit } from "./game-exit-dialog.js";
 import { applyValidation, syncGameMods, withGameCopy } from "./game-folder.js";
 import { installationProblem } from "./mod-action.js";
 import { cached, canToggle, conflictNames, conflictingMods, currentAction, nameOf } from "./mod-helpers.js";
 import { render, state, t } from "./state.js";
-import { versionState } from "./versions.js";
 
 export function startInstall(mod, action, {onDetails, onConfirmUpdate} = {}) {
   return withGameCopy(() => {
@@ -35,9 +34,8 @@ export async function ensureDependenciesCached(mod, {onProgress, signal, owns} =
   if (resolved.error) throw resolved.error;
   for (const dep of resolved.order.slice(0, -1)) {
     const localDep = state.inventory[inventoryKey(dep)];
-    const minReq = mod.requires.find(r => (typeof r === "string" ? r : r?.id) === dep.id)?.minVersion;
     const depMissing = state.modStates[dep.id] !== "installed"
-      || (minReq && localDep && versionState(localDep, minReq, true) === "available");
+      || dependencyNeedsUpgrade(dep, localDep, resolved.order);
     if (!depMissing) continue;
     if (!cached(dep)) {
       onProgress?.(t("working"), null);

@@ -82,6 +82,10 @@ func _evaluate_slot(slot_id: int, custom_map: Dictionary) -> Dictionary:
 	return {"eligible": true, "hard_blocked": false, "soft_warning": false, "reason_key": ""}
 
 
+func _is_slot_hard_blocked(slot_id: int, custom_map: Dictionary) -> bool:
+	return custom_map.has(slot_id) and bool(_evaluate_slot(slot_id, custom_map).get("hard_blocked", false))
+
+
 func _format_tag(res: Dictionary, spec: Dictionary) -> String:
 	var sdk = _get_sdk()
 	if sdk == null or not sdk.has_method("format_admission_tag"):
@@ -117,6 +121,8 @@ func _apply_custom_item_visuals(item: MinigameListItem, custom_map: Dictionary, 
 		if "add_button" in item and item.add_button != null:
 			item.add_button.disabled = hard_blocked
 			item.add_button.modulate = Color(0.55, 0.55, 0.55, 0.35) if hard_blocked else Color.WHITE
+			if "mouse_filter" in item.add_button:
+				item.add_button.mouse_filter = Control.MOUSE_FILTER_IGNORE if hard_blocked else Control.MOUSE_FILTER_STOP
 
 
 func _refresh_admission_states() -> void:
@@ -136,7 +142,8 @@ func _refresh_admission_states() -> void:
 		if not is_instance_valid(b):
 			continue
 		var gid: int = int(b.minigame_identifier)
-		b.set_inactive(selected_ids.has(gid))
+		var hard_blocked: bool = _is_slot_hard_blocked(gid, custom_map)
+		b.set_inactive(selected_ids.has(gid) and not hard_blocked)
 		if custom_map.has(gid):
 			_apply_custom_item_visuals(b, custom_map, false)
 
@@ -191,13 +198,40 @@ func add_minigame_button(_behaviour, minigame_id, rounds: int = 1):
 	if _behaviour == MinigameListItem.BehaviourType.All and not all_minigames_list_items.is_empty():
 		_apply_custom_item_visuals(all_minigames_list_items[-1], custom_map, false)
 	elif _behaviour == MinigameListItem.BehaviourType.Selected and not selected_minigames_list_items.is_empty():
-		_apply_custom_item_visuals(selected_minigames_list_items[-1], custom_map, true)
+		var sel_item = selected_minigames_list_items[-1]
+		_apply_custom_item_visuals(sel_item, custom_map, true)
+		if sel_item != null and sel_item.has_signal("trash_pressed"):
+			var refresh_cb := Callable(self, "_refresh_admission_states")
+			if not sel_item.trash_pressed.is_connected(refresh_cb):
+				sel_item.trash_pressed.connect(func(_b): refresh_cb.call_deferred())
 
 
 func _on_minigame_add_pressed(minigame_list_item, save_playlist: bool = true):
-	if minigame_list_item != null and bool(minigame_list_item.get_meta(&"_mpm_hard_blocked", false)):
+	if minigame_list_item == null:
 		return
-	super(minigame_list_item, save_playlist)
+	var gid: int = int(minigame_list_item.minigame_identifier)
+	var custom_map: Dictionary = _get_custom_minigames()
+	if bool(minigame_list_item.get_meta(&"_mpm_hard_blocked", false)) or _is_slot_hard_blocked(gid, custom_map):
+		return
+	var was_selected: bool = false
+	for sel in selected_minigames_list_items:
+		if is_instance_valid(sel) and int(sel.minigame_identifier) == gid:
+			was_selected = true
+			break
+	await super(minigame_list_item, save_playlist)
+	var post_map: Dictionary = _get_custom_minigames()
+	if _is_slot_hard_blocked(gid, post_map) and not was_selected:
+		for i in range(selected_minigames_list_items.size() - 1, -1, -1):
+			var added = selected_minigames_list_items[i]
+			if is_instance_valid(added) and int(added.minigame_identifier) == gid:
+				selected_minigames_list_items.remove_at(i)
+				if added.get_parent() != null:
+					added.get_parent().remove_child(added)
+				added.queue_free()
+				break
+		if is_instance_valid(minigame_list_item):
+			minigame_list_item.set_inactive(false)
+		_refresh_admission_states()
 
 
 func _maybe_restore_saved_custom_playlist(custom_map: Dictionary) -> void:
@@ -235,14 +269,30 @@ func _maybe_restore_saved_custom_playlist(custom_map: Dictionary) -> void:
 func _on_accept_button_pressed() -> void:
 	var sel_list = get("selected_minigames_list")
 	var has_selection: bool = sel_list != null and sel_list is Node and (sel_list as Node).get_child_count() > 0
-	super()
-	if has_selection and (&"playlist_save_path" in Globals):
-		var save_path: String = str(Globals.get(&"playlist_save_path"))
-		var sdk = _get_sdk()
-		if sdk != null and sdk.has_method("save_custom_playlist_sidecar") and not save_path.is_empty():
-			var ok: bool = bool(sdk.save_custom_playlist_sidecar(Globals.session_playlist, _get_custom_minigames(), save_path))
+	if not has_selection:
+		super()
+		return
+	var save_path: String = str(Globals.get(&"playlist_save_path")) if (&"playlist_save_path" in Globals) else ""
+	var sdk = _get_sdk()
+	if not save_path.is_empty() and sdk != null and sdk.has_method("commit_custom_playlist_save"):
+		var new_playlist: Array = []
+		for mli in (sel_list as Node).get_children():
+			if mli is MinigameListItem:
+				new_playlist.append(MinigameListResource.create(mli.minigame_identifier, mli.rounds))
+		if not new_playlist.is_empty():
+			var ok: bool = bool(sdk.commit_custom_playlist_save(new_playlist, _get_custom_minigames(), save_path))
 			if not ok:
-				push_error("[mpm-core] Failed to save custom playlist sidecar: " + save_path)
+				push_error("[mpm-core] Failed to commit custom playlist sidecar: " + save_path)
+				return
+			Globals.session_playlist.clear()
+			for mlr in new_playlist:
+				Globals.session_playlist.append(mlr)
+			if (&"is_debug" in self) and bool(get("is_debug")) and has_method("set_active"):
+				call("set_active", false)
+			if has_signal("back_pressed"):
+				emit_signal("back_pressed", get("previous_handler"))
+			return
+	super()
 
 
 func load_current_playlist() -> void:
@@ -260,9 +310,15 @@ func load_current_playlist() -> void:
 		if custom_map.has(int(b.minigame_identifier)):
 			_apply_custom_item_visuals(b, custom_map, false)
 
+	var save_path: String = str(Globals.get(&"playlist_save_path")) if (&"playlist_save_path" in Globals) else ""
+	var has_saved_playlist: bool = not save_path.is_empty() and FileAccess.file_exists(save_path)
+
 	for mlr in Globals.session_playlist:
 		var gid: int = int(mlr.game_identifier)
 		if not Globals.CustomMinigamesWhitelist.has(mlr.game_identifier) and not custom_map.has(gid):
+			continue
+		var hard_blocked: bool = _is_slot_hard_blocked(gid, custom_map)
+		if not has_saved_playlist and hard_blocked:
 			continue
 
 		add_minigame_button(
@@ -271,10 +327,11 @@ func load_current_playlist() -> void:
 			mlr.total_rounds
 		)
 
-		for b in all_minigames_list_items:
-			if int(b.minigame_identifier) == gid:
-				b.set_inactive(true)
-				break
+		if not hard_blocked:
+			for b in all_minigames_list_items:
+				if int(b.minigame_identifier) == gid:
+					b.set_inactive(true)
+					break
 
 
 func _on_reset_button_pressed() -> void:

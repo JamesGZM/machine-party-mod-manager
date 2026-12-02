@@ -49,7 +49,7 @@ fn plan(config: &Path, dir: &Path, entries: &[ModEntry]) -> Result<Cleanup, Stri
                 .ok_or("missingTransaction")?;
             if !is_safe_filename(&id)
                 || tx.mod_id != id
-                || (tx.repo != item.repo && !item.legacy_inventory_repos.contains(&tx.repo))
+                || !item.matches_recorded_repo(&tx.repo)
                 || directory_id(&tx.pck_dir)? != identity
                 || tx.backup_dir != backup_dir_for(config, &root, &id)
                 || tx.status != TransactionStatus::Committed

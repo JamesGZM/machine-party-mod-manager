@@ -57,6 +57,8 @@ pub struct ModEntry {
         skip_serializing_if = "Vec::is_empty"
     )]
     pub legacy_inventory_repos: Vec<String>,
+    #[serde(default, rename = "legacyRepos", skip_serializing_if = "Vec::is_empty")]
+    pub legacy_repos: Vec<String>,
     pub version: Option<String>,
     pub verified: bool,
     pub package: Option<PackageSpec>,
@@ -170,6 +172,15 @@ impl ModEntry {
     #[allow(dead_code)]
     pub fn is_library(&self) -> bool {
         self.role.as_deref() == Some("library")
+    }
+
+    pub fn matches_recorded_repo(&self, recorded_repo: &str) -> bool {
+        self.repo == recorded_repo
+            || self
+                .legacy_inventory_repos
+                .iter()
+                .any(|r| r == recorded_repo)
+            || self.legacy_repos.iter().any(|r| r == recorded_repo)
     }
 }
 
@@ -439,12 +450,14 @@ fn approved_updates(document: &str, preview: bool) -> Result<Vec<ModEntry>, Stri
                 || local.repo != remote.repo
                 || local.inventory_key() != remote.inventory_key()
                 || local.legacy_inventory_repos != remote.legacy_inventory_repos
+                || local.legacy_repos != remote.legacy_repos
                 || !compatible_native(&remote, local)
             {
                 continue;
             }
         } else if !remote.inventory_by_id
             || !remote.legacy_inventory_repos.is_empty()
+            || !remote.legacy_repos.is_empty()
             || remote.repo != project
             || !crate::installer::is_safe_filename(id)
             || id.len() > 80

@@ -170,6 +170,7 @@ pub(super) fn synthetic_overtime_entry(
     ModEntry {
         inventory_by_id: false,
         legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
         id: "overtime".into(),
         order: 1,
         repo: "DarkJadeStone/MachineParty-Overtime".into(),

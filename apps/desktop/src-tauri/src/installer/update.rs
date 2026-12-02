@@ -183,7 +183,7 @@ fn prepare(
         || before.mod_id != item.id
         || before.pck_dir != dir
         || before.backup_dir != backup_dir_for(config, game, &item.id)
-        || (before.repo != item.repo && !item.legacy_inventory_repos.contains(&before.repo))
+        || !item.matches_recorded_repo(&before.repo)
         || before.version != from
         || !crate::catalog::newer(version, from)
         || before.owned_files.is_empty()

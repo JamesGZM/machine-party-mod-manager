@@ -70,6 +70,7 @@ fn l1_powershell_patcher_installs_and_removes_backup_sidecar_on_uninstall() {
     let broadcast = ModEntry {
         inventory_by_id: false,
         legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
         id: "broadcast-8p-freecam".into(),
         order: 3,
         repo: "Lnksoul/MachineParty_Broadcast8P_Freecam_Patcher".into(),
@@ -564,6 +565,7 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
             order,
             inventory_by_id: false,
             legacy_inventory_repos: Vec::new(),
+            legacy_repos: Vec::new(),
             verified: true,
             version: None,
             package: None,

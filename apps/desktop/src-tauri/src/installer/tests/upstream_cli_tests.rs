@@ -376,6 +376,7 @@ print("Patched")
     let mod_entry = ModEntry {
         inventory_by_id: false,
         legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
         id: "binary1936-8p".into(),
         order: 4,
         repo: "Binary1936/machine-party-8p".into(),

@@ -54,11 +54,11 @@
 
 ## 兼容性
 
-- **安装记录平滑迁移**：`catalog/mods.json` 中的 `mpm-core` 保持 `"inventoryById": true` 并将 `"repo"` 更新为 `"JamesGZM/mpm-core"`（[ADR-010](ADR-010-shared-repository-mods.md)）。由于 `mpm-core` 自引入起始终以 ID `"mpm-core"` 作为 `installations.json` 键，且 `"JamesGZM/machine-party-mod-manager"` 已归属于 `roller-carnival` 的 `legacyInventoryRepos`（由 `bundled_catalog_parses_with_unique_inventory_keys` 强制唯一性校验），因此 `mpm-core` 无需也刻意不添加 `legacyInventoryRepos`，即可保证既有副本的安装追踪、升级与卸载无缝衔接。
-- **`v0.2.8` 桌面客户端行为与强制发布顺序**：`v0.2.8` 的 `approved_updates` 会因 `local.repo != remote.repo` 拒绝 `mpm-core v0.2.0`（继续保留内置 `mpm-core v0.1.3`），**但仍会放行 7 款已升级小游戏**（它们的 `repo` 未变，且新版本已要求 `mpm-core >= v0.2.0`）。若在 `v0.2.8` 退役前直接部署本次目录修订，`v0.2.8` 用户点击这 7 款小游戏的更新或安装会在中途报 `releaseChanged` / `dependencyVersion: mpm-core`。因此必须严格按以下顺序发布：
+- **安装记录与事务仓库平滑迁移（`legacyRepos`）**：`catalog/mods.json` 中的 `mpm-core` 保持 `"inventoryById": true` 并将 `"repo"` 更新为 `"JamesGZM/mpm-core"`（[ADR-010](ADR-010-shared-repository-mods.md)）。由于 `"JamesGZM/machine-party-mod-manager"` 已归属于 `roller-carnival` 的 `legacyInventoryRepos`（用于 `installations.json` 键迁移并由 `bundled_catalog_parses_with_unique_inventory_keys` 强制唯一性校验），因此 `mpm-core` 刻意不添加 `legacyInventoryRepos`，而是声明 `"legacyRepos": ["JamesGZM/machine-party-mod-manager"]`。自桌面端 `v0.2.10` 起，`ModEntry::matches_recorded_repo` 在加载器更新（`installer/update.rs`）、卸载（`installer/mod.rs`）与 Steam 原版还原（`installer/steam_restore.rs`）中同时校验 `repo`、`legacyInventoryRepos` 与 `legacyRepos`，使既有 `v0.2.8` 副本中 `transactions.json` 记录 `tx.repo = "JamesGZM/machine-party-mod-manager"` 的 `mpm-core` 可无缝升级至 `JamesGZM/mpm-core`，同时继续拒绝未知或伪造仓库。
+- **`v0.2.8` / `v0.2.9` 桌面客户端行为与强制发布顺序**：`v0.2.8` 的 `approved_updates` 会因 `local.repo != remote.repo` 拒绝 `mpm-core v0.2.0`（继续保留内置 `mpm-core v0.1.3`），**但仍会放行 7 款已升级小游戏**（它们的 `repo` 未变，且新版本已要求 `mpm-core >= v0.2.0`）。此外，`v0.2.9` 缺少 `legacyRepos` 兼容匹配，会导致已有 `v0.1.3` 事务自动升级时报错 `statusUnavailable`。将 `mpm-core` 的 `"minAppVersion"` 设为 `"0.2.10"` 后，`v0.2.9` 客户端会经传递依赖 `modCompatibility` 预检直接提示玩家先升级至 `v0.2.10`。发布顺序如下：
   1. 先发布 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) `v0.2.0` GitHub Release（与锁文件字节完全一致的 `mpm-core-0.2.0.zip`）。
-  2. 再发布桌面客户端 `v0.2.9`（在 `v0.2.9` 版本号提升提交中同步标记 `"minAppVersion": "0.2.9"`，让 `v0.2.9+` 客户端在同一单一 Ed25519 签名下直接消费 `JamesGZM/mpm-core` 并执行版本门禁，见 [ADR-019](ADR-019-version-compatibility-contracts.md)）。
-  3. 最后在 `mpm-core v0.2.0` 与桌面端 `v0.2.9` 均已就绪后，再部署目录与 R2 更新（`catalog-worker.yml`）。
+  2. 再发布包含 `legacyRepos` 事务仓库匹配与 `mpm-core` `"minAppVersion": "0.2.10"` 的桌面客户端 `v0.2.10`（使 `v0.2.10+` 客户端在同一单一 Ed25519 签名下直接消费 `JamesGZM/mpm-core` 并执行版本门禁，见 [ADR-019](ADR-019-version-compatibility-contracts.md)）。
+  3. 最后在桌面端 `v0.2.10` 就绪后，再部署目录与 R2 更新（`catalog-worker.yml`，修订号 `2026-12-02.2-mpml1`）。
 - **外部 `MachinePartyModLoader.exe` 共存**：7 款迁移后的小游戏在 `mod.json` 中均保留纯字符串 `"requires"`，版本下界写在同级 `"requireVersions"` 中。
 
 ## 验收门禁

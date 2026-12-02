@@ -85,17 +85,13 @@ pub fn dependency_needs_upgrade(
         }
         return Ok(true);
     }
-    if dep.is_library()
+    Ok(dep.is_library()
         && dep.version.as_deref().is_some_and(|catalog_ver| {
             matches!(
                 compare_numeric_versions(installed_version, catalog_ver),
                 Some(Ordering::Less)
             ) && satisfies_max_version(catalog_ver, max_version)
-        })
-    {
-        return Ok(true);
-    }
-    Ok(false)
+        }))
 }
 
 /// Verifies that every entry in a resolved dependency chain is compatible with the

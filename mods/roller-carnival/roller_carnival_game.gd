@@ -207,6 +207,23 @@ func player_disconnected(_network_id: int) -> void:
 			_eliminate_player(p)
 
 
+func _acquire_team_support():
+	if Engine.has_meta(&"mpm_core"):
+		var core = Engine.get_meta(&"mpm_core")
+		if core is Dictionary:
+			var factory = (core as Dictionary).get("create_team_support", Callable())
+			if factory is Callable and (factory as Callable).is_valid():
+				return (factory as Callable).call()
+			var ts_script = (core as Dictionary).get("team_support_script", null)
+			if ts_script is GDScript:
+				return (ts_script as GDScript).new()
+	if ResourceLoader.exists("res://mods_mpm_core/team_support.gd"):
+		var ts_res = ResourceLoader.load("res://mods_mpm_core/team_support.gd")
+		if ts_res is GDScript:
+			return (ts_res as GDScript).new()
+	return null
+
+
 func _load_dependencies() -> void:
 	if config == null:
 		var cfg_script = _load_sibling_script("config.gd")
@@ -215,9 +232,7 @@ func _load_dependencies() -> void:
 		_meshes = _load_sibling_script("carnival_meshes.gd")
 	_meshes.ensure_game_pck_mounted()
 	if _team == null:
-		var ts = _load_sibling_script("team_support.gd")
-		if ts != null:
-			_team = ts.new()
+		_team = _acquire_team_support()
 	if _fx_pool == null:
 		var fp = _load_sibling_script("fx_pool.gd")
 		if fp != null:

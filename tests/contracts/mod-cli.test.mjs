@@ -46,6 +46,22 @@ test("scaffoldMod generates lint-clean tool, minigame, and graphics templates", 
     assert.match(miniMain, /const TARGET_SLOT_ID := 77/);
     const dynMain = await readFile(path.join(tmp, "mods", "sample-dyn", "main.gd"), "utf8");
     assert.match(dynMain, /register_minigame/);
+    const dynGame = await readFile(path.join(tmp, "mods", "sample-dyn", "sample_dyn_game.gd"), "utf8");
+    assert.match(dynGame, /create_team_support/);
+
+    const toolManifest = JSON.parse(await readFile(path.join(tmp, "mods", "sample-tool", "mod.json"), "utf8"));
+    assert.equal(toolManifest.minLoaderApi, 2);
+    assert.deepEqual(toolManifest.requires, ["mpm-core"]);
+    assert.deepEqual(toolManifest.requireVersions, { "mpm-core": { minVersion: "0.2.0" } });
+
+    const dynManifest = JSON.parse(await readFile(path.join(tmp, "mods", "sample-dyn", "mod.json"), "utf8"));
+    assert.equal(dynManifest.minLoaderApi, 2);
+    assert.deepEqual(dynManifest.requires, ["mpm-core"]);
+    assert.deepEqual(dynManifest.requireVersions, { "mpm-core": { minVersion: "0.2.0" } });
+
+    const gfxManifest = JSON.parse(await readFile(path.join(tmp, "mods", "sample-gfx", "mod.json"), "utf8"));
+    assert.equal(gfxManifest.minLoaderApi, 2);
+    assert.equal(gfxManifest.requires, undefined);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

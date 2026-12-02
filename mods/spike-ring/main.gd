@@ -8,23 +8,14 @@ extends Node
 ## CRT picker and overlay mods (e.g. Overtime) all keep working on a known id.
 ## A synthetic high slot (>= 100) is NOT used: Overtime's compiled game.gdc
 ## treats unknown identifiers as invalid and falls back to ChiselGauntlet (0).
-## The four hub override scripts are byte-identical generic drivers: the hub
-## installs them once (HUB_VERSION=1) and later mods only add metadata.
+## Hub overrides and optional team_support are provided by mpm-core (>= v0.2.0).
 
 const MOD_ID := "spike-ring"
-const HUB_VERSION := 1
 const TARGET_SLOT_ID := 17                   # Globals.MinigameIdentifier.BurnRecycle
 const TARGET_SCENE_PATH := "res://minigames/burn_recycle/burn_recycle.tscn"
 const TARGET_ICON_PATH := "res://minigames/intermission_new/minigame_icons/minigame icon_burn recycle.png"
 const REG_RES_DIR := "res://mods_spike_ring/"
 const DEFAULT_ROUNDS := 2                   # 两关：自动切换机关配置与难度倍率
-
-const HUB_OVERRIDES := {
-	"res://scripts/scenes/game/game.gd": "override_game.gd",
-	"res://scenes/local_game/script/local_game.gd": "override_local_game.gd",
-	"res://scenes/lobby/components/playlist_handler.gd": "override_playlist.gd",
-	"res://minigames/intermission_new/components/intermission_game_picker.gd": "override_picker.gd",
-}
 
 var _loader = null
 var _mod_dir: String = ""
@@ -114,7 +105,6 @@ func _try_register(loader) -> void:
 				_loader.note(MOD_ID + ": icon not cached at " + TARGET_ICON_PATH)
 
 	_register_into_hub(loader)
-	_install_hub_overrides(loader)
 
 	if loader.has_method("on_lobby"):
 		loader.on_lobby(func(_lobby): _ensure_default_playlist_entry())
@@ -127,7 +117,7 @@ func _try_register(loader) -> void:
 		if reg is Dictionary:
 			reg[MOD_ID] = REG_RES_DIR + "spike_ring_game.gd"
 
-	loader.note(MOD_ID + ": initialized via multi-minigame hub (slot BurnRecycle=17)")
+	loader.note(MOD_ID + ": initialized via mpm-core Hub v3 (slot BurnRecycle=17)")
 
 
 func _mod_ready(loader) -> void:
@@ -138,7 +128,6 @@ func _mod_ready(loader) -> void:
 		_try_register(loader)
 	else:
 		_register_into_hub(loader)
-		_install_hub_overrides(loader)
 	_ensure_default_playlist_entry()
 
 
@@ -165,65 +154,10 @@ func _register_into_hub(loader) -> void:
 	custom_map[TARGET_SLOT_ID] = spec
 
 
-func _install_hub_overrides(loader) -> void:
-	## 幂等通用驱动：首个加载的小游戏安装一次，后续只写元数据。
-	if not loader.has_method("override_script_rel"):
-		return
-	var hub: Dictionary = _get_shared_registry(loader, "custom_minigames_hub", "_mpm_custom_minigames_hub")
-	var installed_version: int = int(hub.get("version", 0))
-	if not hub.has("installed_paths") or not (hub["installed_paths"] is Dictionary):
-		hub["installed_paths"] = {}
-	if not hub.has("cached_overrides") or not (hub["cached_overrides"] is Dictionary):
-		hub["cached_overrides"] = {}
-
-	var installed_paths: Dictionary = hub["installed_paths"]
-	var cached_overrides: Dictionary = hub["cached_overrides"]
-	var upgrading: bool = HUB_VERSION > installed_version
-	if installed_version >= HUB_VERSION and installed_paths.size() >= HUB_OVERRIDES.size():
-		return
-
-	for path in HUB_OVERRIDES:
-		if installed_paths.has(path) and not upgrading:
-			continue
-		if not loader.override_script_rel(MOD_ID, path, HUB_OVERRIDES[path]):
-			loader.note(MOD_ID + ": hub override failed: " + path)
-			continue
-		var replacement := ResourceLoader.get_cached_ref(path) as GDScript
-		if replacement != null and replacement.get_base_script() != null:
-			cached_overrides[replacement.get_base_script()] = replacement
-			installed_paths[path] = true
-
-	if installed_paths.size() >= HUB_OVERRIDES.size():
-		hub["version"] = max(installed_version, HUB_VERSION)
-	if not bool(hub.get("node_hook_installed", false)) and loader.has_method("on_node_added"):
-		hub["node_hook_installed"] = true
-		loader.on_node_added(_apply_cached_override)
-
-
-func _apply_cached_override(node: Node) -> void:
-	var original = node.get_script()
-	if original == null or node.is_node_ready():
-		return
-	var hub_raw = Engine.get_meta("_mpm_custom_minigames_hub", {})
-	if not (hub_raw is Dictionary):
-		return
-	var cached_overrides = (hub_raw as Dictionary).get("cached_overrides", {})
-	if not (cached_overrides is Dictionary) or not (cached_overrides as Dictionary).has(original):
-		return
-	var exports := {}
-	for property in original.get_script_property_list():
-		if property.usage & PROPERTY_USAGE_STORAGE:
-			exports[property.name] = node.get(property.name)
-	node.set_script((cached_overrides as Dictionary)[original])
-	for key in exports:
-		node.set(key, exports[key])
-
-
 func _register_mod_scripts(loader) -> void:
 	var helper_files: Array[String] = [
 		"config.gd",
 		"arena_meshes.gd",
-		"team_support.gd",
 		"hazard_director.gd",
 		"fx_pool.gd",
 		"ai_controller.gd",
@@ -331,11 +265,6 @@ func _exit_tree() -> void:
 			(custom_map as Dictionary).erase(TARGET_SLOT_ID)
 			if (custom_map as Dictionary).is_empty():
 				Engine.remove_meta("_mpm_custom_minigames")
-	if not Engine.has_meta("_mpm_custom_minigames") and Engine.has_meta("_mpm_custom_minigames_hub"):
-		var hub = Engine.get_meta("_mpm_custom_minigames_hub")
-		if hub is Dictionary:
-			(hub as Dictionary).clear()
-		Engine.remove_meta("_mpm_custom_minigames_hub")
 	_registered_scripts.clear()
 	_config_script = null
 	_meshes_script = null

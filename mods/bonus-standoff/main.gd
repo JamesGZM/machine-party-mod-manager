@@ -107,7 +107,6 @@ func _register_mod_scripts(loader) -> void:
 	var helper_files: Array[String] = [
 		"config.gd",
 		"arena_meshes.gd",
-		"team_support.gd",
 		"fx_pool.gd",
 		"hud_ui.gd",
 		"ai_controller.gd",

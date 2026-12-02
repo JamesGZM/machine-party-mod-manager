@@ -4,7 +4,7 @@ import { $, button, element, tag } from "./dom.js";
 import { withGameCopy } from "./game-folder.js";
 import { details, primaryAction, uninstallDialog } from "./mod-dialogs.js";
 import {
-  canToggle, currentAction, isDisabled, isUnlistedDisabled, nameOf, removalEntry, statusRow,
+  canToggle, compatibilityNote, currentAction, isDisabled, isUnlistedDisabled, nameOf, removalEntry, statusRow,
   support, unlistedInstalledRows
 } from "./mod-helpers.js";
 import { toggleModEnabled } from "./mod-install-flow.js";
@@ -70,6 +70,8 @@ function card(mod, index) {
   heading.append(link);
   body.append(heading, element("p", mod.summary[state.locale], "card-summary"));
   body.append(element("p", support(mod), "panel-note"));
+  const compatNote = compatibilityNote(mod);
+  if (compatNote) body.append(element("p", compatNote, "compat-note"));
   if (local !== undefined) {
     const versions = element("div", "", "comparison");
     versions.append(

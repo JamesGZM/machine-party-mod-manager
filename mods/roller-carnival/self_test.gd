@@ -173,7 +173,7 @@ func run_self_tests(stage: Node3D) -> void:
 	if not _assert_true(stage, stage.get_viewport().get_camera_3d() == stage.get_node("StageCamera"), "Countdown must take the camera back from the intro"):
 		return
 	intro_camera.queue_free()
-	if not _assert_true(stage, not stage._team.is_active(), "FFA roster must keep native team support inactive"):
+	if not _assert_true(stage, stage._team == null or not stage._team.is_active(), "FFA roster must keep native team support inactive"):
 		return
 	for player in stage._players:
 		if not _assert_true(stage, player.visual.position.y > 0 and player.node.position.y == 0, "Entrance raises each visual above its seat"):
@@ -237,36 +237,39 @@ func run_self_tests(stage: Node3D) -> void:
 	if not _assert_true(stage, captured == {1: 2, 42: 1}, "Scores keyed by real peers"):
 		return
 
-	# --- Native Team Mode verification ---
-	var team_roster: Array = [
-		{"id": 0, "network_id": 1, "nickname": "RedLead", "team_id": 1},
-		{"id": 1, "network_id": 2, "nickname": "BlueOne", "team_id": 2},
-		{"id": 2, "network_id": 3, "nickname": "RedWing", "team_id": 1},
-		{"id": 3, "network_id": 4, "nickname": "BlueTwo", "team_id": 2},
-	]
-	stage.start_round(team_roster)
-	if not _assert_true(stage, stage._team.is_active() and bool(stage.get_meta(&"mpm_native_team_stage", false)), "Native team mode must activate on 2-team roster"):
-		return
-	var tps: Array = stage._players
-	if not _assert_true(stage, int(tps[0]["team_id"]) == 1 and int(tps[1]["team_id"]) == 1 and int(tps[2]["team_id"]) == 2, "Players must be sorted into adjacent team Z lanes"):
-		return
-	if not _assert_true(stage, (tps[0]["node"] as Node3D).get_node_or_null("MpmTeamRing") != null, "Players must receive MpmTeamRing in team mode"):
-		return
-	tps[1]["dodges"] = 6
-	stage._eliminate_player(tps[0])
-	stage._check_round_end()
-	if not _assert_true(stage, not bool(stage._match_ended), "Round must continue while teammate survives"):
-		return
-	stage._eliminate_player(tps[2])
-	stage._eliminate_player(tps[3])
-	stage._check_round_end()
-	if not _assert_true(stage, bool(stage._match_ended), "Round must end early when only 1 team remains alive"):
-		return
-	var t_scores: Dictionary = stage._mpm_last_scores
-	if not _assert_true(stage, int(t_scores.get(1, -1)) == int(t_scores.get(3, -2)) and int(t_scores.get(1, 0)) > 0, "Eliminated teammate must synchronize with winning carry"):
-		return
+	# --- Native Team Mode verification (requires mpm-core team_support; degrades to FFA standalone) ---
+	if stage._team != null:
+		var team_roster: Array = [
+			{"id": 0, "network_id": 1, "nickname": "RedLead", "team_id": 1},
+			{"id": 1, "network_id": 2, "nickname": "BlueOne", "team_id": 2},
+			{"id": 2, "network_id": 3, "nickname": "RedWing", "team_id": 1},
+			{"id": 3, "network_id": 4, "nickname": "BlueTwo", "team_id": 2},
+		]
+		stage.start_round(team_roster)
+		if not _assert_true(stage, stage._team.is_active() and bool(stage.get_meta(&"mpm_native_team_stage", false)), "Native team mode must activate on 2-team roster"):
+			return
+		var tps: Array = stage._players
+		if not _assert_true(stage, int(tps[0]["team_id"]) == 1 and int(tps[1]["team_id"]) == 1 and int(tps[2]["team_id"]) == 2, "Players must be sorted into adjacent team Z lanes"):
+			return
+		if not _assert_true(stage, (tps[0]["node"] as Node3D).get_node_or_null("MpmTeamRing") != null, "Players must receive MpmTeamRing in team mode"):
+			return
+		tps[1]["dodges"] = 6
+		stage._eliminate_player(tps[0])
+		stage._check_round_end()
+		if not _assert_true(stage, not bool(stage._match_ended), "Round must continue while teammate survives"):
+			return
+		stage._eliminate_player(tps[2])
+		stage._eliminate_player(tps[3])
+		stage._check_round_end()
+		if not _assert_true(stage, bool(stage._match_ended), "Round must end early when only 1 team remains alive"):
+			return
+		var t_scores: Dictionary = stage._mpm_last_scores
+		if not _assert_true(stage, int(t_scores.get(1, -1)) == int(t_scores.get(3, -2)) and int(t_scores.get(1, 0)) > 0, "Eliminated teammate must synchronize with winning carry"):
+			return
+		print("NATIVE_TEAM_MODE_OK")
+	else:
+		print("NATIVE_TEAM_MODE_SKIPPED_STANDALONE_FFA")
 
 	if not _tests_failed:
-		print("NATIVE_TEAM_MODE_OK")
 		print("SELF_TEST_PASSED")
 		stage.get_tree().quit(0)

@@ -250,8 +250,13 @@ export const messages = {
   fileWriteError:["写入游戏或配置目录失败。","寫入遊戲或設定目錄失敗。","Failed to write to the game or configuration directory."],
   dependencyMissing:["缺少前置依赖模组，请刷新目录后重试。","缺少前置依賴模組，請重新整理目錄後重試。","A required dependency mod is missing from the catalog."],
   dependencyCycle:["模组依赖存在循环引用，已拒绝安装。","模組依賴存在循環引用，已拒絕安裝。","Circular mod dependency detected; installation blocked."],
-  dependencyVersion:["前置依赖模组版本过低，请先更新目录。","前置依賴模組版本過低，請先更新目錄。","A required dependency mod version in the catalog is too old."],
+  dependencyVersion:["前置依赖模组版本不满足要求，请检查已安装版本或更新目录。","前置依賴模組版本不符合要求，請檢查已安裝版本或更新目錄。","A required dependency mod version does not satisfy version constraints. Check installed versions or refresh the catalog."],
   dependencyRequiredBy:["以下已安装模组依赖此模组，无法禁用或卸载","以下已安裝模組依賴此模組，無法停用或解除安裝","Cannot disable or uninstall while required by"],
   requiresMods:["前置依赖","前置依賴","Requires"],
-  roleLibrary:["核心运行库（安装依赖模组时自动配置）","核心運行庫（安裝依賴模組時自動設定）","Core library (configured automatically when installing dependent mods)"]
+  roleLibrary:["核心运行库（安装依赖模组时自动配置）","核心運行庫（安裝依賴模組時自動設定）","Core library (configured automatically when installing dependent mods)"],
+  appUpdateRequired:["需要更新管理器才能安装此模组","需要更新管理器才能安裝此模組","Manager update required for this mod"],
+  loaderApiTooOld:["需要更新管理器以支持新版内置加载器 API","需要更新管理器以支援新版內建載入器 API","Manager update required for newer built-in loader API"],
+  requiresAppVersion:["需要管理器 v{version} 及以上","需要管理器 v{version} 及以上","Requires manager v{version}+"],
+  requiresLoaderApi:["需要加载器 API v{api} 及以上（请更新管理器）","需要載入器 API v{api} 及以上（請更新管理器）","Requires loader API v{api}+ (update manager)"],
+  updateManager:["更新管理器","更新管理器","Update manager"]
 };

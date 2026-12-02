@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use std::{collections::HashMap, sync::Mutex};
 use tauri::{AppHandle, Manager, ipc::Channel};
 
-use crate::{catalog, game, installer, inventory, packages, preferences};
+use crate::{catalog, game, installer, inventory, packages, pck_loader, preferences};
 
 fn config_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_config_dir().map_err(|e| e.to_string())
@@ -268,6 +268,24 @@ fn package_entry(
     Ok(item)
 }
 
+fn check_mod_compatibility(
+    item: &catalog::ModEntry,
+    list: &[catalog::ModEntry],
+) -> Result<(), String> {
+    let mut effective = list.to_vec();
+    if let Some(existing) = effective.iter_mut().find(|entry| entry.id == item.id) {
+        *existing = item.clone();
+    } else {
+        effective.push(item.clone());
+    }
+    let order = installer::deps::resolve_install_order(&item.id, &effective)?;
+    installer::deps::check_chain_compatibility(
+        &order,
+        env!("CARGO_PKG_VERSION"),
+        pck_loader::LOADER_API_VERSION,
+    )
+}
+
 fn collect_missing_dep_zips(
     config_dir: &Path,
     game_root: &Path,
@@ -280,7 +298,8 @@ fn collect_missing_dep_zips(
         let needs_zip = match installer::get_transaction(config_dir, game_root, &dep.id)? {
             Some(tx) if tx.status == installer::TransactionStatus::Committed => {
                 let req_min = installer::deps::required_min_version(&dep.id, &order);
-                installer::deps::dependency_needs_upgrade(dep, &tx.version, req_min)
+                let req_max = installer::deps::required_max_version(&dep.id, &order);
+                installer::deps::dependency_needs_upgrade(dep, &tx.version, req_min, req_max)?
             }
             _ => true,
         };
@@ -316,6 +335,7 @@ pub async fn update_mod(
     installer::check_platform_supported(item.adapter.as_ref().ok_or("unsupportedAdapter")?)?;
     let dir = config_dir(&app)?;
     let list = active_entries(&app)?;
+    check_mod_compatibility(&item, &list)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = lock_file(&dir, "inventory")?;
         installer::steam_restore::recover(&dir, &path, &list, &installer::SystemGameLockCheck)?;
@@ -389,6 +409,8 @@ pub async fn download_mod(
     progress: Channel<u64>,
 ) -> Result<(), String> {
     let item = package_entry(&app, &id, &version, sha256.as_deref())?;
+    let list = active_entries(&app)?;
+    check_mod_compatibility(&item, &list)?;
     let dir = config_dir(&app)?;
     let name = format!("package-{}", item.id);
     let downloads = app.state::<Downloads>();
@@ -580,6 +602,7 @@ pub async fn install_mod(
 
     let dir = config_dir(&app)?;
     let list = active_entries(&app)?;
+    check_mod_compatibility(&mod_entry, &list)?;
 
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = lock_file(&dir, "inventory")?;
@@ -967,6 +990,8 @@ mod tests {
             adapter: None,
             requires: Vec::new(),
             role: None,
+            min_app_version: None,
+            min_loader_api: None,
         };
         let cached_path = packages::destination(&config_dir, &helper_v2).unwrap();
         fs::create_dir_all(cached_path.parent().unwrap()).unwrap();
@@ -985,8 +1010,11 @@ mod tests {
             requires: vec![ModRequirement {
                 id: "helper-normal".into(),
                 min_version: Some("v0.1.0".into()),
+                max_version: None,
             }],
             role: None,
+            min_app_version: None,
+            min_loader_api: None,
         };
         let leaf = ModEntry {
             id: "leaf".into(),
@@ -1002,13 +1030,17 @@ mod tests {
                 ModRequirement {
                     id: "helper-normal".into(),
                     min_version: Some("v0.2.0".into()),
+                    max_version: None,
                 },
                 ModRequirement {
                     id: "mid".into(),
                     min_version: None,
+                    max_version: None,
                 },
             ],
             role: None,
+            min_app_version: None,
+            min_loader_api: None,
         };
 
         // Helper installed at v0.1.0 satisfies mid's direct edge (seen first in topological order),
@@ -1054,5 +1086,55 @@ mod tests {
             collect_missing_dep_zips(&config_dir, &game_root, "leaf", &[helper_v2, mid, leaf])
                 .unwrap();
         assert_eq!(zips.get("helper-normal"), Some(&cached_path));
+    }
+
+    #[test]
+    fn check_mod_compatibility_rejects_incompatible_target_and_transitive_deps() {
+        let mut core = ModEntry {
+            id: "mpm-core".into(),
+            order: 1,
+            repo: "JamesGZM/mpm-core".into(),
+            inventory_by_id: true,
+            legacy_inventory_repos: Vec::new(),
+            version: Some("v0.2.0".into()),
+            verified: true,
+            package: None,
+            adapter: None,
+            requires: Vec::new(),
+            role: Some("library".into()),
+            min_app_version: Some("99.0.0".into()),
+            min_loader_api: None,
+        };
+        let consumer = ModEntry {
+            id: "consumer".into(),
+            order: 2,
+            repo: "JamesGZM/machine-party-mod-manager".into(),
+            inventory_by_id: true,
+            legacy_inventory_repos: Vec::new(),
+            version: Some("v0.1.0".into()),
+            verified: true,
+            package: None,
+            adapter: None,
+            requires: vec![ModRequirement {
+                id: "mpm-core".into(),
+                min_version: Some("v0.2.0".into()),
+                max_version: None,
+            }],
+            role: None,
+            min_app_version: None,
+            min_loader_api: None,
+        };
+        assert_eq!(
+            check_mod_compatibility(&consumer, &[core.clone(), consumer.clone()]).unwrap_err(),
+            "appUpdateRequired: 99.0.0"
+        );
+        core.min_app_version = None;
+        core.min_loader_api = Some(pck_loader::LOADER_API_VERSION + 1);
+        assert_eq!(
+            check_mod_compatibility(&consumer, &[core.clone(), consumer.clone()]).unwrap_err(),
+            format!("loaderApiTooOld: {}", pck_loader::LOADER_API_VERSION + 1)
+        );
+        core.min_loader_api = Some(pck_loader::LOADER_API_VERSION);
+        assert!(check_mod_compatibility(&consumer, &[core, consumer.clone()]).is_ok());
     }
 }

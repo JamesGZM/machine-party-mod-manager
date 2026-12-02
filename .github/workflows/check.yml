@@ -47,6 +47,8 @@ jobs:
           echo "e3ce6194b6d4d2dcef5e5b5136752c084d9d8b9071c10bc2d2011b947ec7439a257c8d23c541cb30699f16d9edea6dff36e6e84d2bec14a8fe9b4e9aacbe5a8d  $archive" | sha512sum -c -
           unzip -q "$archive"
           echo "GODOT_BIN=$PWD/${archive%.zip}" >> "$GITHUB_ENV"
+      - name: Resolve mpm-core runtime cache
+        run: node scripts/mpm-core-resolver.mjs
       - run: npm test
   rust:
     needs: changes

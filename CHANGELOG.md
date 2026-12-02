@@ -4,6 +4,12 @@
 
 Notable changes for players and contributors. Versions follow the desktop app version.
 
+## 0.2.9 — 2026-12-02
+
+- **Desktop App `v0.2.9` & Built-in Loader `v7`**: Introduces two-layer version compatibility constraints ([ADR-019](docs/en/architecture/ADR-019-version-compatibility-contracts.md)) — runtime `mpm_bootstrap.gd` v7 enforces `minLoaderApi` plus dependency `minVersion`/`maxVersion` bounds (`requireVersions` and object-form `requires`) while keeping healthy sibling mods active; the desktop manager validates `minAppVersion`, `minLoaderApi`, and `maxVersion` before downloads or installs and guides players directly to check for manager updates when a newer app is required.
+- **Standalone `mpm-core` `v0.2.0` SDK**: Extracts `mpm-core` into the standalone MIT repository [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) ([ADR-020](docs/en/architecture/ADR-020-standalone-mpm-core-sdk.md)), folding shared `team_support` helpers and Minigame Hub v3 into `mpm-core v0.2.0` alongside starter templates, a headless Godot test harness, static linter, deterministic packager, and trilingual developer documentation.
+- **Catalog `2026-12-02.1-mpml1`**: Upgrades `mpm-core` to **`v0.2.0`** and migrates all 7 first-party minigames — **Roller Carnival (`v0.1.16`)**, **Bubble Blitz (`v0.1.10`)**, **Spike Ring (`v0.1.8`)**, **Core Heist (`v0.1.5`)**, **Bomb Cart (`v0.1.5`)**, **Voltage Greed (`v0.1.3`)**, and **Bonus Standoff (`v0.1.3`)** — to `mpm-core >= v0.2.0`, removing duplicated `override_*.gd` and `team_support.gd` copies from individual mod packages.
+
 ## 0.2.8 — 2026-11-29
 
 - **Desktop App `v0.2.8`**: Automatically upgrades outdated hidden `library` dependencies (including `mpm-core`) even when `minVersion` was not bumped, unifies diamond transitive max `minVersion`, detects legacy Overtime `pck` conflicts during mod installation, and runs dependency preflight (clearing residual unregistered dependency folders first) before switching game files.

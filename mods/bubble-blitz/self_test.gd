@@ -104,7 +104,7 @@ func run_self_test(stage: Node3D) -> void:
 	stage._setup_match_local(cfg.THEME_CLASSIC, 4242, roster, true)
 	stage._intro_timer = 0.0
 	stage._round_active = true
-	if stage._team.is_active():
+	if stage._team != null and stage._team.is_active():
 		_fail(stage, "FFA roster must keep native team support inactive")
 		return
 
@@ -229,55 +229,58 @@ func run_self_test(stage: Node3D) -> void:
 		return
 	stage._client_inputs.clear()
 
-	# 2. Native Team Mode (without requiring team-party mod loaded)
-	var team_roster: Array = [
-		{"id": 0, "network_id": 1, "nickname": "Host", "team_id": 1, "is_ai": false},
-		{"id": 1, "network_id": 2, "nickname": "Ally", "team_id": 1, "is_ai": false},
-		{"id": 2, "network_id": 3, "nickname": "Rival", "team_id": 2, "is_ai": false},
-	]
-	stage._setup_match_local(cfg.THEME_CLASSIC, 5252, team_roster, true)
-	stage._intro_timer = 0.0
-	stage._round_active = true
-	if not stage._team.is_active() or not bool(stage.get_meta(&"mpm_native_team_stage", false)):
-		_fail(stage, "native team support did not activate for 2-team roster")
-		return
-	var tp1: Dictionary = stage._players[1]
-	var tp2: Dictionary = stage._players[2]
-	var tp3: Dictionary = stage._players[3]
-	if (tp2["node"] as Node3D).get_node_or_null("MpmTeamRing") == null:
-		_fail(stage, "native team setup missing MpmTeamRing on teammate")
-		return
-	stage._hit_player_by_blast(tp2, 1)
-	if int(tp2["hp"]) != int(cfg.MAX_HP):
-		_fail(stage, "friendly blast must deal 0 damage to teammate")
-		return
-	stage._hit_player_by_blast(tp3, 1)
-	if int(tp3["hp"]) != int(cfg.MAX_HP) - 1:
-		_fail(stage, "blast must still damage enemy in team mode")
-		return
-	tp2["hp"] = 0
-	tp2["trapped"] = true
-	tp2["trapped_timer"] = 0.0
-	tp2["invuln_timer"] = 0.0
-	stage._update_player_hud_3d(tp2)
-	var hp_lbl := (tp2["node"] as Node3D).get_node_or_null("HpBar") as Label3D
-	if hp_lbl == null or not (hp_lbl.text.contains("HELP!") or hp_lbl.text.contains("救命!")):
-		_fail(stage, "downed teammate should show SOS prompt on HpBar")
-		return
-	stage._eliminate_player(tp2, 1, "BUMP POP")
-	if not bool(tp2["alive"]) or bool(tp2["trapped"]) or int(tp2["hp"]) != 1 or int(tp1.get("mpm_rescues", 0)) != 1:
-		_fail(stage, "teammate BUMP POP should revive ally to 1 HP")
-		return
-	stage._eliminate_player(tp3, 1, "BLAST POP")
-	stage._check_round_end()
-	if not bool(stage._round_ended):
-		_fail(stage, "team match should end early when only 1 team remains alive")
-		return
-	var last_scores: Dictionary = stage._mpm_last_scores
-	if int(last_scores.get(1, -1)) != int(last_scores.get(2, -2)):
-		_fail(stage, "team members must receive synchronized scores")
-		return
+	# 2. Native Team Mode (requires mpm-core team_support; degrades cleanly to FFA standalone)
+	var team_status: String = "NATIVE_TEAM_MODE_SKIPPED_STANDALONE_FFA"
+	if stage._team != null:
+		var team_roster: Array = [
+			{"id": 0, "network_id": 1, "nickname": "Host", "team_id": 1, "is_ai": false},
+			{"id": 1, "network_id": 2, "nickname": "Ally", "team_id": 1, "is_ai": false},
+			{"id": 2, "network_id": 3, "nickname": "Rival", "team_id": 2, "is_ai": false},
+		]
+		stage._setup_match_local(cfg.THEME_CLASSIC, 5252, team_roster, true)
+		stage._intro_timer = 0.0
+		stage._round_active = true
+		if not stage._team.is_active() or not bool(stage.get_meta(&"mpm_native_team_stage", false)):
+			_fail(stage, "native team support did not activate for 2-team roster")
+			return
+		var tp1: Dictionary = stage._players[1]
+		var tp2: Dictionary = stage._players[2]
+		var tp3: Dictionary = stage._players[3]
+		if (tp2["node"] as Node3D).get_node_or_null("MpmTeamRing") == null:
+			_fail(stage, "native team setup missing MpmTeamRing on teammate")
+			return
+		stage._hit_player_by_blast(tp2, 1)
+		if int(tp2["hp"]) != int(cfg.MAX_HP):
+			_fail(stage, "friendly blast must deal 0 damage to teammate")
+			return
+		stage._hit_player_by_blast(tp3, 1)
+		if int(tp3["hp"]) != int(cfg.MAX_HP) - 1:
+			_fail(stage, "blast must still damage enemy in team mode")
+			return
+		tp2["hp"] = 0
+		tp2["trapped"] = true
+		tp2["trapped_timer"] = 0.0
+		tp2["invuln_timer"] = 0.0
+		stage._update_player_hud_3d(tp2)
+		var hp_lbl := (tp2["node"] as Node3D).get_node_or_null("HpBar") as Label3D
+		if hp_lbl == null or not (hp_lbl.text.contains("HELP!") or hp_lbl.text.contains("救命!")):
+			_fail(stage, "downed teammate should show SOS prompt on HpBar")
+			return
+		stage._eliminate_player(tp2, 1, "BUMP POP")
+		if not bool(tp2["alive"]) or bool(tp2["trapped"]) or int(tp2["hp"]) != 1 or int(tp1.get("mpm_rescues", 0)) != 1:
+			_fail(stage, "teammate BUMP POP should revive ally to 1 HP")
+			return
+		stage._eliminate_player(tp3, 1, "BLAST POP")
+		stage._check_round_end()
+		if not bool(stage._round_ended):
+			_fail(stage, "team match should end early when only 1 team remains alive")
+			return
+		var last_scores: Dictionary = stage._mpm_last_scores
+		if int(last_scores.get(1, -1)) != int(last_scores.get(2, -2)):
+			_fail(stage, "team members must receive synchronized scores")
+			return
+		team_status = "NATIVE_TEAM_MODE_OK"
 
-	print("BUBBLE_BLITZ_THEMES_VERIFIED=4, HYBRID_3HP_NEEDLE_POP_OK, CHAIN_DETONATION_OK, WALL_SLIDE_FULL_SPEED_OK, FACE_BOMB_NO_TRAP_OK, SINGLE_DROP_OK, NATIVE_TEAM_MODE_OK")
+	print("BUBBLE_BLITZ_THEMES_VERIFIED=4, HYBRID_3HP_NEEDLE_POP_OK, CHAIN_DETONATION_OK, WALL_SLIDE_FULL_SPEED_OK, FACE_BOMB_NO_TRAP_OK, SINGLE_DROP_OK, " + team_status)
 	print("SELF_TEST_PASSED")
 	stage.get_tree().quit(0)

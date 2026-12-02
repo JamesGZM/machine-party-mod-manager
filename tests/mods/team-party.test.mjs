@@ -3,6 +3,7 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import assert from "node:assert/strict";
 import test from "node:test";
+import { resolveMpmCoreDir } from "../../scripts/mpm-core-resolver.mjs";
 
 const local = path => fileURLToPath(new URL(path, import.meta.url));
 const bundled = local("../../.agent/mod-dev/tools/Godot.app/Contents/MacOS/Godot");
@@ -27,7 +28,8 @@ test("team-party lobby assignment, nametags, spotlight compat, shove filter, ear
 
 test("team-party sandbox verifies native BubbleBlitz, SpikeRing, RollerCarnival, LobbyBots and PlayerSpotlight together", {
   skip: !available && "Godot unavailable"
-}, () => {
+}, async () => {
+  const mpmCoreDir = await resolveMpmCoreDir();
   const result = spawnSync(godot, [
     "--headless",
     "--path",
@@ -36,7 +38,7 @@ test("team-party sandbox verifies native BubbleBlitz, SpikeRing, RollerCarnival,
     local("./team_party_sandbox.gd"),
     "--",
     "--sandbox-test"
-  ], {encoding: "utf8", timeout: 30000});
+  ], {encoding: "utf8", timeout: 30000, env: {...process.env, MPM_CORE_DIR: mpmCoreDir}});
   const output = result.stdout + result.stderr;
   assert.equal(result.status, 0, output);
   assert.doesNotMatch(output, /SCRIPT ERROR|ERROR:/);

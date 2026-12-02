@@ -21,6 +21,7 @@ export const state = {
   updateTargets: [],
   scanError: "",
   appVersion: "",
+  loaderApiVersion: 2,
   release: undefined,
   checking: false,
   installing: false,

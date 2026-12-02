@@ -29,7 +29,7 @@
 ## 2. `voltage-greed` 模组定位与准入声明
 
 - **模组 ID**：`voltage-greed`（分类：`game`）
-- **依赖模组**：`requires: ["mpm-core"]`（于 [catalog/mods.json](../../../catalog/mods.json) 与 `mod.json` 声明）。通过 `team_support.gd` 原生联动 [`team-party`](../../../mods/team-party/README.md)，未安装或未开启组队时无痕降级为个人混战；依据[协作对抗小游戏规划与准入门槛规范](coop-minigame-gating.md)，`"both"` 模式仅需依赖 [`mpm-core`](../../../mods/mpm-core/README.md)。
+- **依赖模组**：`requires: ["mpm-core"]`（于 [catalog/mods.json](../../../catalog/mods.json) 与 `mod.json` 声明）。通过 `team_support.gd` 原生联动 [`team-party`](../../../mods/team-party/README.md)，未安装或未开启组队时无痕降级为个人混战；依据[协作对抗小游戏规划与准入门槛规范](coop-minigame-gating.md)，`"both"` 模式仅需依赖 [`mpm-core`](https://github.com/JamesGZM/mpm-core)。
 - **槽位注册**：使用 `mpm-core` 的 `register_minigame()` 动态高位槽位（`>= 1000`），遵循[自研模组开发规范](mod-development.md)与[模组 SDK 参考手册](mod-sdk.md)。
 - **准入门槛声明（`"both"`，2–8+ 人）**：
 
@@ -137,8 +137,7 @@ mods/voltage-greed/
 ├── ai_controller.gd         # 性格化 lobby-bots 演技、受惊松手与敢死队踹电 AI
 ├── fx_pool.gd               # 预分配电弧／火花／焦黑／喷血常驻特效池
 ├── hud_ui.gd                # 椅前迷你 LCD、YOU 标、3-2-1-GO 与底部按键提示
-├── team_support.gd          # 同步自 mods/_shared/team-support/team_support.gd
-├── self_test.gd             # --self-test 无头逻辑、2-8 人与组队规则校验
+├── self_test.gd             # --self-test 无头逻辑、2-8 人与组队规则校验（组队辅助在运行时经 mpm-core.create_team_support() 获取）
 └── README.md                # 模组说明文档
 ```
 

@@ -9,7 +9,7 @@
 ## 1. 模組定位與准入宣告
 
 - **模組 ID**：`bonus-standoff`（分類：`game`）
-- **相依模組**：`requires: ["mpm-core"]`（於 [catalog/mods.json](../../../catalog/mods.json) 與 `mod.json` 宣告）。透過共用 `team_support.gd` 原生聯動 [`team-party`](../../../mods/team-party/README.md)，未開啟組隊時無痕降級為個人混戰；依據[協作對抗小遊戲規劃與准入門檻規範](coop-minigame-gating.md)，`"both"` 模式僅需依賴 [`mpm-core`](../../../mods/mpm-core/README.md)。
+- **相依模組**：`requires: ["mpm-core"]`（於 [catalog/mods.json](../../../catalog/mods.json) 與 `mod.json` 宣告）。透過共用 `team_support.gd` 原生聯動 [`team-party`](../../../mods/team-party/README.md)，未開啟組隊時無痕降級為個人混戰；依據[協作對抗小遊戲規劃與准入門檻規範](coop-minigame-gating.md)，`"both"` 模式僅需依賴 [`mpm-core`](https://github.com/JamesGZM/mpm-core)。
 - **槽位註冊**：使用 `mpm-core` 的 `register_minigame()` 動態高位槽位（`>= 1000`），依循[自研模組開發規範](mod-development.md)與[模組 SDK 參考手冊](mod-sdk.md)。
 - **准入門檻宣告（`"both"`，2–8+ 人，停用本地同屏）**：
 

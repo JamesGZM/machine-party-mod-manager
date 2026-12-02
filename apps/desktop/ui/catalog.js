@@ -9,12 +9,16 @@ export function resolveDependencies(targetId, mods) {
   const byId = new Map((mods || []).map(mod => [mod.id, mod]));
   const state = new Map();
   const order = [];
-  const visit = (id, minVersion) => {
+  const visit = (id, minVersion, maxVersion) => {
     const mod = byId.get(id);
     if (!mod) return {error: "dependencyMissing", id};
     if (minVersion) {
       const cmp = mod.version ? versionState(mod.version, minVersion, true) : "review";
       if (cmp !== "same" && cmp !== "newer") return {error: "dependencyVersion", id};
+    }
+    if (maxVersion) {
+      const cmp = mod.version ? versionState(mod.version, maxVersion, true) : "review";
+      if (cmp !== "same" && cmp !== "available") return {error: "dependencyVersion", id};
     }
     const mark = state.get(id);
     if (mark === 1) return {error: "dependencyCycle", id};
@@ -23,7 +27,8 @@ export function resolveDependencies(targetId, mods) {
     for (const req of mod.requires || []) {
       const depId = typeof req === "string" ? req : req?.id;
       const depMin = typeof req === "string" ? undefined : req?.minVersion;
-      const err = visit(depId, depMin);
+      const depMax = typeof req === "string" ? undefined : req?.maxVersion;
+      const err = visit(depId, depMin, depMax);
       if (err) return err;
     }
     state.set(id, 2);
@@ -32,6 +37,65 @@ export function resolveDependencies(targetId, mods) {
   };
   const err = visit(targetId);
   return err ? {order: [], error: err.error, missingId: err.id} : {order};
+}
+
+function numericCore(value) {
+  if (typeof value !== "string") return "";
+  const match = value.trim().match(/^v?(\d+(?:\.\d+)*)(?:[-+].*)?$/i);
+  return match ? match[1] : "";
+}
+
+function collectDependencyChain(mod, mods) {
+  const byId = new Map((mods || []).map(item => [item.id, item]));
+  if (mod?.id) byId.set(mod.id, mod);
+  const visited = new Set();
+  const chain = [];
+  const walk = item => {
+    if (!item || (item.id && visited.has(item.id))) return;
+    if (item.id) visited.add(item.id);
+    for (const req of item.requires || []) {
+      const depId = typeof req === "string" ? req : req?.id;
+      if (depId && byId.has(depId)) walk(byId.get(depId));
+    }
+    chain.push(item);
+  };
+  walk(mod);
+  return chain;
+}
+
+export function modCompatibility(mod, {appVersion, loaderApi, mods} = {}) {
+  if (!mod) return {ok: true};
+  const chain = collectDependencyChain(mod, mods);
+  const checkApp = typeof appVersion === "string" && appVersion.trim().length > 0;
+  const appCore = checkApp ? numericCore(appVersion) : "";
+  if (checkApp) {
+    let requiredVersion;
+    let requiredCore;
+    for (const item of chain) {
+      if (!item.minAppVersion) continue;
+      const minCore = numericCore(item.minAppVersion);
+      const cmp = appCore && minCore ? versionState(appCore, minCore, true) : "review";
+      if (cmp !== "same" && cmp !== "newer") {
+        if (!requiredVersion || (minCore && requiredCore && versionState(minCore, requiredCore, true) === "newer")) {
+          requiredVersion = item.minAppVersion;
+          requiredCore = minCore;
+        }
+      }
+    }
+    if (requiredVersion) return {ok: false, reason: "appUpdateRequired", requiredVersion};
+  }
+  if (typeof loaderApi === "number") {
+    let requiredLoaderApi;
+    for (const item of chain) {
+      if (Number.isSafeInteger(item.minLoaderApi) && item.minLoaderApi > 0 && loaderApi < item.minLoaderApi) {
+        if (requiredLoaderApi === undefined || item.minLoaderApi > requiredLoaderApi) {
+          requiredLoaderApi = item.minLoaderApi;
+        }
+      }
+    }
+    if (requiredLoaderApi !== undefined) return {ok: false, reason: "loaderApiTooOld", requiredLoaderApi};
+  }
+  return {ok: true};
 }
 
 export function requiredMinVersion(depId, order) {
@@ -47,11 +111,45 @@ export function requiredMinVersion(depId, order) {
   return best;
 }
 
+export function requiredMaxVersion(depId, order) {
+  let best;
+  for (const item of order || []) {
+    for (const req of item.requires || []) {
+      const id = typeof req === "string" ? req : req?.id;
+      const maxVersion = typeof req === "string" ? undefined : req?.maxVersion;
+      if (id !== depId || !maxVersion) continue;
+      if (!best || versionState(maxVersion, best, true) === "available") best = maxVersion;
+    }
+  }
+  return best;
+}
+
 export function dependencyNeedsUpgrade(dep, localVersion, order) {
   if (!localVersion) return false;
   const minReq = requiredMinVersion(dep.id, order);
-  if (minReq && versionState(localVersion, minReq, true) === "available") return true;
-  return isLibraryMod(dep) && Boolean(dep.version) && versionState(localVersion, dep.version, true) === "available";
+  const maxReq = requiredMaxVersion(dep.id, order);
+  if (maxReq) {
+    const cmpMax = versionState(localVersion, maxReq, true);
+    if (cmpMax !== "same" && cmpMax !== "available") throw "dependencyVersion: " + dep.id;
+  }
+  if (minReq) {
+    const cmpMin = versionState(localVersion, minReq, true);
+    if (cmpMin !== "same" && cmpMin !== "newer") {
+      if (!dep.version) throw "dependencyVersion: " + dep.id;
+      const catMin = versionState(dep.version, minReq, true);
+      const catMax = maxReq ? versionState(dep.version, maxReq, true) : "same";
+      if ((catMin !== "same" && catMin !== "newer") || (catMax !== "same" && catMax !== "available")) {
+        throw "dependencyVersion: " + dep.id;
+      }
+      return true;
+    }
+  }
+  if (isLibraryMod(dep) && Boolean(dep.version) && versionState(localVersion, dep.version, true) === "available") {
+    if (!maxReq) return true;
+    const catMax = versionState(dep.version, maxReq, true);
+    return catMax === "same" || catMax === "available";
+  }
+  return false;
 }
 
 export function dependentsOf(modId, mods, installedIds) {

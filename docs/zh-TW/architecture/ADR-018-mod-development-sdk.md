@@ -8,7 +8,7 @@
 
 ## 背景與問題
 
-完成 [ADR-017](ADR-017-modular-boundaries-and-core-runtime.md) 階段 1–3 後，儲存庫已具備清晰的 Rust/UI 分層、`mods/_shared/` 單一來源校驗、宣告式 `requires` 依賴解析與 [`mpm-core`](../../../mods/mpm-core/README.md)（`v0.1.0`，`priority: -100`）核心運行庫。但在繼續開發第 4、5 款自研小遊戲或開放第三方社群創作時，仍存在 4 類開發體驗瓶頸：
+完成 [ADR-017](ADR-017-modular-boundaries-and-core-runtime.md) 階段 1–3 後，儲存庫已具備清晰的 Rust/UI 分層、`mods/_shared/` 單一來源校驗、宣告式 `requires` 依賴解析與 [`mpm-core`](https://github.com/JamesGZM/mpm-core)（`v0.1.0`，`priority: -100`）核心運行庫。但在繼續開發第 4、5 款自研小遊戲或開放第三方社群創作時，仍存在 4 類開發體驗瓶頸：
 
 1. **單模組膠水程式碼重複（約 250–350 行）**：每款小遊戲都要重複撰寫 `_register_mod_scripts`、`_register_into_hub`、`_install_hub_overrides`、`_apply_cached_override`、`official_minigame.gd` 與物件池預熱骨架。
 2. **新建與維護依賴人工清單**：新增模組需手動建立 7–10 個檔案、人工查詢未佔用的 `order` / `assetId` / `TARGET_SLOT_ID`、回填 `catalog/mods.json` 並同步 4 處 README 表格。
@@ -31,7 +31,7 @@
 
 基於 Node 22 原生腳本、`mpm-core` 與純 GDScript 建置四層 SDK：
 
-1. **第 1 層：執行期 SDK（`mods/mpm-core/`）**：
+1. **第 1 層：執行期 SDK（`mpm-core`，現已依 [ADR-020](ADR-020-standalone-mpm-core-sdk.md) 拆分為獨立 MIT 儲存庫 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)）**：
    - 提供 `MpmMinigamePlugin` / `core.register_minigame(spec)`，讓新小遊戲的 `main.gd` 只需宣告三語資訊、簡報、按鍵與玩法腳本，無需複製 Hub 膠水。
    - 提供可複用的 `MpmFxPool`（常駐物件池 + 視錐預熱）、`MpmTeamSupport` 橋接，以及 `event_bus`、`locale`、`lobby_ui` 協調器 v2。
    - 升級 Hub v2 支援依 `mod_id` 動態分配高位槽位（`>= 1000`），徹底消除原版 `MinigameIdentifier` 槽位衝突。
@@ -51,8 +51,8 @@
 | --- | --- | --- |
 | **SDK-1** | 正式 API 契約文件（`mod-sdk.md`）+ 靜態模組 Linter（`scripts/mod-lint.mjs`，已接入 `check:architecture`） | **已完成並驗收**（`tests/architecture/mod-lint.test.mjs`、`npm run check:architecture`） |
 | **SDK-2** | 共用 Godot 測試 Harness（`tests/mods/_harness/`）+ `scripts/mod-cli.mjs`（`new` / `check` / `catalog-sync`） | **已完成並驗收**（`tests/contracts/mod-cli.test.mjs`、`tests/mods/harness.test.mjs`） |
-| **SDK-3** | `mpm-core` 執行期 SDK（`register_minigame(spec)`、`MpmFxPool`、Hub v2 動態高位槽位 `>= 1000`） | **已完成並驗收**（`tests/mods/mpm-core.test.mjs`；仍待 Windows Steam `v2.1.2` 實機驗收） |
-| **SDK-4** | 方法級 Hook 鏈（`mods/mpm-core/hook_chain.gd`）+ 三款自研小遊戲接入 `mpm-core` | **已完成並無頭驗收**（`tests/mods/mpm-core.test.mjs`，三款小遊戲已宣告 `requires: ["mpm-core"]`） |
+| **SDK-3** | `mpm-core` 執行期 SDK（`register_minigame(spec)`、`MpmFxPool`、Hub v2/v3 動態高位槽位 `>= 1000`） | **已完成並驗收**（運行庫測試已依 [ADR-020](ADR-020-standalone-mpm-core-sdk.md) 遷至獨立儲存庫 `JamesGZM/mpm-core/tests/mpm-core.test.mjs`） |
+| **SDK-4** | 方法級 Hook 鏈（`mpm-core` `hook_chain.gd`）+ 自研小遊戲接入 `mpm-core` | **已完成並驗收**（`JamesGZM/mpm-core/tests/mpm-core.test.mjs`；全部 7 款自研小遊戲已接入 `mpm-core >= v0.2.0`） |
 
 ## 備選方案
 

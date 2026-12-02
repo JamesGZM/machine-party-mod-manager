@@ -1,11 +1,12 @@
-import { clearPackage, openProject, uninstallMod } from "./bridge.js";
+import { checkApp, showRelease } from "./app-update.js";
+import { clearPackage, isDesktop, openProject, uninstallMod } from "./bridge.js";
 import { inventoryKey, isLibraryMod, releaseNotesFor } from "./catalog.js";
 import { $, button, closeDialog, element, show } from "./dom.js";
 import { confirmGameExit } from "./game-exit-dialog.js";
 import { applyValidation, syncGameMods, withGameCopy } from "./game-folder.js";
 import {
-  approvedUpdate, cached, canToggle, conflictNames, currentAction, isDisabled, isPreview,
-  matchesMod, nameOf, pinnedOf, removalEntry, support, trustedPackage
+  approvedUpdate, cached, canToggle, compatibilityNote, compatibilityOf, conflictNames, currentAction,
+  isDisabled, isPreview, matchesMod, nameOf, pinnedOf, removalEntry, support, trustedPackage
 } from "./mod-helpers.js";
 import { installDialog, startInstall, toggleModEnabled } from "./mod-install-flow.js";
 import { downloadUrl } from "./online-catalog.js";
@@ -18,10 +19,33 @@ function project(mod) {
   return button(mod.repo.split("/")[0], () => openProject(mod.repo), "link", "external");
 }
 
+export async function requestManagerUpdate(mod) {
+  if (!isDesktop) return details(mod);
+  if (state.release) {
+    if ($("dialog")?.open) closeDialog();
+    return showRelease();
+  }
+  const compatNote = compatibilityNote(mod);
+  if ($("dialog")?.open) closeDialog();
+  await checkApp(true);
+  if (!state.release && state.checkResult && !state.busyMod && !$("dialog[open]")) {
+    const isError = state.checkResult === "appNetwork";
+    const parts = [
+      ...(compatNote ? [element("p", compatNote, "compat-note")] : []),
+      element("p", t(state.checkResult), isError ? "error" : "")
+    ];
+    if (isError) parts.push(button(t("retry"), () => requestManagerUpdate(mod), "primary"));
+    parts.push(button(t("close"), closeDialog, isError ? "secondary" : "primary"));
+    show(t("updateManager") + " · " + nameOf(mod), ...parts);
+  }
+}
+
 export function details(mod) {
   const local = state.inventory[inventoryKey(mod)];
   const status = versionState(local, mod.version, mod.verified || approvedUpdate(mod));
   const modState = state.modStates[mod.id];
+  const compat = compatibilityOf(mod);
+  const compatNote = compatibilityNote(mod);
   const parts = [
     element("p", mod.detail[state.locale]),
     ...(isLibraryMod(mod) ? [element("p", t("roleLibrary"))] : []),
@@ -29,21 +53,30 @@ export function details(mod) {
       const id = typeof req === "string" ? req : req?.id;
       const found = state.mods.find(item => item.id === id);
       const label = found ? nameOf(found) : id;
-      return req?.minVersion ? `${label} (>= ${req.minVersion})` : label;
+      const bounds = [req?.minVersion && `>= ${req.minVersion}`, req?.maxVersion && `<= ${req.maxVersion}`].filter(Boolean).join(", ");
+      return bounds ? `${label} (${bounds})` : label;
     }).join(state.locale === "en" ? ", " : "、"))] : []),
     element("p", support(mod)),
+    ...(compatNote ? [element("p", compatNote, "compat-note")] : []),
     element("p", t("release") + " · " + (mod.version || t("unlisted")))
   ];
   if (local !== undefined) {
     parts.push(element("p", t("local") + " · " + local), element("p", t(status)));
     const bundled = state.pinned.find(item => item.id === mod.id);
-    if (bundled && !pinnedOf(mod) && (bundled.adapter?.sourceRule || mod.adapter?.sourceRule)
+    if (!compatNote && bundled && !pinnedOf(mod) && (bundled.adapter?.sourceRule || mod.adapter?.sourceRule)
         && versionState(bundled.version, mod.version, true) === "available")
       parts.push(element("p", t("updateManagerForMod")));
     else if (status === "waiting" || status === "newer")
       parts.push(element("p", t(status === "waiting" ? "hold" : "noDowngrade")));
   }
-  if (modState === "installed" && currentAction(mod) === "updateMod") {
+  if (!compat.ok && isDesktop) {
+    const updateBtn = button(state.checking ? t("checkingApp") : t("updateManager"), () => requestManagerUpdate(mod), "primary");
+    updateBtn.disabled = Boolean(state.checking || state.installing);
+    parts.push(updateBtn);
+    if (modState === "installed" && removalEntry(mod)) {
+      parts.push(button(t("uninstall"), () => uninstallDialog(mod), "secondary"));
+    }
+  } else if (modState === "installed" && currentAction(mod) === "updateMod") {
     parts.push(primaryAction(mod), button(t("uninstall"), () => uninstallDialog(mod), "secondary"));
   }
   if (canToggle(mod)) {
@@ -56,7 +89,7 @@ export function details(mod) {
     );
   }
   if (modState === "needsRepair" && state.lastScan?.repair?.[mod.id] && removalEntry(mod)) parts.push(button(t("uninstall"), () => uninstallDialog(mod), "secondary"));
-  if (modState === "legacyInstalled" && trustedPackage(mod) && (mod.verified || isPreview(mod))) parts.push(button(t("migrateLoader"), () => startInstall(mod, "switch", flowCallbacks()), "primary"));
+  if (compat.ok && modState === "legacyInstalled" && trustedPackage(mod) && (mod.verified || isPreview(mod))) parts.push(button(t("migrateLoader"), () => startInstall(mod, "switch", flowCallbacks()), "primary"));
   if (modState === "manualInstall") parts.push(element("p", t("manualDetected")));
   else if (modState === "gameUpdatedOrModified" || modState === "needsRepair")
     parts.push(element("p", t(modState), "error"));
@@ -188,14 +221,19 @@ export function uninstallDialog(cardMod) {
 
 export function primaryAction(mod) {
   const action = currentAction(mod);
-  const label = action === "updateMod" ? t("updateModTo").replace("{version}", mod.version) : t(action === "review" ? "viewReason" : action);
+  const label = action === "updateMod" ? t("updateModTo").replace("{version}", mod.version)
+    : action === "appUpdateRequired" ? t(state.checking ? "checkingApp" : "updateManager")
+    : t(action === "review" ? "viewReason" : action);
   const el = button(label, () => {
+    if (action === "appUpdateRequired") return requestManagerUpdate(mod);
     if (action === "review") return details(mod);
     if (action === "retryCheck") return withGameCopy(undefined, true);
     if (action !== "uninstall") return startInstall(mod, action, flowCallbacks());
     return withGameCopy(() => currentAction(mod) === "uninstall" ? uninstallDialog(mod) : details(mod));
-  }, ["review", "uninstall", "checking"].includes(action) ? "secondary" : "primary");
-  el.disabled = Boolean(state.busyMod) || action === "checking" || (state.page === "catalog" && state.batchMode);
+  }, ["review", "uninstall", "checking", "appUpdateRequired"].includes(action) ? "secondary" : "primary");
+  el.disabled = Boolean(state.busyMod) || action === "checking"
+    || (action === "appUpdateRequired" && (state.checking || state.installing))
+    || (state.page === "catalog" && state.batchMode);
   el.classList.add("btn-block");
   return el;
 }

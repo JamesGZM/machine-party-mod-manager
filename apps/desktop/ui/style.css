@@ -600,6 +600,11 @@ main {
 .error {
   color: var(--danger);
 }
+.compat-note {
+  color: var(--warning);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
 
 /* Settings dialog */
 .settings-dialog {

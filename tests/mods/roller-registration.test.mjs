@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { resolveMpmCoreDir } from "../../scripts/mpm-core-resolver.mjs";
 
 const local = path => fileURLToPath(new URL(path, import.meta.url));
 const bundled = local("../../.agent/mod-dev/tools/Godot.app/Contents/MacOS/Godot");
@@ -16,8 +17,15 @@ test("roller recovers after early compilation failure and registers in preloaded
   const project = await mkdtemp(path.join(os.tmpdir(), "roller-registration-"));
   t.after(() => rm(project, {recursive:true, force:true}));
   const mod = local("../../mods/roller-carnival");
-  for (const name of await readdir(mod)) {
-    if (name.endsWith(".gd") || name === "project.godot") await copyFile(path.join(mod, name), path.join(project, name));
+  const mpmCoreDir = await resolveMpmCoreDir();
+  await copyFile(path.join(mod, "project.godot"), path.join(project, "project.godot"));
+  for (const [modId, srcDir] of [["mpm-core", mpmCoreDir], ["roller-carnival", mod]]) {
+    await mkdir(path.join(project, "mods", modId), {recursive: true});
+    for (const name of await readdir(srcDir)) {
+      if (name.endsWith(".gd") || name === "mod.json") {
+        await copyFile(path.join(srcDir, name), path.join(project, "mods", modId, name));
+      }
+    }
   }
   const components = path.join(project, "scenes/lobby/components");
   await mkdir(components, {recursive:true});
@@ -28,7 +36,7 @@ test("roller recovers after early compilation failure and registers in preloaded
   const fixtures = {
     "early.gd": [
       "extends Node", "func _init():", "\tvar wrapper := GDScript.new()",
-      '\twrapper.source_code = FileAccess.get_file_as_string("res://official_minigame.gd")',
+      '\twrapper.source_code = FileAccess.get_file_as_string("res://mods/roller-carnival/official_minigame.gd")',
       '\tif wrapper.reload() == OK: print("Early wrapper compilation passed")'
     ].join("\n") + "\n",
     "manager.gd": "extends Node\nvar can_set_cursor := true\n",

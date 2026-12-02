@@ -14,7 +14,7 @@ With `team-party` providing 2–4 squad lobby assignment, vanilla minigame team 
 Design goals:
 - **Zero breakage for existing mods**: Mods that omit gating metadata default to `"both"` with no extra restrictions.
 - **Never mutate `Globals.default_playlist` dynamically**: Keep `Globals.default_playlist` static and complete; filter dynamically at every consumption point instead.
-- **Single source of truth**: Centralize eligibility evaluation in `mpm-core` ([minigame_sdk.gd](../../../mods/mpm-core/minigame_sdk.gd)) so the lobby list, official default rotation, Arcade, custom playlists, local couch play, and the CRT picker all follow identical rules.
+- **Single source of truth**: Centralize eligibility evaluation in `mpm-core` ([minigame_sdk.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/minigame_sdk.gd)) so the lobby list, official default rotation, Arcade, custom playlists, local couch play, and the CRT picker all follow identical rules.
 
 ## 2. Play-Mode Support Matrix (`mode_support`)
 
@@ -37,7 +37,7 @@ For team-structured minigames that should still appear in FFA lobbies (similar t
 
 ### Registration Extension
 
-Extend `register_minigame(spec)` in [minigame_sdk.gd](../../../mods/mpm-core/minigame_sdk.gd) with an optional `admission` dictionary (all fields default safely when omitted):
+Extend `register_minigame(spec)` in [minigame_sdk.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/minigame_sdk.gd) with an optional `admission` dictionary (all fields default safely when omitted):
 
 ```gdscript
 "admission": {
@@ -63,7 +63,7 @@ Extend `register_minigame(spec)` in [minigame_sdk.gd](../../../mods/mpm-core/min
 
 ## 4. Hard vs. Soft Gating & Lobby Game List UX (`override_playlist.gd`)
 
-The Custom Playlist selector is managed by [override_playlist.gd](../../../mods/mpm-core/override_playlist.gd) (left "All Minigames" list, right "Selected" list).
+The Custom Playlist selector is managed by [override_playlist.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_playlist.gd) (left "All Minigames" list, right "Selected" list).
 
 ### Display Policy: Greyed & Labeled, Not Hidden
 
@@ -85,20 +85,20 @@ Hosts frequently configure playlists right after opening a room (while alone) be
 
 ### Live Reactivity & Switching Back to FFA
 
-1. **Live refresh**: [team_registry.gd](../../../mods/team-party/team_registry.gd) emits `team_party.state_changed` via [event_bus.gd](../../../mods/mpm-core/event_bus.gd) inside `publish_state()`. `override_playlist.gd` subscribes and refreshes lock states and badges immediately.
+1. **Live refresh**: [team_registry.gd](../../../mods/team-party/team_registry.gd) emits `team_party.state_changed` via [event_bus.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/event_bus.gd) inside `publish_state()`. `override_playlist.gd` subscribes and refreshes lock states and badges immediately.
 2. **Existing `team_only` selections when toggling back to FFA**: Keep them in the right list greyed out with `[Team Mode]` and skip them at match start (so casual mode toggles do not wipe the host's curated list). Meanwhile, `load_current_playlist()` and `_on_default_button_pressed()` only populate entries that pass hard gates.
 
 ## 5. Default Playlist, Arcade, Local Play & CRT Picker Filtering
 
 To handle games present in `Globals.default_playlist` when current room settings do not qualify, **never remove entries from `Globals.default_playlist`**. Instead, filter via `evaluate_minigame_eligibility()` at all 4 consumption points:
 
-1. **Online session generation ([override_game.gd](../../../mods/mpm-core/override_game.gd))**:
+1. **Online session generation ([override_game.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_game.gd))**:
    - Filter entries in Official Default, Arcade, and Custom Playlist branches of `generate_session_playlist()`.
-2. **Local couch session generation ([override_local_game.gd](../../../mods/mpm-core/override_local_game.gd))**:
+2. **Local couch session generation ([override_local_game.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_local_game.gd))**:
    - Filter `generate_session_playlist()` identically so `team_only` or `allow_local_couch == false` games are excluded in local couch play.
-3. **Lobby playlist UI ([override_playlist.gd](../../../mods/mpm-core/override_playlist.gd))**:
+3. **Lobby playlist UI ([override_playlist.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_playlist.gd))**:
    - Gate `load_current_playlist()` and `_on_default_button_pressed()` and update left-list lock states.
-4. **15-slot CRT picker ([override_picker.gd](../../../mods/mpm-core/override_picker.gd))**:
+4. **15-slot CRT picker ([override_picker.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_picker.gd))**:
    - Skip ineligible custom minigames when building `dictionary_array_to_send` in `setup_minigame_pick_host()` so locked rounds never flash on the CRT without being selectable.
 
 ### Empty-Playlist Safeguard
@@ -123,8 +123,8 @@ Implementations must cover these edge cases:
 4. **Catalog & dependency declarations ([catalog/mods.json](../../../catalog/mods.json))**:
    - `team_only` mods **must** list both `mpm-core` and `team-party` in `requires` so the desktop manager installs `team-party` automatically.
    - `both` mods only require `mpm-core` and document optional `team-party` enhancements in their trilingual `detail` text.
-5. **Shared Hub parity (`mods/_shared/minigame-hub/`)**:
-   - `override_game.gd`, `override_local_game.gd`, `override_picker.gd`, and `override_playlist.gd` are shared hub overrides; after editing, run `node scripts/pack-mod.mjs --sync-shared` and verify with `npm run check:architecture`.
+5. **Canonical Hub overrides ([`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core))**:
+   - `override_game.gd`, `override_local_game.gd`, `override_picker.gd`, and `override_playlist.gd` live exclusively in `mpm-core` (`v0.2.0+`); update the pinned release in `catalog/mpm-core-lock.json` and verify with `npm run check:architecture`.
 6. **Automated test coverage**:
    - Add tests covering `both`, `team_only`, `ffa_only`, `2v0` empty-team detection, default/arcade/custom filtering, and the empty-playlist fallback.
 

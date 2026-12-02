@@ -80,7 +80,13 @@ test("lintAllMods flags duplicate TARGET_SLOT_ID and invalid mod.json manifests"
     await writeFile(path.join(tmp, "mods", "broken", "mod.json"), JSON.stringify({
       id: "wrong-id",
       version: "",
-      entry: "missing.gd"
+      entry: "missing.gd",
+      minLoaderApi: 0,
+      requires: ["mpm-core"],
+      requireVersions: {
+        "mpm-core": { minVersion: "2.0.0", maxVersion: "1.0.0" },
+        "unlisted-dep": { minVersion: "bad-ver" }
+      }
     }));
 
     const res = await lintAllMods(tmp);
@@ -88,6 +94,7 @@ test("lintAllMods flags duplicate TARGET_SLOT_ID and invalid mod.json manifests"
     assert.ok(rules.includes("unique-target-slot-id"));
     assert.ok(rules.includes("minigame-local-player-meta"));
     assert.ok(rules.filter(r => r === "valid-mod-manifest").length >= 3);
+    assert.ok(rules.filter(r => r === "valid-version-constraints").length >= 4);
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

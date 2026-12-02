@@ -4,6 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import { installedRows, releaseNotesFor, sortMods, visibleMods } from "../../apps/desktop/ui/catalog.js";
 import { locales, messages } from "../../apps/desktop/ui/languages.js";
+import { readMpmCoreLock } from "../../scripts/mpm-core-resolver.mjs";
 import { listFirstPartyMods, packMod } from "../../scripts/pack-mod.mjs";
 
 const catalog = JSON.parse(await readFile(new URL("../../catalog/mods.json", import.meta.url), "utf8"));
@@ -114,13 +115,13 @@ test("every catalog mod declares a valid Windows adapter profile", () => {
   assert.equal(plus.adapter.autoLoader, true);
 
   const roller = catalog.mods.find(mod => mod.id === "roller-carnival");
-  assert.equal(roller.package.filename, "roller-carnival-0.1.15.zip");
+  assert.equal(roller.package.filename, "roller-carnival-0.1.16.zip");
   assert.equal(roller.package.mirrorApproved, true);
   assert.equal(roller.adapter.kind, "loader-files");
   assert.equal(roller.adapter.autoLoader, true);
 
   const bubble = catalog.mods.find(mod => mod.id === "bubble-blitz");
-  assert.equal(bubble.package.filename, "bubble-blitz-0.1.9.zip");
+  assert.equal(bubble.package.filename, "bubble-blitz-0.1.10.zip");
   assert.equal(bubble.package.mirrorApproved, true);
   assert.equal(bubble.adapter.kind, "loader-files");
   assert.equal(bubble.adapter.autoLoader, true);
@@ -147,6 +148,15 @@ test("every mod under mods/ has matching manifest, README and deterministic ZIP 
     assert.equal(packed.sha256, mod.package.sha256, `${mod.id}: ZIP sha256 mismatch`);
     assert.deepEqual([...mod.adapter.requiredFiles].sort(), [...packed.files].sort(), `${mod.id}: requiredFiles mismatch`);
   }
+
+  const lock = await readMpmCoreLock();
+  const mpmCore = catalog.mods.find(item => item.id === "mpm-core");
+  assert.ok(mpmCore, "catalog/mods.json missing mpm-core");
+  assert.equal(mpmCore.repo, lock.repo);
+  assert.equal(mpmCore.version, `v${lock.version}`);
+  assert.equal(mpmCore.package.filename, lock.filename);
+  assert.equal(mpmCore.package.size, lock.size);
+  assert.equal(mpmCore.package.sha256, lock.sha256);
 });
 
 test("the preview displays exactly the remotely supplied catalog rows and metadata", () => {

@@ -1,6 +1,6 @@
 # Core Heist (`core-heist` / 能源搶奪戰)
 
-Team-only 75-second industrial energy heist minigame built on [`mpm-core`](../mpm-core/README.md) (`minigame_sdk` Hub v2 dynamic slot `>= 1000`, `mode_support = "team_only"`) and [`team-party`](../team-party/README.md).
+Team-only 75-second industrial energy heist minigame built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000`, `mode_support = "team_only"`, `create_team_support()`) and [`team-party`](../team-party/README.md).
 
 ## Gameplay
 
@@ -16,7 +16,7 @@ Team-only 75-second industrial energy heist minigame built on [`mpm-core`](../mp
 
 | File | Purpose |
 | --- | --- |
-| `mod.json` | Manifest (`id: "core-heist"`, `requires: ["mpm-core", "team-party"]`) |
+| `mod.json` | Manifest (`id: "core-heist"`, `minLoaderApi: 2`, `requires: ["mpm-core", "team-party"]`, `mpm-core >= 0.2.0`) |
 | `main.gd` | MPML v2 entry, registers scripts & `team_only` admission into `mpm-core` |
 | `official_minigame.gd` | Official `Minigame` signal/RPC lifecycle wrapper |
 | `config.gd` | Phase timings, 2–4 team arena geometry, 32-cell pool scaling & combat constants |
@@ -24,8 +24,7 @@ Team-only 75-second industrial energy heist minigame built on [`mpm-core`](../mp
 | `fx_pool.gd` | Pre-allocated FX pools via `mpm-core.create_fx_pool()`, scorch Decal, flash light & ambient dust mote pools with warmup |
 | `hud_ui.gd` | Diegetic-first HUD: frameless top-left scores, opening YOU marker, 3-2-1-GO countdown & standalone CRT summary |
 | `ai_controller.gd` | 4-state co-op AI (Escort, Carrier, Defender, Collector/Raider) |
-| `core_heist_game.gd` | Server-authoritative simulation, indoor SpotLight pools/SSAO/depth fog, Post-FX, 20 Hz snapshots & `team_support` scoring |
-| `team_support.gd` | Synced from `mods/_shared/team-support/team_support.gd` |
+| `core_heist_game.gd` | Server-authoritative simulation, indoor SpotLight pools/SSAO/depth fog, Post-FX, 20 Hz snapshots & `mpm-core` `create_team_support()` scoring |
 | `self_test.gd` | Tier-0 `--self-test`, `--smoke-test`, and `--capture-screenshot` staging |
 
 ## Local Testing

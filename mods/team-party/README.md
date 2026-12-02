@@ -1,6 +1,6 @@
 # Team Party（組隊派對）
 
-`team-party` 是《Machine Party》的**房間層全域組隊管理與原版關卡組隊掛接模組**：在大廳左上角提供 **OFF（自由混戰）／2/TEAM／4/TEAM／FREE（自由 2–4 隊）**切換、3D 座椅點擊／拖曳換位、Smart Bot Swap 與房主單鍵隨機洗牌（含房內既有 `lobby-bots` 機器人），對無法修改原始碼的官方原版關卡透過動態場景掛載提供隊伍名牌染色、`▼ [TEAM]` 標記、友軍防推過濾與小隊同步計分，並透過 `Engine` Meta（`&"mpm_team_party"`）向第一方自研小遊戲（[`bubble-blitz`](../bubble-blitz/README.md)、[`spike-ring`](../spike-ring/README.md)、[`roller-carnival`](../roller-carnival/README.md)）公開共享團隊註冊表——各款自研小遊戲則以共享的 `team_support.gd` **在自身模組內原生實作專屬團隊規則**（`team-party` 未安裝時自動無痕降級為 FFA）。
+`team-party` 是《Machine Party》的**房間層全域組隊管理與原版關卡組隊掛接模組**：在大廳左上角提供 **OFF（自由混戰）／2/TEAM／4/TEAM／FREE（自由 2–4 隊）**切換、3D 座椅點擊／拖曳換位、Smart Bot Swap 與房主單鍵隨機洗牌（含房內既有 `lobby-bots` 機器人），對無法修改原始碼的官方原版關卡透過動態場景掛載提供隊伍名牌染色、`▼ [TEAM]` 標記、友軍防推過濾與小隊同步計分，並透過 `Engine` Meta（`&"mpm_team_party"`）向第一方自研小遊戲（[`bubble-blitz`](../bubble-blitz/README.md)、[`spike-ring`](../spike-ring/README.md)、[`roller-carnival`](../roller-carnival/README.md) 等）公開共享團隊註冊表——各款自研小遊戲於執行期透過 [`mpm-core`](https://github.com/JamesGZM/mpm-core) 提供的 `create_team_support()` **在自身模組內原生實作專屬團隊規則**（`team-party` 未安裝時自動無痕降級為 FFA）。
 
 - **模組 ID**：`team-party`
 - **版本**：`0.1.0`（待確認發布；目錄目前標註為 `"verified": false`）
@@ -15,7 +15,7 @@
 ### 繁體中文
 - **職責分離架構（房間管理＋原版掛接 vs. 自研小遊戲原生實作）**：
   - `team-party` 專責大廳分隊管理、右上角無邊框 Squad HUD、原版官方關卡動態掛接與共享團隊註冊表 API，已完全移除早期對自研小遊戲的執行期程式碼覆寫包裝。
-  - [`bubble-blitz`](../bubble-blitz/README.md)、[`spike-ring`](../spike-ring/README.md)、[`roller-carnival`](../roller-carnival/README.md) 各自內建共享輔助腳本 `team_support.gd`，在模組內部原生處理出生分組、友軍豁免／救援／護盾共振、AI 敵我識別、提前勝出與小隊同步計分。
+  - [`bubble-blitz`](../bubble-blitz/README.md)、[`spike-ring`](../spike-ring/README.md)、[`roller-carnival`](../roller-carnival/README.md) 等自研小遊戲於執行期從 [`mpm-core`](https://github.com/JamesGZM/mpm-core) 取得 `create_team_support()` 輔助實例，在模組內部原生處理出生分組、友軍豁免／救援／護盾共振、AI 敵我識別、提前勝出與小隊同步計分。
 - **大廳內全權手動／隨機分隊（絕不自動補機器人）**：
   - 房主可在大廳左上角面板切換 `OFF`、`2/TEAM`、`4/TEAM`、`FREE (自由 2–4 隊)`，支援 `2v2v2v2`、`4v4`、`3v3` 或如 `3v2v2` 的不對稱人數分組。
   - **絕不自動生成機器人**：僅對房內目前已存在的真人與既有 [`lobby-bots`](../lobby-bots/README.md) 機器人進行指派或隨機洗牌；人類可點擊椅子、請求換位或由房主直接在 3D 大廳拖曳人物換椅，開局前未分隊成員會自動補入人數最少的隊伍並透過 RPC 同步全房。
@@ -30,11 +30,11 @@
   - 結算取同隊最高個人分數＋「全員存活 `+1`」獎勵，確保隊友共享完全一致的過場分數。
 
 ### 简体中文
-- **职责分离架构**：`team-party` 专注大厅分队管理、全局注册表、`Squad` 顶部状态栏与官方原版小游戏动态挂接（已退役旧版自研小游戏执行期源码包装），`bubble-blitz`、`spike-ring`、`roller-carnival` 各自通过 `team_support.gd` 原生实现本局组队机制并在未安装 `team-party` 时无痕降级为个人混战。
+- **职责分离架构**：`team-party` 专注大厅分队管理、全局注册表、`Squad` 顶部状态栏与官方原版小游戏动态挂接（已退役旧版自研小游戏执行期源码包装），`bubble-blitz`、`spike-ring`、`roller-carnival` 等自研小游戏在运行时通过 [`mpm-core`](https://github.com/JamesGZM/mpm-core) 的 `create_team_support()` 原生实现本局组队机制，并在未安装 `team-party` 时无痕降级为个人混战。
 - 支持大厅自由混战 / 2人队 / 4人队 / 自由队数手动、拖拽换椅及洗牌分队（绝不自动补全机器人）、名牌染色与队伍前缀、原版防友军误推，以及同队最高分 + 全员存活 `+1` 同步结算。
 
 ### English
-- **Clean Responsibility Split**: `team-party` owns lobby team management, the shared Engine team registry, the frameless top-right Squad HUD, and runtime hooks for vanilla minigames (no runtime source-rewriting wrappers). `bubble-blitz`, `spike-ring`, and `roller-carnival` natively read the registry via shared `team_support.gd` and degrade cleanly to FFA when `team-party` is disabled.
+- **Clean Responsibility Split**: `team-party` owns lobby team management, the shared Engine team registry, the frameless top-right Squad HUD, and runtime hooks for vanilla minigames (no runtime source-rewriting wrappers). First-party minigames (`bubble-blitz`, `spike-ring`, `roller-carnival`, etc.) acquire `create_team_support()` from [`mpm-core`](https://github.com/JamesGZM/mpm-core) at runtime and degrade cleanly to FFA when `team-party` is disabled.
 - Provides FFA / 2-per-team / 4-per-team / custom 2-4 team selection, 3D chair drag-and-drop & one-click shuffle across existing room members + bots (never auto-filling bots), team nameplate coloring/badges (cooperating with `player-spotlight`), vanilla friendly-fire filtering, early team wins, and Fall Guys Squads-style synchronized scores.
 
 ---

@@ -8,7 +8,6 @@ signal round_finished(scores: Dictionary)
 
 const CONFIG_RES := "res://mods_bonus_standoff/config.gd"
 const MESHES_RES := "res://mods_bonus_standoff/arena_meshes.gd"
-const TEAM_RES := "res://mods_bonus_standoff/team_support.gd"
 const FX_POOL_RES := "res://mods_bonus_standoff/fx_pool.gd"
 const HUD_RES := "res://mods_bonus_standoff/hud_ui.gd"
 const AI_RES := "res://mods_bonus_standoff/ai_controller.gd"
@@ -149,14 +148,30 @@ func _load_script_res(reg_path: String, local_file: String):
 	return null
 
 
+func _acquire_team_support():
+	if Engine.has_meta(&"mpm_core"):
+		var core = Engine.get_meta(&"mpm_core")
+		if core is Dictionary:
+			var factory = (core as Dictionary).get("create_team_support", Callable())
+			if factory is Callable and (factory as Callable).is_valid():
+				return (factory as Callable).call()
+			var ts_script = (core as Dictionary).get("team_support_script", null)
+			if ts_script is GDScript:
+				return (ts_script as GDScript).new()
+	if ResourceLoader.exists("res://mods_mpm_core/team_support.gd"):
+		var ts_res = ResourceLoader.load("res://mods_mpm_core/team_support.gd")
+		if ts_res is GDScript:
+			return (ts_res as GDScript).new()
+	return null
+
+
 func _load_helpers() -> void:
+	if _team == null:
+		_team = _acquire_team_support()
 	if C != null:
 		return
 	C = _load_script_res(CONFIG_RES, "config.gd")
 	M = _load_script_res(MESHES_RES, "arena_meshes.gd")
-	var t_cls = _load_script_res(TEAM_RES, "team_support.gd")
-	if t_cls != null:
-		_team = t_cls.new()
 	var fx_cls = _load_script_res(FX_POOL_RES, "fx_pool.gd")
 	if fx_cls != null:
 		_fx_pool = fx_cls.new()

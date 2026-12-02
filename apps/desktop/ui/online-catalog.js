@@ -53,7 +53,8 @@ function validRequires(requires) {
   return requires === undefined || (Array.isArray(requires) && requires.every(req =>
     req && typeof req === "object"
     && typeof req.id === "string" && slug.test(req.id)
-    && (req.minVersion === undefined || (typeof req.minVersion === "string" && version.test(req.minVersion)))));
+    && (req.minVersion === undefined || (typeof req.minVersion === "string" && version.test(req.minVersion)))
+    && (req.maxVersion === undefined || (typeof req.maxVersion === "string" && version.test(req.maxVersion)))));
 }
 
 function validEntry(mod) {
@@ -64,6 +65,8 @@ function validEntry(mod) {
     && (mod.legacyInventoryRepos === undefined || stringArray(mod.legacyInventoryRepos))
     && (mod.role === undefined || mod.role === "library")
     && validRequires(mod.requires)
+    && (mod.minAppVersion === undefined || (typeof mod.minAppVersion === "string" && version.test(mod.minAppVersion)))
+    && (mod.minLoaderApi === undefined || (Number.isSafeInteger(mod.minLoaderApi) && mod.minLoaderApi > 0))
     && typeof mod.repo === "string" && /^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(mod.repo)
     && Number.isSafeInteger(mod.order) && mod.order > 0 && typeof mod.verified === "boolean"
     && (!mod.image || typeof mod.image === "string" && slug.test(mod.image))
@@ -115,11 +118,16 @@ export async function restoreCatalog(storage, authorize) {
   return cached && omitReleaseNotes(cached);
 }
 
-export async function loadCatalog(storage, request = fetch, authorize) {
+export async function loadCatalog(storage, request = fetch, authorize, clientInfo = {}) {
+  let url = origin + "/v1/catalog.json?inventory=id&prepare=1";
+  if (typeof clientInfo?.appVersion === "string" && clientInfo.appVersion.trim())
+    url += "&app=" + encodeURIComponent(clientInfo.appVersion.trim());
+  if (Number.isSafeInteger(clientInfo?.loaderApi) && clientInfo.loaderApi > 0)
+    url += "&loaderApi=" + clientInfo.loaderApi;
   let catalog;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await request(origin + "/v1/catalog.json?inventory=id&prepare=1", {
+      const response = await request(url, {
         cache: "no-cache", credentials: "omit", signal: AbortSignal.timeout(15000)
       });
       if (!response.ok) throw Error("HTTP " + response.status);

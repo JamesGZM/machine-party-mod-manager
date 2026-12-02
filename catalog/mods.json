@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2026-11-29.2-mpml1",
+  "revision": "2026-12-02.1-mpml1",
   "repo": "JamesGZM/machine-party-mod-manager",
   "mods": [
     {
@@ -162,10 +162,12 @@
       "id": "roller-carnival",
       "category": "game",
       "order": 5,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.3"
+          "minVersion": "v0.2.0"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -179,18 +181,18 @@
         "size": 302400,
         "sha256": "5742f2e2290797a99ee4e2514bf36933b23b66201d9c852dbf157925da717632"
       },
-      "version": "v0.1.15",
+      "version": "v0.1.16",
       "releaseNotes": {
-        "version": "v0.1.15",
-        "zh-CN": "同步升级多小游戏共存 Hub 与团队支持模块（支持临时分队 HUD 追踪与自订清单原子持久化）。",
-        "zh-TW": "同步升級多小遊戲共存 Hub 與團隊支援模組（支援臨時分隊 HUD 追蹤與自訂清單原子持久化）。",
-        "en": "Updates bundled Multi-Minigame Coexistence Hub and team_support for greyed-out team-only gating, atomic custom playlists, and temp-team HUD accuracy."
+        "version": "v0.1.16",
+        "zh-CN": "迁移至独立开源库 mpm-core v0.2.0：移除包内重复的 Hub 覆盖脚本与 team_support，改由 mpm-core 统一提供并声明 minLoaderApi: 2。",
+        "zh-TW": "遷移至獨立開源庫 mpm-core v0.2.0：移除套件內重複的 Hub 覆寫腳本與 team_support，改由 mpm-core 統一提供並宣告 minLoaderApi: 2。",
+        "en": "Migrates to standalone mpm-core v0.2.0: removes duplicate bundled Hub overrides and team_support, consuming shared runtime services with minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1051",
-        "filename": "roller-carnival-0.1.15.zip",
-        "size": 218982,
-        "sha256": "1b2872be4c0d057087f1b3f5c0ee9215362a6d2f22afad5824c27261d294fa0d",
+        "assetId": "1054",
+        "filename": "roller-carnival-0.1.16.zip",
+        "size": 157806,
+        "sha256": "56f548626fcf4ddf854e4fdc5f9ddef12a5f12e367d182c23c9cde3ca6ce28b9",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -221,13 +223,8 @@
           "main.gd",
           "mod.json",
           "official_minigame.gd",
-          "override_game.gd",
-          "override_local_game.gd",
-          "override_picker.gd",
-          "override_playlist.gd",
           "roller_carnival_game.gd",
-          "self_test.gd",
-          "team_support.gd"
+          "self_test.gd"
         ],
         "upstreamUninstall": false
       },
@@ -485,10 +482,12 @@
       "id": "bubble-blitz",
       "category": "game",
       "order": 9,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.3"
+          "minVersion": "v0.2.0"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -499,18 +498,18 @@
         "size": 322282,
         "sha256": "5a4e0ada1ab36c217025e07677bbb0502a8aa9c0f30b85aae9c503de3cc37fe7"
       },
-      "version": "v0.1.9",
+      "version": "v0.1.10",
       "releaseNotes": {
-        "version": "v0.1.9",
-        "zh-CN": "同步升级多小游戏共存 Hub 与团队支持模块（支持组队限定灰锁提示、自订清单原子持久化及临时分队 HUD 追踪）。",
-        "zh-TW": "同步升級多小遊戲共存 Hub 與團隊支援模組（支援組隊限定灰鎖提示、自訂清單原子持久化及臨時分隊 HUD 追蹤）。",
-        "en": "Updates bundled Multi-Minigame Coexistence Hub and team_support for greyed-out team-only gating, atomic custom playlists, and temp-team HUD accuracy."
+        "version": "v0.1.10",
+        "zh-CN": "迁移至独立开源库 mpm-core v0.2.0：移除包内重复的 Hub 覆盖脚本与 team_support，改由 mpm-core 统一提供并声明 minLoaderApi: 2。",
+        "zh-TW": "遷移至獨立開源庫 mpm-core v0.2.0：移除套件內重複的 Hub 覆寫腳本與 team_support，改由 mpm-core 統一提供並宣告 minLoaderApi: 2。",
+        "en": "Migrates to standalone mpm-core v0.2.0: removes duplicate bundled Hub overrides and team_support, consuming shared runtime services with minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1050",
-        "filename": "bubble-blitz-0.1.9.zip",
-        "size": 242834,
-        "sha256": "f15856e24115eaacf8e1c1a0267593d559d5f1463745b8fb5af8e264720f0f77",
+        "assetId": "1055",
+        "filename": "bubble-blitz-0.1.10.zip",
+        "size": 181703,
+        "sha256": "943c3e0ea1d9819c86e39e55406b3c519fa0e1be245a8b6166eb955496c45fe3",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -542,12 +541,7 @@
           "main.gd",
           "mod.json",
           "official_minigame.gd",
-          "override_game.gd",
-          "override_local_game.gd",
-          "override_picker.gd",
-          "override_playlist.gd",
-          "self_test.gd",
-          "team_support.gd"
+          "self_test.gd"
         ],
         "upstreamUninstall": false
       },
@@ -581,10 +575,12 @@
       "id": "spike-ring",
       "category": "game",
       "order": 10,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.3"
+          "minVersion": "v0.2.0"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -595,18 +591,18 @@
         "size": 206823,
         "sha256": "216b4843b76f6a40bb287748628af4d745634be140f87c1a5bdd1014bbb80832"
       },
-      "version": "v0.1.7",
+      "version": "v0.1.8",
       "releaseNotes": {
-        "version": "v0.1.7",
-        "zh-CN": "同步升级多小游戏共存 Hub 与团队支持模块（支持组队限定灰锁提示、自订清单原子持久化及临时分队 HUD 追踪）。",
-        "zh-TW": "同步升級多小遊戲共存 Hub 與團隊支援模組（支援組隊限定灰鎖提示、自訂清單原子持久化及臨時分隊 HUD 追蹤）。",
-        "en": "Updates bundled Multi-Minigame Coexistence Hub and team_support for greyed-out team-only gating, atomic custom playlists, and temp-team HUD accuracy."
+        "version": "v0.1.8",
+        "zh-CN": "迁移至独立开源库 mpm-core v0.2.0：移除包内重复的 Hub 覆盖脚本与 team_support，改由 mpm-core 统一提供并声明 minLoaderApi: 2。",
+        "zh-TW": "遷移至獨立開源庫 mpm-core v0.2.0：移除套件內重複的 Hub 覆寫腳本與 team_support，改由 mpm-core 統一提供並宣告 minLoaderApi: 2。",
+        "en": "Migrates to standalone mpm-core v0.2.0: removes duplicate bundled Hub overrides and team_support, consuming shared runtime services with minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1047",
-        "filename": "spike-ring-0.1.7.zip",
-        "size": 290305,
-        "sha256": "1460f733001e5ef288fc9e8b5a3ce22665d9973256f34043b799c9d4a5f3503c",
+        "assetId": "1056",
+        "filename": "spike-ring-0.1.8.zip",
+        "size": 229037,
+        "sha256": "dd178e043425edf4efb448914cf836c0646dc49e3119ba69eef436c9dbd7d6e2",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -638,13 +634,8 @@
           "main.gd",
           "mod.json",
           "official_minigame.gd",
-          "override_game.gd",
-          "override_local_game.gd",
-          "override_picker.gd",
-          "override_playlist.gd",
           "self_test.gd",
-          "spike_ring_game.gd",
-          "team_support.gd"
+          "spike_ring_game.gd"
         ],
         "upstreamUninstall": false
       },
@@ -761,20 +752,22 @@
       "category": "tool",
       "role": "library",
       "order": 12,
-      "repo": "JamesGZM/machine-party-mod-manager",
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
+      "repo": "JamesGZM/mpm-core",
       "inventoryById": true,
-      "version": "v0.1.3",
+      "version": "v0.2.0",
       "releaseNotes": {
-        "version": "v0.1.3",
-        "zh-CN": "升级 Hub v3：修复动态槽位在未开组队下被隐藏而非灰显不可选的问题，补全 Lobby Bots 深度人数识别与自订清单 sidecar 原子事务提交/回滚、兼容 Overtime v1.7 结算钩子，并防止未开组队时硬锁小游戏回退至扫雷。",
-        "zh-TW": "升級 Hub v3：修正動態槽位在未開組隊下被隱藏而非灰顯不可選的問題，補全 Lobby Bots 深度人數識別與自訂清單 sidecar 原子事務提交/回滾、相容 Overtime v1.7 結算鉤子，並防止未開組隊時硬鎖小遊戲回退至掃雷。",
-        "en": "Upgrades Hub to v3: keeps team-only dynamic mods visible & greyed-out/disabled when Team Party is off, fixes depth-5 Lobby Bots counting, adds journaled atomic custom-playlist sidecar persistence, Overtime v1.7 hooks, and runtime team-only guards."
+        "version": "v0.2.0",
+        "zh-CN": "独立为 MIT 开源 SDK 仓库（JamesGZM/mpm-core）：内置共享 team_support.gd 并开放 create_team_support()、严格校验 CORE_VERSION 与 mod.json 一致性，声明 minLoaderApi: 2。",
+        "zh-TW": "獨立為 MIT 開源 SDK 倉庫（JamesGZM/mpm-core）：內建共用 team_support.gd 並開放 create_team_support()、嚴格校驗 CORE_VERSION 與 mod.json 一致性，宣告 minLoaderApi: 2。",
+        "en": "Published as standalone MIT SDK repository (JamesGZM/mpm-core): bundles shared team_support.gd with create_team_support(), enforces CORE_VERSION parity, and declares minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1039",
-        "filename": "mpm-core-0.1.3.zip",
-        "size": 104806,
-        "sha256": "c92a99b057bf881be46a268192e37b2b3fd7bbf116c5cc6c481cae1484baf7cd",
+        "assetId": "1053",
+        "filename": "mpm-core-0.2.0.zip",
+        "size": 117483,
+        "sha256": "d55ad16bba2181e6317ec4b15a7bf1f38405efc7f0a2ae2bc0b85401647fa8e3",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -809,7 +802,8 @@
           "override_game.gd",
           "override_local_game.gd",
           "override_picker.gd",
-          "override_playlist.gd"
+          "override_playlist.gd",
+          "team_support.gd"
         ],
         "upstreamUninstall": false
       },
@@ -820,14 +814,14 @@
         "en": "MPM Core"
       },
       "summary": {
-        "zh-CN": "为第一方模组提供 Minigame Hub v2、大厅 UI 协调器与事件总线。",
-        "zh-TW": "為第一方模組提供 Minigame Hub v2、大廳 UI 協調器與事件匯流排。",
-        "en": "Shared runtime library providing Minigame Hub v2, Lobby UI Coordinator v2, and event bus."
+        "zh-CN": "为第一方与社区模组提供 Minigame Hub v3、team_support、大厅 UI 协调器与事件总线。",
+        "zh-TW": "為第一方與社群模組提供 Minigame Hub v3、team_support、大廳 UI 協調器與事件匯流排。",
+        "en": "Shared runtime library providing Minigame Hub v3, team_support, Lobby UI Coordinator v2, and event bus."
       },
       "detail": {
-        "zh-CN": "以最高优先级（priority: -100）加载的共用基础库模组，集中维护 Minigame Hub v2（平滑升级旧版 HUB_VERSION = 1）、Lobby UI 协调器 v2（通知引导加载器让步）以及跨模组事件总线与语系工具，由管理器在安装依赖模组时自动装配。",
-        "zh-TW": "以最高優先權（priority: -100）載入的共用基礎庫模組，集中維護 Minigame Hub v2（平滑升級舊版 HUB_VERSION = 1）、Lobby UI 協調器 v2（通知引導載入器讓步）以及跨模組事件匯流排與語系工具，由管理器在安裝依賴模組時自動裝配。",
-        "en": "Early-loading shared library mod (priority -100) bundling Minigame Hub v2 (superseding HUB_VERSION = 1), Lobby UI Coordinator v2, cross-mod event bus, and locale helpers; automatically managed by dependency resolution."
+        "zh-CN": "以最高优先级（priority: -100）加载的独立 MIT 开源基础库模组（JamesGZM/mpm-core），集中维护 Minigame Hub v3、共享 team_support（create_team_support()）、Lobby UI 协调器 v2、跨模组事件总线与语系工具，由管理器在安装依赖模组时自动装配。",
+        "zh-TW": "以最高優先權（priority: -100）載入的獨立 MIT 開源基礎庫模組（JamesGZM/mpm-core），集中維護 Minigame Hub v3、共用 team_support（create_team_support()）、Lobby UI 協調器 v2、跨模組事件匯流排與語系工具，由管理器在安裝依賴模組時自動裝配。",
+        "en": "Early-loading standalone MIT library mod (JamesGZM/mpm-core, priority -100) bundling Minigame Hub v3, shared team_support (create_team_support()), Lobby UI Coordinator v2, cross-mod event bus, and locale helpers; automatically managed by dependency resolution."
       },
       "aliases": [
         "mpm-core",
@@ -840,10 +834,12 @@
       "id": "core-heist",
       "category": "game",
       "order": 13,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.3"
+          "minVersion": "v0.2.0"
         },
         {
           "id": "team-party",
@@ -858,18 +854,18 @@
         "size": 189133,
         "sha256": "fa184e06902875322426d1c9c6f2f0fca5f23dafe5bb4949553c47ec72ae2dde"
       },
-      "version": "v0.1.4",
+      "version": "v0.1.5",
       "releaseNotes": {
-        "version": "v0.1.4",
-        "zh-CN": "严格保留未开组队时灰显不可选，开启组队（含 1 真人 + Lobby Bots 塌缩单队测试）可平衡分队开局不回退扫雷，同步要求 mpm-core v0.1.3。",
-        "zh-TW": "嚴格保留未開組隊時灰顯不可選，開啟組隊（含 1 真人 + Lobby Bots 塌縮單隊測試）可平衡分隊開局不回退掃雷，同步要求 mpm-core v0.1.3。",
-        "en": "Requires mpm-core v0.1.3 & team-party v0.1.2: strictly greyed-out/disabled when Team Party is off, while unlocking cleanly and balancing single-team bot lobbies without falling back to Minefield."
+        "version": "v0.1.5",
+        "zh-CN": "迁移至 mpm-core v0.2.0 共享 create_team_support()：移除包内重复 team_support.gd，声明 minLoaderApi: 2。",
+        "zh-TW": "遷移至 mpm-core v0.2.0 共用 create_team_support()：移除套件內重複 team_support.gd，宣告 minLoaderApi: 2。",
+        "en": "Migrates to mpm-core v0.2.0 shared create_team_support(): removes duplicate bundled team_support.gd and declares minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1048",
-        "filename": "core-heist-0.1.4.zip",
-        "size": 221183,
-        "sha256": "64deae9cc5779d4e2bb5a675bb3488b9611c24425fbf68405c99a04ccd405123",
+        "assetId": "1057",
+        "filename": "core-heist-0.1.5.zip",
+        "size": 209965,
+        "sha256": "482fe74751c89ad30a16b062cc9430a9c4d7aa3eabdbb477109bfa7a8a09dcaa",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -902,8 +898,7 @@
           "main.gd",
           "mod.json",
           "official_minigame.gd",
-          "self_test.gd",
-          "team_support.gd"
+          "self_test.gd"
         ],
         "upstreamUninstall": false
       },
@@ -934,10 +929,12 @@
       "id": "bomb-cart",
       "category": "game",
       "order": 14,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.3"
+          "minVersion": "v0.2.0"
         },
         {
           "id": "team-party",
@@ -952,18 +949,18 @@
         "size": 197630,
         "sha256": "7bfdc285ef29b02e932005ad128ba37a6b65fb2eb8927900bc99e471fd4dfac0"
       },
-      "version": "v0.1.4",
+      "version": "v0.1.5",
       "releaseNotes": {
-        "version": "v0.1.4",
-        "zh-CN": "严格保留未开组队时灰显不可选，开启 2–4 队（含 1 真人 + Lobby Bots 塌缩单队测试）可平衡分队开局不回退扫雷，同步要求 mpm-core v0.1.3。",
-        "zh-TW": "嚴格保留未開組隊時灰顯不可選，開啟 2–4 隊（含 1 真人 + Lobby Bots 塌縮單隊測試）可平衡分隊開局不回退掃雷，同步要求 mpm-core v0.1.3。",
-        "en": "Requires mpm-core v0.1.3 & team-party v0.1.2: strictly greyed-out/disabled when Team Party is off, while unlocking cleanly and balancing single-team bot lobbies without falling back to Minefield."
+        "version": "v0.1.5",
+        "zh-CN": "迁移至 mpm-core v0.2.0 共享 create_team_support()：移除包内重复 team_support.gd，声明 minLoaderApi: 2。",
+        "zh-TW": "遷移至 mpm-core v0.2.0 共用 create_team_support()：移除套件內重複 team_support.gd，宣告 minLoaderApi: 2。",
+        "en": "Migrates to mpm-core v0.2.0 shared create_team_support(): removes duplicate bundled team_support.gd and declares minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1049",
-        "filename": "bomb-cart-0.1.4.zip",
-        "size": 280967,
-        "sha256": "236befb96404073c3ed2a7ed6e0c0d5c8ca1ae22ed08a62842d710bd03e8fb4a",
+        "assetId": "1058",
+        "filename": "bomb-cart-0.1.5.zip",
+        "size": 269750,
+        "sha256": "1c893c2f57ee6c656bcc52c06cfab9780984c9f8d0c8de706d5eb2eed476c3a4",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -996,8 +993,7 @@
           "main.gd",
           "mod.json",
           "official_minigame.gd",
-          "self_test.gd",
-          "team_support.gd"
+          "self_test.gd"
         ],
         "upstreamUninstall": false
       },
@@ -1029,10 +1025,12 @@
       "id": "voltage-greed",
       "category": "game",
       "order": 15,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.3"
+          "minVersion": "v0.2.0"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -1043,18 +1041,18 @@
         "size": 388610,
         "sha256": "f972b9a8f2f5a78ccb55ab76595c8668ab1e90c2e25b38414cb93df32a88a889"
       },
-      "version": "v0.1.2",
+      "version": "v0.1.3",
       "releaseNotes": {
-        "version": "v0.1.2",
-        "zh-CN": "启用 auto_ffa_fallback、深度 5 Lobby Bots 识别及个人混战分数隔离，避免带机器人开局或单队塌缩回退扫雷，同步要求 mpm-core v0.1.3。",
-        "zh-TW": "啟用 auto_ffa_fallback、深度 5 Lobby Bots 識別與個人混戰分數隔離，避免帶機器人開局或單隊塌縮回退掃雷，同步要求 mpm-core v0.1.3。",
-        "en": "Enables auto_ffa_fallback, depth-5 Lobby Bots detection, and FFA score isolation so bot rooms never fall back to Minefield; requires mpm-core v0.1.3."
+        "version": "v0.1.3",
+        "zh-CN": "迁移至 mpm-core v0.2.0 共享 create_team_support()：移除包内重复 team_support.gd，声明 minLoaderApi: 2。",
+        "zh-TW": "遷移至 mpm-core v0.2.0 共用 create_team_support()：移除套件內重複 team_support.gd，宣告 minLoaderApi: 2。",
+        "en": "Migrates to mpm-core v0.2.0 shared create_team_support(): removes duplicate bundled team_support.gd and declares minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1046",
-        "filename": "voltage-greed-0.1.2.zip",
-        "size": 214286,
-        "sha256": "5f655d5853a38a1416530017277309a04a83d8391f0109ad9bcab9a11208fa21",
+        "assetId": "1059",
+        "filename": "voltage-greed-0.1.3.zip",
+        "size": 203066,
+        "sha256": "486884e75510bb875d84fe1c7b7217243cb482f66c14837496be85a7c77a9667",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -1087,7 +1085,6 @@
           "mod.json",
           "official_minigame.gd",
           "self_test.gd",
-          "team_support.gd",
           "voltage_greed_game.gd"
         ],
         "upstreamUninstall": false
@@ -1122,10 +1119,12 @@
       "id": "bonus-standoff",
       "category": "game",
       "order": 16,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
       "requires": [
         {
           "id": "mpm-core",
-          "minVersion": "v0.1.3"
+          "minVersion": "v0.2.0"
         }
       ],
       "repo": "JamesGZM/machine-party-mod-manager",
@@ -1136,18 +1135,18 @@
         "size": 462971,
         "sha256": "61b095f977e6957bbb4d6470f943b3d7f3609462bf1f2b6dd95ba0b33502aed9"
       },
-      "version": "v0.1.2",
+      "version": "v0.1.3",
       "releaseNotes": {
-        "version": "v0.1.2",
-        "zh-CN": "启用 auto_ffa_fallback、深度 5 Lobby Bots 识别及个人混战分数隔离，避免带机器人开局或单队塌缩回退扫雷，同步要求 mpm-core v0.1.3。",
-        "zh-TW": "啟用 auto_ffa_fallback、深度 5 Lobby Bots 識別與個人混戰分數隔離，避免帶機器人開局或單隊塌縮回退掃雷，同步要求 mpm-core v0.1.3。",
-        "en": "Enables auto_ffa_fallback, depth-5 Lobby Bots detection, and FFA score isolation so bot rooms never fall back to Minefield; requires mpm-core v0.1.3."
+        "version": "v0.1.3",
+        "zh-CN": "迁移至 mpm-core v0.2.0 共享 create_team_support()：移除包内重复 team_support.gd，声明 minLoaderApi: 2。",
+        "zh-TW": "遷移至 mpm-core v0.2.0 共用 create_team_support()：移除套件內重複 team_support.gd，宣告 minLoaderApi: 2。",
+        "en": "Migrates to mpm-core v0.2.0 shared create_team_support(): removes duplicate bundled team_support.gd and declares minLoaderApi: 2."
       },
       "package": {
-        "assetId": "1052",
-        "filename": "bonus-standoff-0.1.2.zip",
-        "size": 321203,
-        "sha256": "09a747f7a0864d4e0f76670d147cba701fa1edfe62cd28905d0effce6f187eac",
+        "assetId": "1060",
+        "filename": "bonus-standoff-0.1.3.zip",
+        "size": 310315,
+        "sha256": "53f60272db8792288fc775713e8c150f84c60c7a7636a149e58ce1b9d052f33b",
         "mirrorApproved": true
       },
       "supportedGameVersions": [
@@ -1180,8 +1179,7 @@
           "main.gd",
           "mod.json",
           "official_minigame.gd",
-          "self_test.gd",
-          "team_support.gd"
+          "self_test.gd"
         ],
         "upstreamUninstall": false
       },

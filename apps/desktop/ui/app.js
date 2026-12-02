@@ -58,6 +58,12 @@ function closeSettings() {
 }
 
 function render() {
+  const scannedApi = state.lastScan?.loader?.apiVersion;
+  if (Number.isSafeInteger(scannedApi) && scannedApi > 0) {
+    state.loaderApiVersion = scannedApi;
+  } else if (!Number.isSafeInteger(state.loaderApiVersion) || state.loaderApiVersion <= 0) {
+    state.loaderApiVersion = 2;
+  }
   const settingsBtn = $("#open-settings");
   const existingDot = settingsBtn?.querySelector(".update-dot");
   if (state.release && settingsBtn && !existingDot) {
@@ -126,7 +132,11 @@ async function refreshCatalog() {
   catalogError = "";
   render();
   try {
-    catalog = await loadCatalog(localStorage, fetch, verifyCatalog);
+    const scannedApi = state.lastScan?.loader?.apiVersion;
+    const loaderApi = Number.isSafeInteger(scannedApi) && scannedApi > 0
+      ? scannedApi
+      : (Number.isSafeInteger(state.loaderApiVersion) && state.loaderApiVersion > 0 ? state.loaderApiVersion : undefined);
+    catalog = await loadCatalog(localStorage, fetch, verifyCatalog, {appVersion: state.appVersion, loaderApi});
     state.mods = sortMods(catalog, state.pinned);
     catalogStatus = "";
     if (isDesktop && state.game) void syncGameMods();

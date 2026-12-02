@@ -18,10 +18,14 @@ export default {
     const head = request.method === "HEAD";
     if (!head && request.method !== "GET")
       return new Response(null, {status: 405, headers: {...headers, Allow: "GET, HEAD"}});
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
     if (path === "/v1/catalog.json") {
-      const legacy = new URL(request.url).searchParams.get("inventory") !== "id";
-      const prepared = new URL(request.url).searchParams.get("prepare") === "1" && !legacy;
+      const params = url.searchParams;
+      const legacy = params.get("inventory") !== "id";
+      const prepared = params.get("prepare") === "1" && !legacy;
+      // Optional `app` and `loaderApi` query params are accepted cleanly without altering
+      // the signed R2 catalog bytes so X-Mod-Catalog-Signature stays valid across manager versions.
       const etag = !legacy && !prepared ? '"' + snapshot.revision + '-native"' : legacy ? '"' + snapshot.revision + '-legacy"' : fullEtag;
       const metadata = {...headers, ETag: etag, "Content-Type": "application/json; charset=utf-8"};
       if (prepared && env.CATALOG_SIGNATURE) {

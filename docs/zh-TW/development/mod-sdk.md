@@ -2,13 +2,13 @@
 
 [English](../../en/development/mod-sdk.md) · [简体中文](../../zh-CN/development/mod-sdk.md) · **繁體中文**
 
-本參考手冊定義 [`mpm_bootstrap.gd`](../../../apps/desktop/src-tauri/assets/mpm_bootstrap.gd)、[`mpm-core`](../../../mods/mpm-core/README.md) 與 [`team-party`](../../../mods/team-party/README.md) 向模組公開的**版本化穩定契約**，以及 [ADR-018](../architecture/ADR-018-mod-development-sdk.md) 規劃中的 SDK 能力。打包規則、效能紅線與目錄准入流程詳見 [mod-development.md](mod-development.md)。
+本參考手冊定義 [`mpm_bootstrap.gd`](../../../apps/desktop/src-tauri/assets/mpm_bootstrap.gd)、[`mpm-core`](https://github.com/JamesGZM/mpm-core)（獨立 MIT 官方 SDK 儲存庫）與 [`team-party`](../../../mods/team-party/README.md) 向模組公開的**版本化穩定契約**，並銜接 [ADR-018](../architecture/ADR-018-mod-development-sdk.md)、[ADR-019](../architecture/ADR-019-version-compatibility-contracts.md) 與 [ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)。打包規則、效能紅線與目錄准入流程詳見 [mod-development.md](mod-development.md)。
 
 ---
 
 ## 1. 現行穩定公開契約（已可用）
 
-### 1.1 MPML 引導載入器 API v2（`API_VERSION = 2`）
+### 1.1 MPML 引導載入器 API v2（`LOADER_VERSION = "7"`，`API_VERSION = 2`）
 
 每個繼承 `Node` 的模組入口（`main.gd`）都會在 `_mod_init(loader)` 與 `_mod_ready(loader)` 收到 `loader` 實例。呼叫前應先以 `loader.has_api("<name>")` 或 `loader.has_method("<name>")` 檢查能力，以同時相容內建載入器與外部 `MachinePartyModLoader.exe`。
 
@@ -18,11 +18,19 @@
 | **場景與節點掛載** | `on_scene_script`、`on_node_added`、`on_main_menu`、`on_lobby` | 在 `on_node_added` 中優先以 `node.get_script() == null` 快速略過一般節點。 |
 | **查詢與共享註冊表** | `dir_of`、`has_mod`、`mod_list`、`open_mods_folder`、`is_local_couch`、`game_mode`、`registry`、`note`、`api_version`、`loader_version`、`has_api` | `registry(name)` 回傳跨模組共享的可變 `Dictionary`。 |
 
-### 1.2 `Engine` Meta 與共享註冊表契約
+### 1.2 版本相容性宣告（[ADR-019](../architecture/ADR-019-version-compatibility-contracts.md)）
+
+- **執行期 `mod.json`**：
+  - `minLoaderApi`：選用整數型（例如 `2`）；當 `API_VERSION < minLoaderApi` 時，`mpm_bootstrap.gd` v7 會於 `user://modloader.log` 寫入清晰略過原因並略過該模組，絕不阻塞同級健康模組。
+  - `requires` + `requireVersions`：為相容外部 `MachinePartyModLoader.exe`，維持 `"requires": ["mpm-core"]` 為純字串陣列，並於可選同級映射 `"requireVersions": { "mpm-core": { "minVersion": "0.2.0", "maxVersion": "0.9.9" } }` 中宣告版本上下界；內建 `mpm_bootstrap.gd` v7 同時支援 `"requireVersions"` 與物件形式 `"requires"`。
+- **目錄 `catalog/mods.json`（`schema: 1`）**：
+  - 支援可選 `minAppVersion`（最低管理器版本）、`minLoaderApi`（最低內建載入器 API）與 `requires[].maxVersion`（相依版本上界）；桌面 UI 與 Rust 安裝器／命令層會於下載或寫盤前對完整相依鏈執行校驗。
+
+### 1.3 `Engine` Meta 與共享註冊表契約
 
 | 鍵名 | 維護方 | 載荷與用途 |
 | --- | --- | --- |
-| `&"mpm_core"` | `mpm-core` | `{ version, hub_version, node, event_bus, locale, lobby_ui }`（同時寫入 `loader.registry("mpm_core")`）。 |
+| `&"mpm_core"` | `mpm-core` | `{ version, hub_version, node, event_bus, locale, lobby_ui, minigame_sdk, hook_chain, register_minigame, unregister_minigame, evaluate_minigame_eligibility, format_admission_tag, fx_pool_script, create_fx_pool, team_support_script, create_team_support }`（同時寫入 `loader.registry("mpm_core")`）。 |
 | `&"mpm_lobby_ui_coordinator_v2"` | `mpm-core` | 協調器 v2 運作時為 `true`，通知 `mpm_bootstrap.gd` 略過舊版大廳防重疊排布。 |
 | `&"mpm_team_party"` | `team-party` | `{ enabled, team_count, team_format, teams, node }`（同時寫入 `loader.registry("team_party")["state"]`）。 |
 | `&"mpm_player_spotlight_active"` | `player-spotlight` | 聚光燈啟用時為 `true`，`team-party` 據此保留本地主角名牌顏色。 |
@@ -33,21 +41,22 @@
 | `_mpm_custom_minigames` | Hub 模組 / `mpm-core` | 槽位 ID → 小遊戲描述 `{ mod_id, slot_id, scene_path, packed_scene, icon_texture, default_rounds, display_name, brief_content, controls_data }`。 |
 | `_mpm_custom_minigames_hub` | Hub 模組 / `mpm-core` | `{ version, installed_paths, cached_overrides, node_hook_installed }`。 |
 
-### 1.3 `mpm-core`（`v0.1.0`）執行期服務
+### 1.4 `mpm-core`（`v0.2.0`，MIT）執行期服務
 
-模組可讀取 `Engine.get_meta(&"mpm_core")`（未安裝時應安全降級）：
+由獨立儲存庫 [`https://github.com/JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) 發佈，並在本倉透過 `catalog/mpm-core-lock.json` 鎖定（見 [ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)）。模組可讀取 `Engine.get_meta(&"mpm_core")`（未安裝時應安全降級）：
 
 - **`event_bus`**：`on(topic: String, cb: Callable)`、`once(topic: String, cb: Callable)`、`off(topic: String, cb: Callable)`、`emit_event(topic: String, payload: Dictionary = {})`、`clear()`，自動清理失效回呼。
 - **`locale`**：`is_tw_locale(loc = "") -> bool`、`is_cn_locale(loc = "") -> bool`、`pick(en, cn, tw) -> String`。
 - **`lobby_ui`**（協調器 v2）：透過 `register_panel(ctrl: Control)` 註冊大廳懸浮面板，在不改動原版按鈕的前提下避免重疊。
-- **`minigame_sdk`**：提供 `register_minigame(spec: Dictionary, loader = null)` 與 `unregister_minigame(mod_id: String, loader = null)`，未指定 `slot_id` 時自動分配 Hub v2 動態高位槽位（`>= 1000`）。
+- **`minigame_sdk`**：提供 `register_minigame(spec: Dictionary, loader = null)`、`unregister_minigame(mod_id: String, loader = null)`、`evaluate_minigame_eligibility(spec, context)` 與 `format_admission_tag(reason_key)`，未指定 `slot_id` 時自動分配 Hub v3 動態高位槽位（`>= 1000`）。
 - **`create_fx_pool`（`MpmFxPool`）**：提供 `register_pool(kind, parent, factory, capacity)`、`warmup(kind = "")`、`acquire(kind, duration = 0.0, on_release = Callable())`、`release(kind, node)`、`tick(delta)`、`clear()`。
+- **`create_team_support()` 與 `team_support_script`**：建立原生組隊輔助實例（同時註冊於 `res://mods_mpm_core/team_support.gd`），讀取 `&"mpm_team_party"` 並在未安裝或停用 `team-party` 時無痕降級為個人混戰。
 - **`hook_chain`（`HookChain`）**：提供 `add_hook(target, cb, priority = 0) -> id`、`remove_hook(target, id) -> bool`、`hook_count(target) -> int`、`invoke(target, base_fn, args = [])`、`clear()`。
-- **Minigame Hub v2（`HUB_VERSION = 2`）**：自動升級並覆蓋既有 `HUB_VERSION = 1` 的 Hub 覆寫腳本。
+- **Minigame Hub v3（`HUB_VERSION = 3`）**：統一承載帶准入門檻的播放清單、連線／本地對局與 15 格 CRT 轉盤覆寫腳本，並自動升級舊版 Hub。
 
-### 1.4 原生組隊接入契約（`team_support.gd`）
+### 1.5 原生組隊接入契約（`create_team_support()`）
 
-自研小遊戲內建 [`mods/_shared/team-support/team_support.gd`](../../../mods/_shared/team-support/team_support.gd)（透過 `node scripts/pack-mod.mjs --sync-shared` 維持單一來源），讀取 `&"mpm_team_party"` 並在未安裝或停用 `team-party` 時無痕降級為個人混戰。
+第一方自研小遊戲不再內建 `team_support.gd`，改為執行期從 `mpm-core` `v0.2.0+` 透過 `Engine.get_meta(&"mpm_core")["create_team_support"].call()` 取得實例（並回退至 `ResourceLoader.load("res://mods_mpm_core/team_support.gd").new()`），於未安裝 `mpm-core` 或 `team-party` 時無痕降級為個人混戰。
 
 ---
 

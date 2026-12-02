@@ -51,6 +51,8 @@ fn make_loader_mod(
         }),
         requires,
         role: role.map(str::to_owned),
+        min_app_version: None,
+        min_loader_api: None,
     }
 }
 
@@ -79,6 +81,7 @@ fn resolves_dag_topologically_and_rejects_cycles_missing_and_old_versions() {
         vec![ModRequirement {
             id: "mpm-core".into(),
             min_version: Some("v0.1.0".into()),
+            max_version: None,
         }],
         zip,
         &dummy_fp,
@@ -92,10 +95,12 @@ fn resolves_dag_topologically_and_rejects_cycles_missing_and_old_versions() {
             ModRequirement {
                 id: "mid-lib".into(),
                 min_version: None,
+                max_version: None,
             },
             ModRequirement {
                 id: "mpm-core".into(),
                 min_version: Some("v0.2.0".into()),
+                max_version: None,
             },
         ],
         zip,
@@ -131,6 +136,7 @@ fn resolves_dag_topologically_and_rejects_cycles_missing_and_old_versions() {
         vec![ModRequirement {
             id: "cyc-b".into(),
             min_version: None,
+            max_version: None,
         }],
         zip,
         &dummy_fp,
@@ -143,6 +149,7 @@ fn resolves_dag_topologically_and_rejects_cycles_missing_and_old_versions() {
         vec![ModRequirement {
             id: "cyc-a".into(),
             min_version: None,
+            max_version: None,
         }],
         zip,
         &dummy_fp,
@@ -201,6 +208,7 @@ fn dependency_install_rollback_disable_guard_and_auto_cleanup() {
         vec![ModRequirement {
             id: "mpm-core".into(),
             min_version: Some("v0.1.0".into()),
+            max_version: None,
         }],
         &game_zip_bytes,
         &baseline,
@@ -368,6 +376,7 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
         vec![ModRequirement {
             id: "mpm-core".into(),
             min_version: Some("v0.1.0".into()),
+            max_version: None,
         }],
         &core_zip_bytes,
         &baseline,
@@ -427,11 +436,7 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
         &core_v2_bytes,
         &baseline,
     );
-    assert!(deps::dependency_needs_upgrade(
-        &core_v2,
-        "v0.1.0",
-        Some("v0.1.0")
-    ));
+    assert!(deps::dependency_needs_upgrade(&core_v2, "v0.1.0", Some("v0.1.0"), None).unwrap());
     let non_lib_v2 = make_loader_mod(
         "helper-mod",
         1,
@@ -441,11 +446,7 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
         &core_v2_bytes,
         &baseline,
     );
-    assert!(!deps::dependency_needs_upgrade(
-        &non_lib_v2,
-        "v0.1.0",
-        Some("v0.1.0")
-    ));
+    assert!(!deps::dependency_needs_upgrade(&non_lib_v2, "v0.1.0", Some("v0.1.0"), None).unwrap());
 
     let all_mods_v2 = vec![core_v2.clone(), sample.clone()];
     let mut zips_v2 = BTreeMap::new();
@@ -481,10 +482,12 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
             ModRequirement {
                 id: "mid-dep".into(),
                 min_version: None,
+                max_version: None,
             },
             ModRequirement {
                 id: "mpm-core".into(),
                 min_version: Some("v0.1.0".into()),
+                max_version: None,
             },
         ],
         &leaf_zip_bytes,
@@ -498,6 +501,7 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
         vec![ModRequirement {
             id: "mpm-core".into(),
             min_version: Some("v0.2.0".into()),
+            max_version: None,
         }],
         &leaf_zip_bytes,
         &baseline,
@@ -612,4 +616,104 @@ fn ensure_dependencies_installed_installs_missing_and_skips_existing() {
             .unwrap()
             .is_some_and(|tx| tx.status == TransactionStatus::Committed)
     );
+}
+
+#[test]
+fn enforces_max_version_and_transitive_chain_compatibility() {
+    let dummy_fp = FileFingerprint {
+        size: 100,
+        sha256: "0".repeat(64),
+    };
+    let zip = b"PK\x03\x04";
+    let mut core = make_loader_mod(
+        "mpm-core",
+        1,
+        "v0.3.0",
+        Some("library"),
+        vec![],
+        zip,
+        &dummy_fp,
+    );
+    let capped = make_loader_mod(
+        "capped-mod",
+        2,
+        "v0.1.0",
+        None,
+        vec![ModRequirement {
+            id: "mpm-core".into(),
+            min_version: Some("v0.2.0".into()),
+            max_version: Some("v0.2.9".into()),
+        }],
+        zip,
+        &dummy_fp,
+    );
+
+    // Catalog core v0.3.0 exceeds capped-mod's max_version v0.2.9.
+    assert_eq!(
+        deps::resolve_install_order("capped-mod", &[core.clone(), capped.clone()]).unwrap_err(),
+        "dependencyVersion: mpm-core"
+    );
+
+    // Catalog core v0.2.5 satisfies [v0.2.0, v0.2.9].
+    core.version = Some("v0.2.5".into());
+    let order = deps::resolve_install_order("capped-mod", &[core.clone(), capped.clone()]).unwrap();
+    assert_eq!(
+        deps::required_max_version("mpm-core", &order),
+        Some("v0.2.9")
+    );
+
+    // Installed dependency exceeding max_version must fail dependency_needs_upgrade.
+    assert_eq!(
+        deps::dependency_needs_upgrade(&core, "v0.3.0", Some("v0.2.0"), Some("v0.2.9"))
+            .unwrap_err(),
+        "dependencyVersion: mpm-core"
+    );
+    // Installed dependency below min_version upgrades when catalog version is within [min, max].
+    assert!(
+        deps::dependency_needs_upgrade(&core, "v0.1.0", Some("v0.2.0"), Some("v0.2.9")).unwrap()
+    );
+    // Installed dependency below min_version fails if catalog version exceeds max_version.
+    let mut core_too_new = core.clone();
+    core_too_new.version = Some("v0.3.0".into());
+    assert_eq!(
+        deps::dependency_needs_upgrade(&core_too_new, "v0.1.0", Some("v0.2.0"), Some("v0.2.9"))
+            .unwrap_err(),
+        "dependencyVersion: mpm-core"
+    );
+    // Installed dependency already at v0.2.5 needs no upgrade.
+    assert!(
+        !deps::dependency_needs_upgrade(&core, "v0.2.5", Some("v0.2.0"), Some("v0.2.9")).unwrap()
+    );
+
+    // Transitive minAppVersion and minLoaderApi checks across resolved chain.
+    let mut core_future_app = core.clone();
+    core_future_app.min_app_version = Some("0.3.0".into());
+    let chain_app =
+        deps::resolve_install_order("capped-mod", &[core_future_app, capped.clone()]).unwrap();
+    assert_eq!(
+        deps::check_chain_compatibility(&chain_app, "0.2.9-rc1", 2).unwrap_err(),
+        "appUpdateRequired: 0.3.0"
+    );
+    assert!(deps::check_chain_compatibility(&chain_app, "0.3.0-rc1", 2).is_ok());
+
+    // Suffixed minAppVersion across chain compares numeric cores and surfaces the strictest bound.
+    let mut core_rc = core.clone();
+    core_rc.min_app_version = Some("0.2.9-rc1".into());
+    let mut capped_rc = capped.clone();
+    capped_rc.min_app_version = Some("0.3.0-rc1".into());
+    let chain_rc = deps::resolve_install_order("capped-mod", &[core_rc, capped_rc]).unwrap();
+    assert_eq!(
+        deps::check_chain_compatibility(&chain_rc, "0.2.8", 2).unwrap_err(),
+        "appUpdateRequired: 0.3.0-rc1"
+    );
+    assert!(deps::check_chain_compatibility(&chain_rc, "0.3.0", 2).is_ok());
+
+    let mut core_future_api = core;
+    core_future_api.min_loader_api = Some(3);
+    let chain_api = deps::resolve_install_order("capped-mod", &[core_future_api, capped]).unwrap();
+    assert_eq!(
+        deps::check_chain_compatibility(&chain_api, "0.3.0", 2).unwrap_err(),
+        "loaderApiTooOld: 3"
+    );
+    assert!(deps::check_chain_compatibility(&chain_api, "0.3.0", 3).is_ok());
 }

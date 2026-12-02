@@ -28,6 +28,8 @@ fn l1_loader_files_installs_conflicts_rejects_tamper_and_preserves_siblings() {
         verified: true,
         requires: Vec::new(),
         role: None,
+        min_app_version: None,
+        min_loader_api: None,
         package: Some(PackageSpec {
             asset_id: "511918824".into(),
             filename: "Jarunk-MachinePartyPlus.zip".into(),
@@ -270,6 +272,8 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
         verified: true,
         requires: Vec::new(),
         role: None,
+        min_app_version: None,
+        min_loader_api: None,
         package: Some(PackageSpec {
             asset_id: "511918824".into(),
             filename: "Jarunk-MachinePartyPlus.zip".into(),

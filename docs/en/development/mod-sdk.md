@@ -2,13 +2,13 @@
 
 **English** · [简体中文](../../zh-CN/development/mod-sdk.md) · [繁體中文](../../zh-TW/development/mod-sdk.md)
 
-This reference defines the **versioned public contracts** exposed to mods by [`mpm_bootstrap.gd`](../../../apps/desktop/src-tauri/assets/mpm_bootstrap.gd), [`mpm-core`](../../../mods/mpm-core/README.md), and [`team-party`](../../../mods/team-party/README.md), plus the planned SDK capabilities designed in [ADR-018](../architecture/ADR-018-mod-development-sdk.md). For packaging rules, red lines, and catalog onboarding, see [mod-development.md](mod-development.md).
+This reference defines the **versioned public contracts** exposed to mods by [`mpm_bootstrap.gd`](../../../apps/desktop/src-tauri/assets/mpm_bootstrap.gd), [`mpm-core`](https://github.com/JamesGZM/mpm-core) (canonical standalone MIT SDK repository), and [`team-party`](../../../mods/team-party/README.md), alongside [ADR-018](../architecture/ADR-018-mod-development-sdk.md), [ADR-019](../architecture/ADR-019-version-compatibility-contracts.md), and [ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md). For packaging rules, red lines, and catalog onboarding, see [mod-development.md](mod-development.md).
 
 ---
 
 ## 1. Stable Public Contracts (Live Today)
 
-### 1.1 MPML Bootstrap API v2 (`API_VERSION = 2`)
+### 1.1 MPML Bootstrap API v2 (`LOADER_VERSION = "7"`, `API_VERSION = 2`)
 
 Every mod entry (`main.gd` extending `Node`) receives `loader` in `_mod_init(loader)` and `_mod_ready(loader)`. Always guard capability checks with `loader.has_api("<name>")` or `loader.has_method("<name>")` so mods degrade cleanly across both the built-in loader and external `MachinePartyModLoader.exe`.
 
@@ -18,11 +18,19 @@ Every mod entry (`main.gd` extending `Node`) receives `loader` in `_mod_init(loa
 | **Scene & Node Hooks** | `on_scene_script`, `on_node_added`, `on_main_menu`, `on_lobby` | Prefer `node.get_script() == null` fast-skip inside `on_node_added`. |
 | **Inspection & Registries** | `dir_of`, `has_mod`, `mod_list`, `open_mods_folder`, `is_local_couch`, `game_mode`, `registry`, `note`, `api_version`, `loader_version`, `has_api` | `registry(name)` returns a shared `Dictionary` preserved across mods. |
 
-### 1.2 `Engine` Meta & Shared Registry Contracts
+### 1.2 Version Compatibility Declarations ([ADR-019](../architecture/ADR-019-version-compatibility-contracts.md))
+
+- **Runtime `mod.json`**:
+  - `minLoaderApi`: optional integer (e.g. `2`); `mpm_bootstrap.gd` v7 skips the mod with a clear `user://modloader.log` entry if `API_VERSION < minLoaderApi` without blocking healthy sibling mods.
+  - `requires` + `requireVersions`: keep `"requires": ["mpm-core"]` as plain string IDs for external `MachinePartyModLoader.exe` compatibility and declare version bounds in sibling `"requireVersions": { "mpm-core": { "minVersion": "0.2.0", "maxVersion": "0.9.9" } }`. Built-in `mpm_bootstrap.gd` v7 accepts both `"requireVersions"` and object-form entries in `"requires"`.
+- **Catalog `catalog/mods.json` (`schema: 1`)**:
+  - Optional `minAppVersion` (minimum manager version), `minLoaderApi` (minimum built-in loader API), and `requires[].maxVersion` (upper dependency bound). Both the desktop UI and Rust installer/commands enforce compatibility across the transitive dependency chain before downloading or writing files.
+
+### 1.3 `Engine` Meta & Shared Registry Contracts
 
 | Key | Owner | Payload / Purpose |
 | --- | --- | --- |
-| `&"mpm_core"` | `mpm-core` | `{ version, hub_version, node, event_bus, locale, lobby_ui }` (also in `loader.registry("mpm_core")`). |
+| `&"mpm_core"` | `mpm-core` | `{ version, hub_version, node, event_bus, locale, lobby_ui, minigame_sdk, hook_chain, register_minigame, unregister_minigame, evaluate_minigame_eligibility, format_admission_tag, fx_pool_script, create_fx_pool, team_support_script, create_team_support }` (also in `loader.registry("mpm_core")`). |
 | `&"mpm_lobby_ui_coordinator_v2"` | `mpm-core` | `true` while Lobby UI Coordinator v2 is active; causes `mpm_bootstrap.gd` legacy layout to yield. |
 | `&"mpm_team_party"` | `team-party` | `{ enabled, team_count, team_format, teams, node }` (also in `loader.registry("team_party")["state"]`). |
 | `&"mpm_player_spotlight_active"` | `player-spotlight` | `true` while spotlight mod is active; `team-party` preserves local nameplate color when true. |
@@ -33,21 +41,22 @@ Every mod entry (`main.gd` extending `Node`) receives `loader` in `_mod_init(loa
 | `_mpm_custom_minigames` | Hub mods / `mpm-core` | Slot ID → minigame descriptor `{ mod_id, slot_id, scene_path, packed_scene, icon_texture, default_rounds, display_name, brief_content, controls_data }`. |
 | `_mpm_custom_minigames_hub` | Hub mods / `mpm-core` | `{ version, installed_paths, cached_overrides, node_hook_installed }`. |
 
-### 1.3 `mpm-core` (`v0.1.0`) Runtime Services
+### 1.4 `mpm-core` (`v0.2.0`, MIT) Runtime Services
 
-Mods may read `Engine.get_meta(&"mpm_core")` (or fall back cleanly when absent):
+Published from [`https://github.com/JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) and pinned in this repo via `catalog/mpm-core-lock.json` ([ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)). Mods may read `Engine.get_meta(&"mpm_core")` (or fall back cleanly when absent):
 
 - **`event_bus`**: `on(topic: String, cb: Callable)`, `once(topic: String, cb: Callable)`, `off(topic: String, cb: Callable)`, `emit_event(topic: String, payload: Dictionary = {})`, `clear()`. Dead callables are pruned automatically.
 - **`locale`**: `is_tw_locale(loc = "") -> bool`, `is_cn_locale(loc = "") -> bool`, `pick(en, cn, tw) -> String`.
 - **`lobby_ui`** (Coordinator v2): `register_panel(ctrl: Control)` registers lobby overlay panels for overlap-free stacking without modifying vanilla lobby buttons.
-- **`minigame_sdk`**: `register_minigame(spec: Dictionary, loader = null)` and `unregister_minigame(mod_id: String, loader = null)` manage `_mpm_custom_minigames` with automatic dynamic Hub v2 slot allocation (`>= 1000`) when `slot_id` is omitted.
+- **`minigame_sdk`**: `register_minigame(spec: Dictionary, loader = null)`, `unregister_minigame(mod_id: String, loader = null)`, `evaluate_minigame_eligibility(spec, context)`, and `format_admission_tag(reason_key)` manage `_mpm_custom_minigames` with automatic dynamic Hub v3 slot allocation (`>= 1000`) when `slot_id` is omitted.
 - **`create_fx_pool` (`MpmFxPool`)**: `register_pool(kind, parent, factory, capacity)`, `warmup(kind = "")`, `acquire(kind, duration = 0.0, on_release = Callable())`, `release(kind, node)`, `tick(delta)`, `clear()`.
+- **`create_team_support()` & `team_support_script`**: Creates a native team-mode helper instance (also registered at `res://mods_mpm_core/team_support.gd`) that reads `&"mpm_team_party"` and degrades transparently to FFA when `team-party` is absent or disabled.
 - **`hook_chain` (`HookChain`)**: `add_hook(target, cb, priority = 0) -> id`, `remove_hook(target, id) -> bool`, `hook_count(target) -> int`, `invoke(target, base_fn, args = [])`, `clear()`.
-- **Minigame Hub v2 (`HUB_VERSION = 2`)**: Automatically upgrades any legacy `HUB_VERSION = 1` override installation.
+- **Minigame Hub v3 (`HUB_VERSION = 3`)**: Owns the canonical playlist, session, local couch, and 15-slot CRT picker overrides with admission gating, automatically upgrading any legacy Hub installation.
 
-### 1.4 Native Team Mode Contract (`team_support.gd`)
+### 1.5 Native Team Mode Contract (`create_team_support()`)
 
-First-party minigames embed [`mods/_shared/team-support/team_support.gd`](../../../mods/_shared/team-support/team_support.gd) (synced via `node scripts/pack-mod.mjs --sync-shared`), which reads `&"mpm_team_party"` and degrades transparently to FFA when `team-party` is not installed or disabled.
+First-party minigames no longer bundle `team_support.gd`. Instead, they acquire a helper at runtime from `mpm-core` `v0.2.0+` via `Engine.get_meta(&"mpm_core")["create_team_support"].call()` (with fallback to `ResourceLoader.load("res://mods_mpm_core/team_support.gd").new()`), degrading cleanly to FFA when `mpm-core` or `team-party` is absent.
 
 ---
 

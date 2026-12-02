@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { checkArchitecture, checkSharedModParity, checkSource } from "../../scripts/check_architecture.mjs";
-import { SHARED_MOD_SYNC_SPEC, syncSharedModFiles } from "../../scripts/pack-mod.mjs";
+import { checkArchitecture, checkMpmCoreLockParity, checkSource } from "../../scripts/check_architecture.mjs";
+import { normalizeZipEntryPath, resolveMpmCoreDir } from "../../scripts/mpm-core-resolver.mjs";
 
 test("the repository satisfies its boundaries", async () => {
   const result = await checkArchitecture();
@@ -43,22 +43,99 @@ test("tests may not patch and run production source", () => {
   assert.equal(checkSource("tests/contracts/docs.test.mjs", parsing).length, 0);
 });
 
-test("shared mod files match canonical mods/_shared sources and sync cleanly", async t => {
-  assert.deepEqual(await checkSharedModParity(), []);
-  const tmp = await mkdtemp(path.join(os.tmpdir(), "shared-mod-parity-"));
+test("mpm-core lockfile parity rejects retired directories, drifted catalog metadata, and duplicate shared files", async t => {
+  assert.deepEqual(await checkMpmCoreLockParity(), []);
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "mpm-core-lock-parity-"));
   t.after(() => rm(tmp, {recursive: true, force: true}));
-  for (const {source, targets} of SHARED_MOD_SYNC_SPEC) {
-    await mkdir(path.dirname(path.join(tmp, source)), {recursive: true});
-    await writeFile(path.join(tmp, source), "extends RefCounted\n");
-    for (const target of targets) {
-      await mkdir(path.dirname(path.join(tmp, target)), {recursive: true});
-      await writeFile(path.join(tmp, target), "extends RefCounted\n");
-    }
+
+  const lock = {
+    repo: "JamesGZM/mpm-core",
+    version: "0.2.0",
+    filename: "mpm-core-0.2.0.zip",
+    size: 12345,
+    sha256: "a".repeat(64),
+    releaseUrl: "https://github.com/JamesGZM/mpm-core/releases/download/v0.2.0/mpm-core-0.2.0.zip"
+  };
+  const catalog = {
+    schema: 1,
+    mods: [
+      {
+        id: "mpm-core",
+        repo: lock.repo,
+        version: `v${lock.version}`,
+        package: {
+          filename: lock.filename,
+          size: lock.size,
+          sha256: lock.sha256
+        }
+      }
+    ]
+  };
+  await mkdir(path.join(tmp, "catalog"), {recursive: true});
+  await mkdir(path.join(tmp, "mods", "sample-game"), {recursive: true});
+  await writeFile(path.join(tmp, "catalog", "mpm-core-lock.json"), JSON.stringify(lock, null, 2));
+  await writeFile(path.join(tmp, "catalog", "mods.json"), JSON.stringify(catalog, null, 2));
+  await writeFile(path.join(tmp, "mods", "sample-game", "main.gd"), "extends Node\n");
+
+  assert.deepEqual(await checkMpmCoreLockParity(tmp), []);
+
+  await writeFile(path.join(tmp, "mods", "sample-game", "team_support.gd"), "extends RefCounted\n");
+  await writeFile(path.join(tmp, "mods", "sample-game", "override_game.gd"), "extends Node\n");
+  await mkdir(path.join(tmp, "mods", "_shared"), {recursive: true});
+  await mkdir(path.join(tmp, "mods", "mpm-core"), {recursive: true});
+  catalog.mods[0].package.sha256 = "b".repeat(64);
+  await writeFile(path.join(tmp, "catalog", "mods.json"), JSON.stringify(catalog, null, 2));
+
+  const errs = await checkMpmCoreLockParity(tmp);
+  assert.ok(errs.some(e => e.includes("mods/mpm-core")));
+  assert.ok(errs.some(e => e.includes("mods/_shared")));
+  assert.ok(errs.some(e => e.includes("sha256")));
+  assert.ok(errs.some(e => e.includes("team_support.gd")));
+  assert.ok(errs.some(e => e.includes("override_game.gd")));
+});
+
+test("resolveMpmCoreDir honors MPM_CORE_DIR override and verifies cache stamps", async t => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "mpm-core-resolve-"));
+  t.after(() => rm(tmp, {recursive: true, force: true}));
+
+  const prevOverride = process.env.MPM_CORE_DIR;
+  t.after(() => {
+    if (prevOverride === undefined) delete process.env.MPM_CORE_DIR;
+    else process.env.MPM_CORE_DIR = prevOverride;
+  });
+
+  const overrideDir = path.join(tmp, "override-core");
+  await mkdir(overrideDir, {recursive: true});
+  await writeFile(path.join(overrideDir, "mod.json"), '{"id":"mpm-core","version":"0.2.0"}\n');
+  process.env.MPM_CORE_DIR = overrideDir;
+  assert.equal(await resolveMpmCoreDir({rootDir: tmp, allowDownload: false}), overrideDir);
+
+  process.env.MPM_CORE_DIR = path.join(tmp, "missing-core");
+  await assert.rejects(() => resolveMpmCoreDir({rootDir: tmp, allowDownload: false}), /does not contain mod\.json/);
+
+  delete process.env.MPM_CORE_DIR;
+  const sha = "c".repeat(64);
+  await mkdir(path.join(tmp, "catalog"), {recursive: true});
+  await writeFile(path.join(tmp, "catalog", "mpm-core-lock.json"), JSON.stringify({
+    repo: "JamesGZM/mpm-core",
+    version: "0.2.0",
+    filename: "mpm-core-0.2.0.zip",
+    size: 100,
+    sha256: sha,
+    releaseUrl: "https://example.invalid/mpm-core-0.2.0.zip"
+  }));
+  const cacheDir = path.join(tmp, ".cache", "mpm-core", "0.2.0");
+  await mkdir(cacheDir, {recursive: true});
+  await writeFile(path.join(cacheDir, "mod.json"), '{"id":"mpm-core","version":"0.2.0"}\n');
+  await writeFile(path.join(cacheDir, ".sha256"), `${sha}\n`);
+  assert.equal(await resolveMpmCoreDir({rootDir: tmp, allowDownload: false}), cacheDir);
+
+  await writeFile(path.join(cacheDir, ".sha256"), `${"d".repeat(64)}\n`);
+  await assert.rejects(() => resolveMpmCoreDir({rootDir: tmp, allowDownload: false}), /downloads disabled/);
+
+  assert.equal(normalizeZipEntryPath("mod.json"), "mod.json");
+  assert.equal(normalizeZipEntryPath("sub/file.gd"), "sub/file.gd");
+  for (const unsafe of [".", "./", "..", "../escape.gd", "/etc/passwd", "C:\\win.gd", "bad\0name.gd"]) {
+    assert.throws(() => normalizeZipEntryPath(unsafe), /Unsafe ZIP entry path/, unsafe);
   }
-  assert.deepEqual(await checkSharedModParity(tmp), []);
-  await writeFile(path.join(tmp, SHARED_MOD_SYNC_SPEC[0].targets[0]), "drifted\n");
-  assert.match((await checkSharedModParity(tmp))[0], /out of sync/);
-  const updated = await syncSharedModFiles(tmp);
-  assert.deepEqual(updated, [SHARED_MOD_SYNC_SPEC[0].targets[0]]);
-  assert.deepEqual(await checkSharedModParity(tmp), []);
 });

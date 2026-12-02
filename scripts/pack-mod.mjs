@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readMpmCoreLock } from "./mpm-core-resolver.mjs";
 
 const DEFAULT_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const CRC_TABLE = (() => {
@@ -22,57 +23,6 @@ export const EXCLUDED_PATTERNS = [
   "*_scene.tscn",
   "*.sh",
   "*.md"
-];
-
-export const SHARED_MOD_SYNC_SPEC = [
-  {
-    source: "mods/_shared/minigame-hub/override_game.gd",
-    targets: [
-      "mods/bubble-blitz/override_game.gd",
-      "mods/mpm-core/override_game.gd",
-      "mods/roller-carnival/override_game.gd",
-      "mods/spike-ring/override_game.gd"
-    ]
-  },
-  {
-    source: "mods/_shared/minigame-hub/override_local_game.gd",
-    targets: [
-      "mods/bubble-blitz/override_local_game.gd",
-      "mods/mpm-core/override_local_game.gd",
-      "mods/roller-carnival/override_local_game.gd",
-      "mods/spike-ring/override_local_game.gd"
-    ]
-  },
-  {
-    source: "mods/_shared/minigame-hub/override_picker.gd",
-    targets: [
-      "mods/bubble-blitz/override_picker.gd",
-      "mods/mpm-core/override_picker.gd",
-      "mods/roller-carnival/override_picker.gd",
-      "mods/spike-ring/override_picker.gd"
-    ]
-  },
-  {
-    source: "mods/_shared/minigame-hub/override_playlist.gd",
-    targets: [
-      "mods/bubble-blitz/override_playlist.gd",
-      "mods/mpm-core/override_playlist.gd",
-      "mods/roller-carnival/override_playlist.gd",
-      "mods/spike-ring/override_playlist.gd"
-    ]
-  },
-  {
-    source: "mods/_shared/team-support/team_support.gd",
-    targets: [
-      "mods/bomb-cart/team_support.gd",
-      "mods/bonus-standoff/team_support.gd",
-      "mods/bubble-blitz/team_support.gd",
-      "mods/core-heist/team_support.gd",
-      "mods/roller-carnival/team_support.gd",
-      "mods/spike-ring/team_support.gd",
-      "mods/voltage-greed/team_support.gd"
-    ]
-  }
 ];
 
 export function isSkippedEntry(name) {
@@ -237,28 +187,7 @@ export async function packMod(modId, rootDir = DEFAULT_ROOT) {
   };
 }
 
-export async function syncSharedModFiles(rootDir = DEFAULT_ROOT) {
-  const updated = [];
-  for (const { source, targets } of SHARED_MOD_SYNC_SPEC) {
-    const srcBytes = toLf(await readFile(path.join(rootDir, source)));
-    for (const relTarget of targets) {
-      const targetPath = path.join(rootDir, relTarget);
-      let curBytes = null;
-      try {
-        curBytes = toLf(await readFile(targetPath));
-      } catch {
-        curBytes = null;
-      }
-      if (!curBytes || !srcBytes.equals(curBytes)) {
-        await writeFile(targetPath, srcBytes);
-        updated.push(relTarget);
-      }
-    }
-  }
-  return updated;
-}
-
-async function verifyCatalogParity(packed, rootDir) {
+export async function verifyCatalogParity(packed, rootDir = DEFAULT_ROOT) {
   const catalog = JSON.parse(await readFile(path.join(rootDir, "catalog/mods.json"), "utf8"));
   for (const item of packed) {
     const entry = catalog.mods.find(mod => mod.id === item.id);
@@ -274,13 +203,23 @@ async function verifyCatalogParity(packed, rootDir) {
       `${item.id}: adapter.requiredFiles must match packed runtime files`
     );
   }
+
+  const lock = await readMpmCoreLock(rootDir);
+  const mpmCore = catalog.mods.find(mod => mod.id === "mpm-core");
+  assert.ok(mpmCore, "catalog/mods.json is missing mpm-core");
+  const expectedVersion = lock.version.startsWith("v") ? lock.version : `v${lock.version}`;
+  assert.equal(mpmCore.repo, lock.repo, "mpm-core: repo mismatch with catalog/mpm-core-lock.json");
+  assert.equal(mpmCore.version, expectedVersion, "mpm-core: version mismatch with catalog/mpm-core-lock.json");
+  assert.ok(mpmCore.package, "mpm-core: expected package metadata in catalog/mods.json");
+  assert.equal(mpmCore.package.filename, lock.filename, "mpm-core: package filename mismatch with lock");
+  assert.equal(mpmCore.package.size, lock.size, "mpm-core: package size mismatch with lock");
+  assert.equal(mpmCore.package.sha256, lock.sha256, "mpm-core: package sha256 mismatch with lock");
 }
 
 async function main() {
   const args = process.argv.slice(2);
   let all = false;
   let verifyCatalog = false;
-  let syncShared = false;
   let outDir = "";
   const modIds = [];
 
@@ -288,7 +227,6 @@ async function main() {
     const arg = args[i];
     if (arg === "--all") all = true;
     else if (arg === "--verify-catalog") verifyCatalog = true;
-    else if (arg === "--sync-shared") syncShared = true;
     else if (arg === "--out") {
       outDir = args[++i] || "";
       assert.ok(outDir, "--out requires a directory path");
@@ -296,14 +234,6 @@ async function main() {
       modIds.push(arg);
     } else {
       throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-
-  if (syncShared) {
-    const updated = await syncSharedModFiles(DEFAULT_ROOT);
-    if (!all && modIds.length === 0) {
-      process.stdout.write(JSON.stringify({ synced: updated }, null, 2) + "\n");
-      return;
     }
   }
 

@@ -8,7 +8,7 @@
 
 ## Context
 
-Following [ADR-017](ADR-017-modular-boundaries-and-core-runtime.md) Phases 1–3, the repository has clean Rust/UI module boundaries, shared `mods/_shared/` templates, declarative `requires` dependency management, and the [`mpm-core`](../../../mods/mpm-core/README.md) (`v0.1.0`, `priority: -100`) runtime library. However, authoring a fourth first-party minigame or opening modding to external contributors still suffers from four developer-experience gaps:
+Following [ADR-017](ADR-017-modular-boundaries-and-core-runtime.md) Phases 1–3, the repository has clean Rust/UI module boundaries, shared `mods/_shared/` templates, declarative `requires` dependency management, and the [`mpm-core`](https://github.com/JamesGZM/mpm-core) (`v0.1.0`, `priority: -100`) runtime library. However, authoring a fourth first-party minigame or opening modding to external contributors still suffers from four developer-experience gaps:
 
 1. **Per-mod boilerplate (~250–350 lines)**: Each minigame duplicates `_register_mod_scripts`, `_register_into_hub`, `_install_hub_overrides`, `_apply_cached_override`, `official_minigame.gd`, and pool warmup boilerplate.
 2. **Manual authoring & catalog chores**: Creating a new mod requires manually authoring 7–10 files, picking unused `order` / `assetId` / `TARGET_SLOT_ID` numbers, syncing `catalog/mods.json`, and updating 4 README tables.
@@ -31,7 +31,7 @@ Rather than inventing an SDK from scratch, we adapt proven patterns from mature 
 
 Introduce a **Four-Layer Lightweight MPM Mod SDK** built strictly on Node 22 built-ins, `mpm-core`, and GDScript:
 
-1. **Layer 1 — Runtime SDK (`mods/mpm-core/`)**:
+1. **Layer 1 — Runtime SDK (`mpm-core`, extracted to standalone MIT [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) per [ADR-020](ADR-020-standalone-mpm-core-sdk.md))**:
    - Provide `MpmMinigamePlugin` / `core.register_minigame(spec)` so a minigame `main.gd` declares metadata, trilingual briefing/controls, and stage script without copying hub glue.
    - Provide reusable `MpmFxPool` (persistent pool + in-frustum warmup) and `MpmTeamSupport` bridges alongside `event_bus`, `locale`, and `lobby_ui` Coordinator v2.
    - Extend Hub v2 to allocate dynamic high-ID slots (`>= 1000`) mapped by `mod_id`, eliminating hardcoded `MinigameIdentifier` slot collisions.
@@ -51,8 +51,8 @@ Introduce a **Four-Layer Lightweight MPM Mod SDK** built strictly on Node 22 bui
 | --- | --- | --- |
 | **SDK-1** | Formal API contract (`mod-sdk.md`) + Static Mod Linter (`scripts/mod-lint.mjs` in `check:architecture`) | **Completed & Verified** (`tests/architecture/mod-lint.test.mjs`, `npm run check:architecture`) |
 | **SDK-2** | Shared Godot Test Harness (`tests/mods/_harness/`) + `scripts/mod-cli.mjs` (`new` / `check` / `catalog-sync`) | **Completed & Verified** (`tests/contracts/mod-cli.test.mjs`, `tests/mods/harness.test.mjs`) |
-| **SDK-3** | `mpm-core` Runtime SDK (`register_minigame(spec)`, `MpmFxPool`, Hub v2 dynamic slots `>= 1000`) | **Completed & Verified** (`tests/mods/mpm-core.test.mjs`; Windows Steam `v2.1.2` physical test pending) |
-| **SDK-4** | Method-level hook chain (`hook_chain.gd` in `mpm-core`) + first-party minigame `mpm-core` migration | **Completed & Headless Verified** (`tests/mods/mpm-core.test.mjs`, `roller-carnival` / `bubble-blitz` / `spike-ring` declare `requires: ["mpm-core"]`) |
+| **SDK-3** | `mpm-core` Runtime SDK (`register_minigame(spec)`, `MpmFxPool`, Hub v2/v3 dynamic slots `>= 1000`) | **Completed & Verified** (runtime suite migrated to standalone `JamesGZM/mpm-core/tests/mpm-core.test.mjs` per [ADR-020](ADR-020-standalone-mpm-core-sdk.md)) |
+| **SDK-4** | Method-level hook chain (`hook_chain.gd` in `mpm-core`) + first-party minigame `mpm-core` migration | **Completed & Verified** (`JamesGZM/mpm-core/tests/mpm-core.test.mjs`; all 7 first-party minigames depend on `mpm-core >= v0.2.0`) |
 
 ## Alternatives Considered
 

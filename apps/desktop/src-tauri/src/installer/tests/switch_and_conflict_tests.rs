@@ -77,6 +77,8 @@ fn l1_powershell_patcher_installs_and_removes_backup_sidecar_on_uninstall() {
         verified: true,
         requires: Vec::new(),
         role: None,
+        min_app_version: None,
+        min_loader_api: None,
         package: Some(PackageSpec {
             asset_id: "517871491".into(),
             filename: "MachineParty_Broadcast8P_Freecam_OneClick_Patcher_v0_91_BuiltIn120Fps.zip"
@@ -568,6 +570,8 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
             adapter: None,
             requires: Vec::new(),
             role: None,
+            min_app_version: None,
+            min_loader_api: None,
         };
         crate::catalog::legacy_entry(&item).unwrap()
     };

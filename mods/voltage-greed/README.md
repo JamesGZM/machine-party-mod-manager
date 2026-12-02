@@ -1,6 +1,6 @@
 # Voltage Greed (`voltage-greed` / 高壓績效)
 
-Close-up theatrical 2–8+ player push-your-luck industrial minigame (`both` mode: FFA + native [`team-party`](../team-party/README.md), `allow_local_couch = false`) built on [`mpm-core`](../mpm-core/README.md) (`minigame_sdk` Hub v2 dynamic slot `>= 1000`).
+Close-up theatrical 2–8+ player push-your-luck industrial minigame (`both` mode: FFA + native [`team-party`](../team-party/README.md), `allow_local_couch = false`) built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000` & `create_team_support()`).
 
 ![Voltage Greed cover](../../catalog/covers/voltage-greed.png)
 
@@ -36,16 +36,15 @@ Close-up theatrical 2–8+ player push-your-luck industrial minigame (`both` mod
 
 | File | Purpose |
 | --- | --- |
-| `mod.json` | Manifest (`id: "voltage-greed"`, `requires: ["mpm-core"]`) |
+| `mod.json` | Manifest (`id: "voltage-greed"`, `minLoaderApi: 2`, `requires: ["mpm-core"]`, `mpm-core >= 0.2.0`) |
 | `main.gd` | MPML v2 entry registering scripts & `"both"` admission into `mpm-core` |
 | `official_minigame.gd` | Official `Minigame` signal/RPC lifecycle adapter |
 | `config.gd` | Balance constants, 2–8P seating/camera geometry, team & player palette |
-| `voltage_greed_game.gd` | Host-authoritative 3-round simulation, 2-life execution, events, post-FX & 20 Hz snapshots |
+| `voltage_greed_game.gd` | Host-authoritative 3-round simulation, 2-life execution, events, post-FX, 20 Hz snapshots & `mpm-core` `create_team_support()` integration |
 | `arena_meshes.gd` | Enclosed *Green Pea*-style chamber, forward-facing electric chairs & `y=0.92` riser, rear-center transformer dial, CRT, Penalty Arc Emitter & icon |
 | `fx_pool.gd` | Pre-allocated spark/arc/char/blood FX pools with frustum warmup |
 | `hud_ui.gd` | Opening `YOU` bracket, `3-2-1-GO!`, Factory Monitor banner, bottom-center 0px key legend & summary |
 | `ai_controller.gd` | Archetype-driven AI (`Cautious Clerk`, `Greedy Gambler`, `Chaos Saboteur`) |
-| `team_support.gd` | Synced from `mods/_shared/team-support/team_support.gd` |
 | `self_test.gd` | Deterministic headless `--self-test`, `--smoke-test`, and `--capture-screenshot` staging |
 
 ## Local Testing

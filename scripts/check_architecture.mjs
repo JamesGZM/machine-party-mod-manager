@@ -2,8 +2,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { SHARED_MOD_SYNC_SPEC } from "./pack-mod.mjs";
 import { formatModLintIssues, lintAllMods } from "./mod-lint.mjs";
+import { readMpmCoreLock } from "./mpm-core-resolver.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const excluded = new Set(["node_modules", "target", "gen", "dist", "icons", "images"]);
@@ -45,31 +45,97 @@ async function walk(directory) {
   return found;
 }
 
-function normalizeLf(text) {
-  return text.replace(/\r\n/g, "\n");
+async function pathExists(targetPath) {
+  try {
+    await fs.access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export async function checkSharedModParity(rootDir = root) {
-  const errors = [];
-  for (const { source, targets } of SHARED_MOD_SYNC_SPEC) {
-    let expected = null;
-    try {
-      expected = normalizeLf(await fs.readFile(path.join(rootDir, source), "utf8"));
-    } catch {
-      errors.push(`${source}: missing shared canonical file`);
-      continue;
+async function collectModFiles(dir) {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    if (entry.name.startsWith(".") || entry.isSymbolicLink()) continue;
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...await collectModFiles(abs));
+    } else if (entry.isFile()) {
+      files.push(abs);
     }
-    for (const target of targets) {
-      try {
-        const actual = normalizeLf(await fs.readFile(path.join(rootDir, target), "utf8"));
-        if (actual !== expected) {
-          errors.push(`${target}: out of sync with ${source} (run \`node scripts/pack-mod.mjs --sync-shared\`)`);
+  }
+  return files;
+}
+
+export async function checkMpmCoreLockParity(rootDir = root) {
+  const errors = [];
+
+  for (const retiredDir of ["mods/mpm-core", "mods/_shared"]) {
+    if (await pathExists(path.join(rootDir, retiredDir))) {
+      errors.push(`${retiredDir}: must not exist; mpm-core is consumed externally via catalog/mpm-core-lock.json`);
+    }
+  }
+
+  let lock = null;
+  try {
+    lock = await readMpmCoreLock(rootDir);
+  } catch (err) {
+    errors.push(`catalog/mpm-core-lock.json: ${err.message}`);
+  }
+
+  let catalog = null;
+  try {
+    catalog = JSON.parse(await fs.readFile(path.join(rootDir, "catalog/mods.json"), "utf8"));
+  } catch (err) {
+    errors.push(`catalog/mods.json: ${err.message}`);
+  }
+
+  if (lock && catalog && Array.isArray(catalog.mods)) {
+    const entry = catalog.mods.find(mod => mod.id === "mpm-core");
+    if (!entry) {
+      errors.push("catalog/mods.json: missing mpm-core entry");
+    } else {
+      const expectedVersion = lock.version.startsWith("v") ? lock.version : `v${lock.version}`;
+      if (entry.repo !== lock.repo) {
+        errors.push(`catalog/mods.json: mpm-core repo '${entry.repo}' does not match lock '${lock.repo}'`);
+      }
+      if (entry.version !== expectedVersion) {
+        errors.push(`catalog/mods.json: mpm-core version '${entry.version}' does not match lock '${expectedVersion}'`);
+      }
+      if (!entry.package) {
+        errors.push("catalog/mods.json: mpm-core missing package metadata");
+      } else {
+        if (entry.package.filename !== lock.filename) {
+          errors.push(`catalog/mods.json: mpm-core filename '${entry.package.filename}' does not match lock '${lock.filename}'`);
         }
-      } catch {
-        errors.push(`${target}: missing shared copy synced from ${source}`);
+        if (entry.package.size !== lock.size) {
+          errors.push(`catalog/mods.json: mpm-core size '${entry.package.size}' does not match lock '${lock.size}'`);
+        }
+        if (entry.package.sha256 !== lock.sha256) {
+          errors.push(`catalog/mods.json: mpm-core sha256 '${entry.package.sha256}' does not match lock '${lock.sha256}'`);
+        }
       }
     }
   }
+
+  const modsDir = path.join(rootDir, "mods");
+  if (await pathExists(modsDir)) {
+    const dirents = await fs.readdir(modsDir, { withFileTypes: true });
+    for (const dirent of dirents) {
+      if (!dirent.isDirectory() || dirent.name.startsWith(".")) continue;
+      const modFiles = await collectModFiles(path.join(modsDir, dirent.name));
+      for (const abs of modFiles) {
+        const base = path.basename(abs);
+        if (base === "team_support.gd" || /^override_.*\.gd$/.test(base)) {
+          const rel = path.relative(rootDir, abs).split(path.sep).join("/");
+          errors.push(`${rel}: duplicate shared runtime file must come from mpm-core instead of mods/${dirent.name}`);
+        }
+      }
+    }
+  }
+
   return errors;
 }
 
@@ -78,7 +144,7 @@ export async function checkArchitecture() {
     .filter(file => file !== "scripts/check_architecture.mjs" && !file.startsWith("tests/architecture/"));
   const errors = [];
   for (const file of files) errors.push(...checkSource(file, await fs.readFile(path.join(root, file), "utf8")));
-  errors.push(...await checkSharedModParity(root));
+  errors.push(...await checkMpmCoreLockParity(root));
   const modLint = await lintAllMods(root);
   errors.push(...formatModLintIssues(modLint.issues));
   return {files: files.length, errors};

@@ -1,6 +1,5 @@
 """Verify the loader mounts the resource-tree entry before game autoloads."""
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -24,12 +23,13 @@ with TemporaryDirectory() as temp:
         overlay.writestr("probe.gd.remap", '[remap]\npath="res://probe.gd"\n')
     executable = shutil.which(sys.argv[1])
     assert executable, "Requested Godot binary is missing"
-    # Bootstrap discovers mods beside the running executable.
+    # Bootstrap discovers mods beside the running executable. Always copy so macOS APFS
+    # hard-link vnode caches cannot resolve OS.get_executable_path() back to the source bundle.
     godot = base / Path(executable).name
-    try:
-        os.link(executable, godot)
-    except OSError:
-        shutil.copy2(executable, godot)
+    shutil.copy2(executable, godot)
+    if sys.platform == "darwin":
+        subprocess.run(["codesign", "--force", "--sign", "-", str(godot)],
+                       check=True, capture_output=True)
     with ZipFile(base / "fixture.zip", "w") as game:
         game.write(ASSETS / "mpm_bootstrap.gd", "bootstrap.gd")
         game.writestr("project.godot", 'config_version=5\n[application]\nrun/main_scene="res://main.tscn"\n'

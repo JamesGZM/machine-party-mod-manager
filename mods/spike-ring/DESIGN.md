@@ -222,11 +222,7 @@ FUNC commit(cand):
 | --- | --- | --- |
 | `mod.json` | ✅ | 模组清单 `spike-ring` / `0.1.0` / `main.gd` |
 | `main.gd` | ✅ | 入口：hub 注册（**真实槽位 BurnRecycle = 17**）、场景/图标替换原版资源、三语文案、脚本注册、场景打包、默认歌单条目 |
-| `official_minigame.gd` | ✅ | 原样复用模板：官方 `Minigame` 子类，`initialize` / `player_loaded` / `host_loaded` / `_finish` |
-| `override_game.gd` | ✅ | **原样复制**（与 `bubble-blitz`、`roller-carnival` 字节一致）通用 hub 驱动 |
-| `override_local_game.gd` | ✅ | 同上 |
-| `override_playlist.gd` | ✅ | 同上 |
-| `override_picker.gd` | ✅ | 同上 |
+| `official_minigame.gd` | ✅ | 原样复用模板：官方 `Minigame` 子类，`initialize` / `player_loaded` / `host_loaded` / `_finish`（Hub v3 覆写脚本与 `team_support` 现已统一由外部 [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` 提供，不再随本模组重复打包） |
 | `config.gd` | ✅ | **新写**：参数表、难度曲线、轮次配置、几何/网格/计分工具 |
 | `arena_meshes.gd` | ✅ | 复制模板 1084 行（角色 rig、材质、字体、动画、PCK 挂载）+ **追加**圆形场地/机关/图标/外围工厂环境函数；角色缩放与名牌高度参数化 |
 | `spike_ring_game.gd` | ✅ | **新写**：状态机、3s 准备、60s 计时、推人、机关生成器 + 安全生成器、出局、计分、结算、RPC 同步、HUD、`--self-test` |

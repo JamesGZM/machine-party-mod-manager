@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { resolveMpmCoreDir } from "../../scripts/mpm-core-resolver.mjs";
 
 const local = p => fileURLToPath(new URL(p, import.meta.url));
 const bundled = local("../../.agent/mod-dev/tools/Godot.app/Contents/MacOS/Godot");
@@ -17,9 +18,10 @@ test("bomb-cart integrates with mpm-core 2-4 team admission gating and team-part
   const project = await mkdtemp(path.join(os.tmpdir(), "bomb-cart-team-"));
   t.after(() => rm(project, { recursive: true, force: true }));
 
+  const mpmCoreDir = await resolveMpmCoreDir();
   for (const modId of ["mpm-core", "team-party", "bomb-cart"]) {
     await mkdir(path.join(project, "mods", modId), { recursive: true });
-    const srcDir = local(`../../mods/${modId}`);
+    const srcDir = modId === "mpm-core" ? mpmCoreDir : local(`../../mods/${modId}`);
     for (const name of await readdir(srcDir)) {
       if (name.endsWith(".gd") || name === "mod.json") {
         await copyFile(path.join(srcDir, name), path.join(project, "mods", modId, name));

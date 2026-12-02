@@ -106,8 +106,7 @@ mods/core-heist/
 ├── ai_controller.gd         # lobby-bots 协作与抄家 AI
 ├── fx_pool.gd               # 基于 mpm-core.create_fx_pool() 的特效／火花／共振池
 ├── hud_ui.gd                # 叙事优先 HUD：左上无框比分、YOU 定位标、大号倒数与 CRT 共振条
-├── team_support.gd          # 复制自 mods/_shared/team-support/team_support.gd
-├── self_test.gd             # --self-test 无头逻辑验证
+├── self_test.gd             # --self-test 无头逻辑验证（组队辅助在运行时经 mpm-core.create_team_support() 获取）
 └── README.md                # 模组说明文档
 ```
 

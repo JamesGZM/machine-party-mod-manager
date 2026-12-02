@@ -2,7 +2,7 @@
 
 [English](../../en/development/mod-development.md) · **简体中文** · [繁體中文](../../zh-TW/development/mod-development.md)
 
-本规范适用于在本仓库 [`mods/`](../../../mods/README.md) 目录下开发和维护的**第一方自研模组**；公开运行时契约与 SDK 工具链规划见[模组 SDK 参考手册](mod-sdk.md)与 [ADR-018](../architecture/ADR-018-mod-development-sdk.md)。第三方社区模组遵循[候选模组与收录规范](../catalog/mods.md)的上游发布审核流程；两者均通过同一套 Cloudflare R2 与目录 Worker 流水线分发（见[正式目录交付方案](../catalog/delivery.md)、[ADR-009](../architecture/ADR-009-bundled-first-party-mods.md)）。
+本规范适用于在本仓库 [`mods/`](../../../mods/README.md) 目录下开发和维护的**第一方自研模组**；公开运行时契约、`mpm-core` `v0.2.0` 服务（`create_team_support()`、Hub v3、`MpmFxPool`）与 SDK 工具链详见[模组 SDK 参考手册](mod-sdk.md)、独立 MIT 官方 SDK 仓库 [`https://github.com/JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)，以及 [ADR-018](../architecture/ADR-018-mod-development-sdk.md) / [ADR-019](../architecture/ADR-019-version-compatibility-contracts.md) / [ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)。第三方社区模组遵循[候选模组与收录规范](../catalog/mods.md)的上游发布审核流程；两者均通过同一套 Cloudflare R2 与目录 Worker 流水线分发（见[正式目录交付方案](../catalog/delivery.md)、[ADR-009](../architecture/ADR-009-bundled-first-party-mods.md)）。
 
 ## 1. 适用范围与设计原则
 
@@ -30,22 +30,29 @@
 {
   "id": "roller-carnival",
   "name": "Roller Carnival (滾筒嘉年華)",
-  "version": "0.1.0",
+  "version": "0.1.16",
   "authors": ["MachineParty Mod Team"],
   "entry": "main.gd",
   "priority": 0,
-  "requires": []
+  "minLoaderApi": 2,
+  "requires": ["mpm-core"],
+  "requireVersions": {
+    "mpm-core": {
+      "minVersion": "0.2.0"
+    }
+  }
 }
 ```
 
 - `id`：必须与目录名 `mods/<id>/` 及 [`catalog/mods.json`](../../../catalog/mods.json) 中的 `id` 完全一致。
-- `version`：不带前导 `v` 的语义版本号（如 `"0.1.0"`）；契约测试会强制检查 `"v" + manifest.version === catalogEntry.version`。
+- `version`：不带前导 `v` 的语义版本号（如 `"0.1.16"`）；契约测试会强制检查 `"v" + manifest.version === catalogEntry.version`。
 - `entry`：指向同目录下存在、且继承自 `Node` 的入口 GDScript 相对路径。
-- `priority` / `requires` / 可选 `enabled`：决定 `mpm_bootstrap.gd` 加载顺序（按 `priority` 升序、再按 `id` 字典序，并做依赖拓扑排序）。
+- `minLoaderApi`：可选整型，声明所需最低内置加载器 API 版本（`API_VERSION = 2`）；不满足时 `mpm_bootstrap.gd` v7 会在 `user://modloader.log` 记录清晰原因并跳过，不阻塞健康同级模组（[ADR-019](../architecture/ADR-019-version-compatibility-contracts.md)）。
+- `priority` / `requires` / `requireVersions` / 可选 `enabled`：决定 `mpm_bootstrap.gd` 加载顺序与运行期版本校验（按 `priority` 升序、再按 `id` 字典序，并做依赖拓扑排序）。为兼容外部 `MachinePartyModLoader.exe`，保持 `"requires"` 为纯字符串 ID 数组，将可选的 `minVersion` / `maxVersion` 区间声明在同级 `"requireVersions"` 中。
 
 ## 3. 内置加载器运行时 API 与游戏接入规范
 
-内置引导脚本（`LOADER_VERSION = "6"`、`API_VERSION = 2`）作为首项 `autoload/ModLoader`（`*res://modloader/bootstrap.gd`）在游戏脚本加载前运行，并与外部 `MachinePartyModLoader.exe` 保持 API v2 兼容。桌面管理器在 `mods/.mpm-state.json` 中记录已禁用的模组，加载器会在启动扫描时跳过它们而无需修改 `mod.json`。
+内置引导脚本（`LOADER_VERSION = "7"`、`API_VERSION = 2`）作为首项 `autoload/ModLoader`（`*res://modloader/bootstrap.gd`）在游戏脚本加载前运行，并与外部 `MachinePartyModLoader.exe` 保持 API v2 兼容。桌面管理器在 `mods/.mpm-state.json` 中记录已禁用的模组，加载器会在启动扫描时跳过它们而无需修改 `mod.json`。第一方小游戏统一在运行时消费外部 MIT 仓库 [`mpm-core`](https://github.com/JamesGZM/mpm-core)（`>= v0.2.0`）提供的 Hub v3 覆写与 `create_team_support()`，不再在各自目录中拷贝重复脚本（[ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)）。
 
 ### 生命周期回调
 
@@ -110,6 +117,7 @@
    - **可选 R2 封面图规范**：若提供 `catalog/covers/<id>.<ext>`，则在条目中声明 `"cover": { "filename": "<id>.<ext>", "contentType": "image/png" | "image/webp" | "image/jpeg", "size": <字节数>, "sha256": "<64位十六进制>" }`（上限 4 MiB，推荐 `1280×720` 16:9）。禁止将模组封面放入 `apps/desktop/ui/images/`（该目录仅保留应用自身图标如 `logo.svg`）。省略 `cover` 完全合法，卡片会自动显示标题占位（[ADR-016](../architecture/ADR-016-r2-mod-covers.md)）。
    - 同一仓库的新增模组使用 `"inventoryById": true` 建立独立安装记录，见 [ADR-010](../architecture/ADR-010-shared-repository-mods.md)。
    - 填写 `"package"`：唯一数字字符串 `assetId`（如 `"1001"`）、`scripts/pack-mod.mjs` 输出的 `filename`、`size`、`sha256`，以及 `"mirrorApproved": true`。
+   - 按需填写可选兼容性约束：`"minAppVersion"`（最低管理器版本）、`"minLoaderApi"`（最低内置加载器 API，如 `2`），以及 `"requires"` 中可选的 `"minVersion"` / `"maxVersion"`（[ADR-019](../architecture/ADR-019-version-compatibility-contracts.md)）。
    - 设置 `supportedGameVersions` 与对应桌面预览版号的 `windowsPreview`，通过 Tier 3 前保持 `"verified": false`。
    - 配置 `adapter`：`kind: "loader-files"`、`platforms: ["windows"]`、`target: "pckDir"`、`touches: ["mods"]`、`exclusive: "loader"`、`autoLoader: true`、`upstreamUninstall: false`、原版 `baseline` 指纹以及精确对应的 `requiredFiles` 列表。
    - 补全 `zh-CN`、`zh-TW`、`en` 三语的 `name`、`summary`、`detail` 与 `aliases`。
@@ -144,6 +152,8 @@
 
 - [ADR-009：自研模组、R2 确定性打包与自管加载器规范](../architecture/ADR-009-bundled-first-party-mods.md)
 - [ADR-016：基于 R2 图床的可选模组封面规范](../architecture/ADR-016-r2-mod-covers.md)
+- [ADR-019：双层版本兼容性契约](../architecture/ADR-019-version-compatibility-contracts.md)
+- [ADR-020：独立 MIT `mpm-core` SDK 仓库与主仓消费迁移](../architecture/ADR-020-standalone-mpm-core-sdk.md)
 - [ADR-005：安装事务与原版游戏校验恢复](../architecture/ADR-005-install-transactions.md)
 - [ADR-007：模组适配器与 macOS 模拟验证层级](../architecture/ADR-007-mod-adapters.md)
-- [正式目录交付方案](../catalog/delivery.md) · [开发指南](README.md) · [自研模组目录索引](../../../mods/README.md) · [滚筒嘉年华 README](../../../mods/roller-carnival/README.md)
+- [`JamesGZM/mpm-core` MIT SDK 仓库](https://github.com/JamesGZM/mpm-core) · [正式目录交付方案](../catalog/delivery.md) · [开发指南](README.md) · [自研模组目录索引](../../../mods/README.md) · [滚筒嘉年华 README](../../../mods/roller-carnival/README.md)

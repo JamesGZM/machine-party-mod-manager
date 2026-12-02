@@ -4,6 +4,12 @@
 
 記錄對玩家與貢獻者有影響的變化。版本號與桌面 App 一致。
 
+## 0.2.9 — 2026-12-02
+
+- **桌面端 `v0.2.9` 與內建載入器 `v7`**：引入雙層版本相容性契約（[ADR-019](architecture/ADR-019-version-compatibility-contracts.md)）—— 執行期 `mpm_bootstrap.gd` v7 校驗 `minLoaderApi` 以及相依模組的 `minVersion`/`maxVersion` 區間（支援 `requireVersions` 與物件形式 `requires`），僅略過不相容模組而不影響其餘正常模組；桌面管理器於下載與安裝前預檢 `minAppVersion`、`minLoaderApi` 與 `maxVersion`，並在需要新版管理器時直接引導玩家前往檢查更新。
+- **獨立 MIT `mpm-core` `v0.2.0` SDK**：將 `mpm-core` 拆分為獨立的 MIT 授權倉庫 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)（[ADR-020](architecture/ADR-020-standalone-mpm-core-sdk.md)），將共享 `team_support` 與多小遊戲中心 Hub v3 整併至 `mpm-core v0.2.0`，並配套提供開箱範本、無頭 Godot 測試框架、靜態檢查器、確定性打包工具與三語開發文件。
+- **目錄 `2026-12-02.1-mpml1`**：將 `mpm-core` 升級至 **`v0.2.0`**，並將全部 7 個第一方小遊戲——**滾筒嘉年華（`v0.1.16`）**、**泡泡爆破（`v0.1.10`）**、**尖刺圓環（`v0.1.8`）**、**能源搶奪戰（`v0.1.5`）**、**炸彈推車（`v0.1.5`）**、**高壓績效（`v0.1.3`）** 與 **暗槍分紅（`v0.1.3`）**——統一遷移至 `mpm-core >= v0.2.0`，徹底移除各模組內重複維護的 `override_*.gd` 與 `team_support.gd`。
+
 ## 0.2.8 — 2026-11-29
 
 - **桌面端 `v0.2.8`**：支援自動升級已安裝但過期的隱藏 `library` 依賴（含 `mpm-core`），即使 `minVersion` 未調高也會觸發；統一多路徑傳遞依賴的最高 `minVersion`；在 `install_mod` 切換期間偵測舊版 Overtime `pck` 衝突；並在切換遊戲檔案前執行依賴預檢與未登記殘留目錄清理。

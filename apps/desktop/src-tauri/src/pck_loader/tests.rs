@@ -360,8 +360,14 @@ fn inspect_and_reload_managed_loader_handles_upgrade_force_and_external() {
     };
 
     // Vanilla copy has no loader and refuses reload.
+    assert_eq!(LOADER_VERSION, "7");
+    assert_eq!(LOADER_API_VERSION, 2);
     let none = inspect_loader(&pck_dir, &vanilla_fp).unwrap();
     assert_eq!(none.kind, "none");
+    assert_eq!(none.target_version, "7");
+    assert_eq!(none.api_version, Some(2));
+    let serialized = serde_json::to_value(&none).unwrap();
+    assert_eq!(serialized["apiVersion"], 2);
     assert!(!none.needs_upgrade);
     assert!(!none.can_reload);
     assert_eq!(
@@ -376,7 +382,8 @@ fn inspect_and_reload_managed_loader_handles_upgrade_force_and_external() {
     let patched_fp = file_fingerprint(&pck_path).unwrap();
     let current = inspect_loader(&pck_dir, &patched_fp).unwrap();
     assert_eq!(current.kind, "managed");
-    assert_eq!(current.installed_version.as_deref(), Some(LOADER_VERSION));
+    assert_eq!(current.installed_version.as_deref(), Some("7"));
+    assert_eq!(current.api_version, Some(2));
     assert!(!current.needs_upgrade);
     assert!(current.can_reload);
 
@@ -391,13 +398,15 @@ fn inspect_and_reload_managed_loader_handles_upgrade_force_and_external() {
     let outdated = inspect_loader(&pck_dir, &patched_fp).unwrap();
     assert!(outdated.needs_upgrade);
     assert_eq!(outdated.installed_version.as_deref(), Some("4"));
-    assert_eq!(outdated.target_version, LOADER_VERSION);
+    assert_eq!(outdated.target_version, "7");
+    assert_eq!(outdated.api_version, Some(2));
 
     let upgraded =
         reload_managed_loader(&pck_dir, &backup_pck, &baseline, false, || Ok(())).unwrap();
-    assert_eq!(upgraded.loader_version, LOADER_VERSION);
+    assert_eq!(upgraded.loader_version, "7");
     let after = inspect_loader(&pck_dir, &file_fingerprint(&pck_path).unwrap()).unwrap();
     assert!(!after.needs_upgrade);
+    assert_eq!(after.api_version, Some(2));
 
     // Forced reload invokes before_write and succeeds even when already up to date.
     let mut called = false;
@@ -408,10 +417,13 @@ fn inspect_and_reload_managed_loader_handles_upgrade_force_and_external() {
     .unwrap();
     assert!(called);
 
-    // External loader takes precedence and blocks reload.
+    // External loader takes precedence, omits unknown apiVersion, and blocks reload.
     fs::write(pck_dir.join(EXTERNAL_LOADER_EXE), b"ext").unwrap();
     let ext = inspect_loader(&pck_dir, &file_fingerprint(&pck_path).unwrap()).unwrap();
     assert_eq!(ext.kind, "external");
+    assert_eq!(ext.api_version, None);
+    let ext_json = serde_json::to_value(&ext).unwrap();
+    assert!(ext_json.get("apiVersion").is_none());
     assert!(!ext.can_reload);
     assert_eq!(
         reload_managed_loader(&pck_dir, &backup_pck, &baseline, true, || Ok(())).unwrap_err(),

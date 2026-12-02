@@ -8,6 +8,17 @@ fn default_true() -> bool {
     true
 }
 
+fn deserialize_opt_positive_u32<'de, D>(deserializer: D) -> Result<Option<u32>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<u32>::deserialize(deserializer)?;
+    if value == Some(0) {
+        return Err(serde::de::Error::custom("minLoaderApi must be >= 1"));
+    }
+    Ok(value)
+}
+
 #[derive(Deserialize)]
 struct Catalog {
     schema: u32,
@@ -25,6 +36,12 @@ pub struct ModRequirement {
         skip_serializing_if = "Option::is_none"
     )]
     pub min_version: Option<String>,
+    #[serde(
+        default,
+        rename = "maxVersion",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_version: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -48,6 +65,19 @@ pub struct ModEntry {
     pub requires: Vec<ModRequirement>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
+    #[serde(
+        default,
+        rename = "minAppVersion",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub min_app_version: Option<String>,
+    #[serde(
+        default,
+        rename = "minLoaderApi",
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_opt_positive_u32"
+    )]
+    pub min_loader_api: Option<u32>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -177,6 +207,35 @@ pub fn compare_numeric_versions(a: &str, b: &str) -> Option<std::cmp::Ordering> 
         }
     }
     Some(std::cmp::Ordering::Equal)
+}
+
+/// Strips optional pre-release (`-...`) or build metadata (`+...`) suffixes to extract the numeric version core.
+pub(crate) fn numeric_version_core(version: &str) -> &str {
+    version.trim().split(['-', '+']).next().unwrap_or("")
+}
+
+/// Checks whether a single catalog mod entry is compatible with the running manager version and loader API.
+pub fn check_entry_compatibility(
+    entry: &ModEntry,
+    app_version: &str,
+    loader_api: u32,
+) -> Result<(), String> {
+    if let Some(min_app) = entry.min_app_version.as_deref() {
+        let app_core = numeric_version_core(app_version);
+        let min_core = numeric_version_core(min_app);
+        if !matches!(
+            compare_numeric_versions(app_core, min_core),
+            Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+        ) {
+            return Err(format!("appUpdateRequired: {min_app}"));
+        }
+    }
+    if let Some(min_api) = entry.min_loader_api
+        && (min_api == 0 || loader_api < min_api)
+    {
+        return Err(format!("loaderApiTooOld: {min_api}"));
+    }
+    Ok(())
 }
 
 /// The catalog shipped with this build, passed to the UI unchanged.
@@ -612,6 +671,89 @@ mod tests {
         assert_eq!(
             download_url(&mod_entry).unwrap(),
             "https://machineparty.ailaogong.men/v1/downloads/overtime/v1.7/594522625"
+        );
+    }
+
+    #[test]
+    fn compatibility_fields_deserialize_and_gate_app_version_and_loader_api() {
+        let raw = serde_json::json!({
+            "id": "future-mod",
+            "order": 99,
+            "repo": "JamesGZM/machine-party-mod-manager",
+            "inventoryById": true,
+            "version": "v1.0.0",
+            "verified": true,
+            "minAppVersion": "0.2.9",
+            "minLoaderApi": 3,
+            "requires": [
+                {
+                    "id": "mpm-core",
+                    "minVersion": "0.2.0",
+                    "maxVersion": "0.9.9"
+                }
+            ]
+        });
+        let mut entry: ModEntry = serde_json::from_value(raw).unwrap();
+        assert_eq!(entry.min_app_version.as_deref(), Some("0.2.9"));
+        assert_eq!(entry.min_loader_api, Some(3));
+        assert_eq!(entry.requires.len(), 1);
+        assert_eq!(entry.requires[0].min_version.as_deref(), Some("0.2.0"));
+        assert_eq!(entry.requires[0].max_version.as_deref(), Some("0.9.9"));
+
+        // Older app fails with appUpdateRequired before loader API check.
+        assert_eq!(
+            check_entry_compatibility(&entry, "0.2.8", 2).unwrap_err(),
+            "appUpdateRequired: 0.2.9"
+        );
+        assert_eq!(
+            check_entry_compatibility(&entry, "0.2.8-rc1", 3).unwrap_err(),
+            "appUpdateRequired: 0.2.9"
+        );
+
+        // Pre-release build of 0.2.9 satisfies minAppVersion 0.2.9, then checks minLoaderApi.
+        assert_eq!(
+            check_entry_compatibility(&entry, "0.2.9-rc1", 2).unwrap_err(),
+            "loaderApiTooOld: 3"
+        );
+        assert!(check_entry_compatibility(&entry, "0.2.9-rc1", 3).is_ok());
+        assert!(check_entry_compatibility(&entry, "0.2.9-1+build42", 3).is_ok());
+        assert!(check_entry_compatibility(&entry, "0.3.0", 4).is_ok());
+
+        // Suffixed minAppVersion compares numeric core cleanly (matching UI catalog.js).
+        entry.min_app_version = Some("0.2.9-rc1".into());
+        entry.min_loader_api = Some(2);
+        assert_eq!(
+            check_entry_compatibility(&entry, "0.2.8", 2).unwrap_err(),
+            "appUpdateRequired: 0.2.9-rc1"
+        );
+        assert!(check_entry_compatibility(&entry, "0.2.9", 2).is_ok());
+        assert!(check_entry_compatibility(&entry, "0.2.9-rc2", 2).is_ok());
+        assert!(check_entry_compatibility(&entry, "0.3.0", 2).is_ok());
+
+        // Trailing-zero normalization and optional fields omitted pass cleanly.
+        entry.min_app_version = Some("v0.2.0".into());
+        entry.min_loader_api = Some(2);
+        assert!(check_entry_compatibility(&entry, "0.2", 2).is_ok());
+
+        entry.min_app_version = None;
+        entry.min_loader_api = None;
+        assert!(check_entry_compatibility(&entry, "0.1.0", 1).is_ok());
+
+        // minLoaderApi must be >= 1 in both JSON deserialization and direct compatibility checks.
+        let zero_api_json = serde_json::json!({
+            "id": "bad-zero-api",
+            "order": 100,
+            "repo": "JamesGZM/machine-party-mod-manager",
+            "inventoryById": true,
+            "version": "v1.0.0",
+            "verified": true,
+            "minLoaderApi": 0
+        });
+        assert!(serde_json::from_value::<ModEntry>(zero_api_json).is_err());
+        entry.min_loader_api = Some(0);
+        assert_eq!(
+            check_entry_compatibility(&entry, "0.3.0", 2).unwrap_err(),
+            "loaderApiTooOld: 0"
         );
     }
 }

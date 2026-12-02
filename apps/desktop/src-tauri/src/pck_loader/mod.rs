@@ -25,7 +25,8 @@ use gdpc::{PckArchive, ecfg_build, ecfg_parse, enc_godot_string};
 pub const LOADER_SIDECAR: &str = "Machine Party.pck.modloader.json";
 pub const EXTERNAL_LOADER_EXE: &str = "MachinePartyModLoader.exe";
 pub const MANAGED_BY: &str = "machine-party-mod-manager";
-pub const LOADER_VERSION: &str = "6";
+pub const LOADER_VERSION: &str = "7";
+pub const LOADER_API_VERSION: u32 = 2;
 
 const BOOTSTRAP_SRC: &str = include_str!("../../assets/mpm_bootstrap.gd");
 
@@ -56,6 +57,8 @@ pub struct LoaderStatus {
     pub kind: String,
     pub installed_version: Option<String>,
     pub target_version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api_version: Option<u32>,
     pub needs_upgrade: bool,
     pub can_reload: bool,
 }
@@ -168,6 +171,7 @@ pub fn inspect_loader(
             kind: "external".into(),
             installed_version: None,
             target_version,
+            api_version: None,
             needs_upgrade: false,
             can_reload: false,
         });
@@ -177,6 +181,7 @@ pub fn inspect_loader(
             kind: "none".into(),
             installed_version: None,
             target_version,
+            api_version: Some(LOADER_API_VERSION),
             needs_upgrade: false,
             can_reload: false,
         });
@@ -190,6 +195,7 @@ pub fn inspect_loader(
             kind: "modified".into(),
             installed_version: Some(marker.loader_version),
             target_version,
+            api_version: Some(LOADER_API_VERSION),
             needs_upgrade: false,
             can_reload: false,
         });
@@ -204,6 +210,7 @@ pub fn inspect_loader(
         kind: "managed".into(),
         installed_version: Some(marker.loader_version),
         target_version,
+        api_version: Some(LOADER_API_VERSION),
         needs_upgrade,
         can_reload: true,
     })

@@ -2,7 +2,7 @@
 
 [English](../../en/development/mod-development.md) · [简体中文](../../zh-CN/development/mod-development.md) · **繁體中文**
 
-本規範適用於在本儲存庫 [`mods/`](../../../mods/README.md) 目錄下開發與維護的**第一方自研模組**；公開執行期契約與 SDK 工具鏈規劃見[模組 SDK 參考手冊](mod-sdk.md)與 [ADR-018](../architecture/ADR-018-mod-development-sdk.md)。第三方社群模組依循[候選模組與收錄規範](../catalog/mods.md)的上游發布審核流程；兩者共用同一套 Cloudflare R2 與目錄 Worker 分發管線（見[正式目錄交付方案](../catalog/delivery.md)、[ADR-009](../architecture/ADR-009-bundled-first-party-mods.md)）。
+本規範適用於在本儲存庫 [`mods/`](../../../mods/README.md) 目錄下開發與維護的**第一方自研模組**；公開執行期契約、`mpm-core` `v0.2.0` 服務（`create_team_support()`、Hub v3、`MpmFxPool`）與 SDK 工具鏈詳見[模組 SDK 參考手冊](mod-sdk.md)、獨立 MIT 官方 SDK 儲存庫 [`https://github.com/JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)，以及 [ADR-018](../architecture/ADR-018-mod-development-sdk.md) / [ADR-019](../architecture/ADR-019-version-compatibility-contracts.md) / [ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)。第三方社群模組依循[候選模組與收錄規範](../catalog/mods.md)的上游發布審核流程；兩者共用同一套 Cloudflare R2 與目錄 Worker 分發管線（見[正式目錄交付方案](../catalog/delivery.md)、[ADR-009](../architecture/ADR-009-bundled-first-party-mods.md)）。
 
 ## 1. 適用範圍與設計原則
 
@@ -30,22 +30,29 @@
 {
   "id": "roller-carnival",
   "name": "Roller Carnival (滾筒嘉年華)",
-  "version": "0.1.0",
+  "version": "0.1.16",
   "authors": ["MachineParty Mod Team"],
   "entry": "main.gd",
   "priority": 0,
-  "requires": []
+  "minLoaderApi": 2,
+  "requires": ["mpm-core"],
+  "requireVersions": {
+    "mpm-core": {
+      "minVersion": "0.2.0"
+    }
+  }
 }
 ```
 
 - `id`：必須與目錄名稱 `mods/<id>/` 及 [`catalog/mods.json`](../../../catalog/mods.json) 的 `id` 完全相同。
-- `version`：不含前導 `v` 的語意化版本（例如 `"0.1.0"`）；契約測試會強制檢查 `"v" + manifest.version === catalogEntry.version`。
+- `version`：不含前導 `v` 的語意化版本（例如 `"0.1.16"`）；契約測試會強制檢查 `"v" + manifest.version === catalogEntry.version`。
 - `entry`：指向同目錄內存在、且繼承自 `Node` 的進入點 GDScript 相對路徑。
-- `priority`／`requires`／選用 `enabled`：控制 `mpm_bootstrap.gd` 載入順序（依 `priority` 升冪、同優先權依 `id` 字典序，並進行相依拓樸排序）。
+- `minLoaderApi`：選用整數型，宣告所需最低內建載入器 API 版本（`API_VERSION = 2`）；不滿足時 `mpm_bootstrap.gd` v7 會於 `user://modloader.log` 記錄清晰原因並略過，不阻塞健康同級模組（[ADR-019](../architecture/ADR-019-version-compatibility-contracts.md)）。
+- `priority`／`requires`／`requireVersions`／選用 `enabled`：控制 `mpm_bootstrap.gd` 載入順序與執行期版本校驗（依 `priority` 升冪、同優先權依 `id` 字典序，並進行相依拓樸排序）。為相容外部 `MachinePartyModLoader.exe`，維持 `"requires"` 為純字串 ID 陣列，將選用的 `minVersion`／`maxVersion` 區間宣告在同級 `"requireVersions"` 中。
 
 ## 3. 內建載入器執行期 API 與遊戲接入規範
 
-內建引導腳本（`LOADER_VERSION = "6"`、`API_VERSION = 2`）作為首項 `autoload/ModLoader`（`*res://modloader/bootstrap.gd`）在遊戲腳本載入前啟動，並與外部 `MachinePartyModLoader.exe` 共用相同的 API v2 介面。桌面管理器會在 `mods/.mpm-state.json` 中記錄已停用（禁用）的模組，載入器於啟動探索時會直接略過而無需修改 `mod.json`。
+內建引導腳本（`LOADER_VERSION = "7"`、`API_VERSION = 2`）作為首項 `autoload/ModLoader`（`*res://modloader/bootstrap.gd`）在遊戲腳本載入前啟動，並與外部 `MachinePartyModLoader.exe` 共用相同的 API v2 介面。桌面管理器會在 `mods/.mpm-state.json` 中記錄已停用（禁用）的模組，載入器於啟動探索時會直接略過而無需修改 `mod.json`。第一方小遊戲統一在執行期消費外部 MIT 儲存庫 [`mpm-core`](https://github.com/JamesGZM/mpm-core)（`>= v0.2.0`）提供的 Hub v3 覆寫與 `create_team_support()`，不再在各自目錄中複製重複腳本（[ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)）。
 
 ### 生命週期回呼
 
@@ -110,6 +117,7 @@
    - **選用 R2 封面圖規範**：若提供 `catalog/covers/<id>.<ext>`，請在條目中宣告 `"cover": { "filename": "<id>.<ext>", "contentType": "image/png" | "image/webp" | "image/jpeg", "size": <位元組數>, "sha256": "<64位十六進位>" }`（上限 4 MiB，建議 `1280×720` 16:9）。禁止將模組封面放入 `apps/desktop/ui/images/`（該目錄僅保留應用程式自身圖示如 `logo.svg`）。省略 `cover` 完全合法，卡片會自動顯示標題佔位（[ADR-016](../architecture/ADR-016-r2-mod-covers.md)）。
    - 同一倉庫的新增模組使用 `"inventoryById": true` 建立獨立安裝紀錄，見 [ADR-010](../architecture/ADR-010-shared-repository-mods.md)。
    - 填寫 `"package"`：唯一數字字串 `assetId`（例如 `"1001"`）、`scripts/pack-mod.mjs` 輸出的 `filename`、`size`、`sha256`，以及 `"mirrorApproved": true`。
+   - 依需求填寫選用相容性約束：`"minAppVersion"`（最低管理器版本）、`"minLoaderApi"`（最低內建載入器 API，例如 `2`），以及 `"requires"` 中選用的 `"minVersion"`／`"maxVersion"`（[ADR-019](../architecture/ADR-019-version-compatibility-contracts.md)）。
    - 填寫 `supportedGameVersions` 與對應桌面版號的 `windowsPreview`，在通過 Tier 3 前一律保持 `"verified": false`。
    - 設定 `adapter`：`kind: "loader-files"`、`platforms: ["windows"]`、`target: "pckDir"`、`touches: ["mods"]`、`exclusive: "loader"`、`autoLoader: true`、`upstreamUninstall: false`、原版 `baseline` 指紋與逐一對應打包檔案的 `requiredFiles`。
    - 提供完整的 `zh-CN`、`zh-TW`、`en` 三語 `name`、`summary`、`detail` 與搜尋 `aliases`。
@@ -144,6 +152,8 @@
 
 - [ADR-009：自研模組、R2 確定性打包與自管載入器規範](../architecture/ADR-009-bundled-first-party-mods.md)
 - [ADR-016：基於 R2 圖床的選用模組封面規範](../architecture/ADR-016-r2-mod-covers.md)
+- [ADR-019：雙層版本相容性契約](../architecture/ADR-019-version-compatibility-contracts.md)
+- [ADR-020：獨立 MIT `mpm-core` SDK 儲存庫與主倉消費遷移](../architecture/ADR-020-standalone-mpm-core-sdk.md)
 - [ADR-005：安裝交易與原版遊戲驗證還原](../architecture/ADR-005-install-transactions.md)
 - [ADR-007：模組轉接器與 macOS 模擬驗證層級](../architecture/ADR-007-mod-adapters.md)
-- [正式目錄交付方案](../catalog/delivery.md) · [開發指南](README.md) · [自研模組目錄索引](../../../mods/README.md) · [滾筒嘉年華 README](../../../mods/roller-carnival/README.md)
+- [`JamesGZM/mpm-core` MIT SDK 儲存庫](https://github.com/JamesGZM/mpm-core) · [正式目錄交付方案](../catalog/delivery.md) · [開發指南](README.md) · [自研模組目錄索引](../../../mods/README.md) · [滾筒嘉年華 README](../../../mods/roller-carnival/README.md)

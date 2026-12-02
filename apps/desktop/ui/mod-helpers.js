@@ -1,5 +1,5 @@
 import { isDesktop } from "./bridge.js";
-import { installedRows, inventoryKey } from "./catalog.js";
+import { installedRows, inventoryKey, modCompatibility } from "./catalog.js";
 import { catalogAction, uninstallEntry } from "./mod-action.js";
 import { state, t } from "./state.js";
 
@@ -42,11 +42,37 @@ export function conflictNames(mod) {
   return conflictingMods(mod).map(nameOf).join(sep);
 }
 
+export const loaderApiVersion = () => {
+  const scanned = state.lastScan?.loader?.apiVersion;
+  if (Number.isSafeInteger(scanned) && scanned > 0) return scanned;
+  return Number.isSafeInteger(state.loaderApiVersion) && state.loaderApiVersion > 0 ? state.loaderApiVersion : 2;
+};
+
+export const compatibilityOf = mod => modCompatibility(mod, {
+  appVersion: state.appVersion,
+  loaderApi: loaderApiVersion(),
+  mods: state.mods
+});
+
+export function compatibilityNote(mod) {
+  const compat = compatibilityOf(mod);
+  if (compat.ok) return "";
+  if (compat.reason === "appUpdateRequired") {
+    const ver = String(compat.requiredVersion || "").replace(/^v/i, "");
+    return t("requiresAppVersion").replace("{version}", ver);
+  }
+  if (compat.reason === "loaderApiTooOld") {
+    return t("requiresLoaderApi").replace("{api}", String(compat.requiredLoaderApi));
+  }
+  return t("appUpdateRequired");
+}
+
 export function currentAction(mod) {
   return catalogAction({
     page: state.page, disk: state.modStates[mod.id], scan: state.scan, game: state.game,
     installed: removalEntry(mod), approved: approvedUpdate(mod), bundled: trustedPackage(mod),
-    local: state.inventory[inventoryKey(mod)], version: mod.version
+    local: state.inventory[inventoryKey(mod)], version: mod.version,
+    compatible: compatibilityOf(mod).ok
   });
 }
 

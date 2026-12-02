@@ -103,8 +103,7 @@ mods/core-heist/
 ├── ai_controller.gd         # Co-op escort & raid AI for lobby-bots
 ├── fx_pool.gd               # Pooled sparks/telegraphs/resonance via mpm-core.create_fx_pool()
 ├── hud_ui.gd                # Diegetic-first HUD: top-left scores, YOU marker, countdown & CRT resonance
-├── team_support.gd          # Synced from mods/_shared/team-support/team_support.gd
-├── self_test.gd             # --self-test headless verification
+├── self_test.gd             # --self-test headless verification (team helper acquired at runtime via mpm-core.create_team_support())
 └── README.md                # Mod documentation
 ```
 

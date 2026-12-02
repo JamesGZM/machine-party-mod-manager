@@ -8,7 +8,6 @@ signal round_finished(scores: Dictionary)
 
 const CONFIG_RES := "res://mods_bubble_blitz/config.gd"
 const MESHES_RES := "res://mods_bubble_blitz/arena_meshes.gd"
-const TEAM_RES := "res://mods_bubble_blitz/team_support.gd"
 const FX_POOL_RES := "res://mods_bubble_blitz/fx_pool.gd"
 const AI_RES := "res://mods_bubble_blitz/ai_controller.gd"
 const SELF_TEST_RES := "res://mods_bubble_blitz/self_test.gd"
@@ -110,6 +109,23 @@ func _load_sibling_script(reg_res: String, filename: String):
 	return load("res://" + filename)
 
 
+func _acquire_team_support():
+	if Engine.has_meta(&"mpm_core"):
+		var core = Engine.get_meta(&"mpm_core")
+		if core is Dictionary:
+			var factory = (core as Dictionary).get("create_team_support", Callable())
+			if factory is Callable and (factory as Callable).is_valid():
+				return (factory as Callable).call()
+			var ts_script = (core as Dictionary).get("team_support_script", null)
+			if ts_script is GDScript:
+				return (ts_script as GDScript).new()
+	if ResourceLoader.exists("res://mods_mpm_core/team_support.gd"):
+		var ts_res = ResourceLoader.load("res://mods_mpm_core/team_support.gd")
+		if ts_res is GDScript:
+			return (ts_res as GDScript).new()
+	return null
+
+
 func _load_helpers() -> void:
 	if C == null:
 		C = _load_sibling_script(CONFIG_RES, "config.gd")
@@ -118,9 +134,7 @@ func _load_helpers() -> void:
 	if M != null:
 		M.ensure_game_pck_mounted()
 	if _team == null:
-		var ts = _load_sibling_script(TEAM_RES, "team_support.gd")
-		if ts != null:
-			_team = ts.new()
+		_team = _acquire_team_support()
 	if _fx_pool == null:
 		var fp = _load_sibling_script(FX_POOL_RES, "fx_pool.gd")
 		if fp != null:

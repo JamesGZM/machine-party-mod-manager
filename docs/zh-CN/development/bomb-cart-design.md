@@ -104,8 +104,7 @@ mods/bomb-cart/
 ├── ai_controller.gd         # lobby-bots 2-4 队三角色协作与闪避 AI
 ├── fx_pool.gd               # 预分配火花／蒸汽／脉冲／爆门特效池
 ├── hud_ui.gd                # 底部零圆角工业仪表盘（2 队钢轨条 / 3-4 队闸门条）、YOU 标与大倒数
-├── team_support.gd          # 复制自 mods/_shared/team-support/team_support.gd
-├── self_test.gd             # --self-test 无头 2/3/4 队逻辑与压测验证
+├── self_test.gd             # --self-test 无头 2/3/4 队逻辑与压测验证（组队辅助在运行时经 mpm-core.create_team_support() 获取）
 └── README.md                # 模组说明文件
 ```
 

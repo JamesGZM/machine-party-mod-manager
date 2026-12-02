@@ -31,6 +31,16 @@ fn satisfies_min_version(installed: &str, min_version: Option<&str>) -> bool {
     )
 }
 
+fn satisfies_max_version(installed: &str, max_version: Option<&str>) -> bool {
+    let Some(max_v) = max_version else {
+        return true;
+    };
+    matches!(
+        compare_numeric_versions(installed, max_v),
+        Some(Ordering::Less | Ordering::Equal)
+    )
+}
+
 /// Returns true when any removal target is an exclusive `pck` mod by catalog profile or recorded transaction.
 pub fn removals_include_pck(
     config_dir: &Path,
@@ -52,22 +62,79 @@ pub fn removals_include_pck(
     Ok(false)
 }
 
-/// Returns true when an installed dependency is below `min_version` or is an outdated `library` mod.
+/// Checks whether an installed dependency requires upgrading to satisfy `[min_version, max_version]`
+/// or to keep a `library` mod current, rejecting with `dependencyVersion: <id>` if the installed
+/// version exceeds `max_version` or the catalog version cannot satisfy `[min_version, max_version]`.
 pub fn dependency_needs_upgrade(
     dep: &ModEntry,
     installed_version: &str,
     min_version: Option<&str>,
-) -> bool {
-    if !satisfies_min_version(installed_version, min_version) {
-        return true;
+    max_version: Option<&str>,
+) -> Result<bool, String> {
+    if !satisfies_max_version(installed_version, max_version) {
+        return Err(format!("dependencyVersion: {}", dep.id));
     }
-    dep.is_library()
+    if !satisfies_min_version(installed_version, min_version) {
+        let Some(catalog_ver) = dep.version.as_deref() else {
+            return Err(format!("dependencyVersion: {}", dep.id));
+        };
+        if !satisfies_min_version(catalog_ver, min_version)
+            || !satisfies_max_version(catalog_ver, max_version)
+        {
+            return Err(format!("dependencyVersion: {}", dep.id));
+        }
+        return Ok(true);
+    }
+    Ok(dep.is_library()
         && dep.version.as_deref().is_some_and(|catalog_ver| {
             matches!(
                 compare_numeric_versions(installed_version, catalog_ver),
                 Some(Ordering::Less)
-            )
-        })
+            ) && satisfies_max_version(catalog_ver, max_version)
+        }))
+}
+
+/// Verifies that every entry in a resolved dependency chain is compatible with the
+/// running manager version and built-in loader API version.
+pub fn check_chain_compatibility(
+    order: &[ModEntry],
+    app_version: &str,
+    loader_api: u32,
+) -> Result<(), String> {
+    let mut max_missing_app: Option<String> = None;
+    let mut max_missing_api: Option<u32> = None;
+    for entry in order {
+        if let Err(err) = crate::catalog::check_entry_compatibility(entry, app_version, loader_api)
+        {
+            if let Some(min_app) = err.strip_prefix("appUpdateRequired: ") {
+                let replace = match max_missing_app.as_deref() {
+                    None => true,
+                    Some(prev) => matches!(
+                        compare_numeric_versions(
+                            crate::catalog::numeric_version_core(min_app),
+                            crate::catalog::numeric_version_core(prev),
+                        ),
+                        Some(Ordering::Greater)
+                    ),
+                };
+                if replace {
+                    max_missing_app = Some(min_app.to_owned());
+                }
+            } else if let Some(min_api_str) = err.strip_prefix("loaderApiTooOld: ") {
+                let min_api = min_api_str.parse::<u32>().unwrap_or(0);
+                max_missing_api = Some(max_missing_api.map_or(min_api, |prev| prev.max(min_api)));
+            } else {
+                return Err(err);
+            }
+        }
+    }
+    if let Some(min_app) = max_missing_app {
+        return Err(format!("appUpdateRequired: {min_app}"));
+    }
+    if let Some(min_api) = max_missing_api {
+        return Err(format!("loaderApiTooOld: {min_api}"));
+    }
+    Ok(())
 }
 
 /// Resolves the topological install order for `target_id` (prerequisites first, target last).
@@ -81,16 +148,19 @@ pub fn resolve_install_order(
     fn visit(
         id: &str,
         min_version: Option<&str>,
+        max_version: Option<&str>,
         all_mods: &[ModEntry],
         state: &mut HashMap<String, u8>,
         order: &mut Vec<ModEntry>,
     ) -> Result<(), String> {
         let entry = find_entry(id, all_mods).ok_or_else(|| format!("dependencyMissing: {id}"))?;
-        if let Some(min_v) = min_version {
+        if min_version.is_some() || max_version.is_some() {
             let Some(avail) = entry.version.as_deref() else {
                 return Err(format!("dependencyVersion: {id}"));
             };
-            if !satisfies_min_version(avail, Some(min_v)) {
+            if !satisfies_min_version(avail, min_version)
+                || !satisfies_max_version(avail, max_version)
+            {
                 return Err(format!("dependencyVersion: {id}"));
             }
         }
@@ -101,14 +171,21 @@ pub fn resolve_install_order(
         }
         state.insert(id.to_owned(), 1);
         for req in &entry.requires {
-            visit(&req.id, req.min_version.as_deref(), all_mods, state, order)?;
+            visit(
+                &req.id,
+                req.min_version.as_deref(),
+                req.max_version.as_deref(),
+                all_mods,
+                state,
+                order,
+            )?;
         }
         state.insert(id.to_owned(), 2);
         order.push(entry.clone());
         Ok(())
     }
 
-    visit(target_id, None, all_mods, &mut state, &mut order)?;
+    visit(target_id, None, None, all_mods, &mut state, &mut order)?;
     Ok(order)
 }
 
@@ -202,6 +279,28 @@ pub(crate) fn required_min_version<'a>(dep_id: &str, chain: &'a [ModEntry]) -> O
     best
 }
 
+pub(crate) fn required_max_version<'a>(dep_id: &str, chain: &'a [ModEntry]) -> Option<&'a str> {
+    let mut best: Option<&'a str> = None;
+    for item in chain {
+        for req in &item.requires {
+            if req.id == dep_id
+                && let Some(max_v) = req.max_version.as_deref()
+            {
+                let replace = match best {
+                    None => true,
+                    Some(prev) => {
+                        matches!(compare_numeric_versions(max_v, prev), Some(Ordering::Less))
+                    }
+                };
+                if replace {
+                    best = Some(max_v);
+                }
+            }
+        }
+    }
+    best
+}
+
 /// Pre-validates and stages missing/outdated prerequisites without mutating the live game copy.
 #[allow(clippy::too_many_arguments)]
 pub fn preflight_dependencies(
@@ -218,11 +317,12 @@ pub fn preflight_dependencies(
     let order = resolve_install_order(&target_entry.id, all_mods)?;
     for dep in order.iter().take(order.len().saturating_sub(1)) {
         let min_v = required_min_version(&dep.id, &order);
+        let max_v = required_max_version(&dep.id, &order);
         let existing = get_transaction(config_dir, game_root, &dep.id)?;
         if let Some(tx) = existing
             && tx.status == TransactionStatus::Committed
         {
-            if dependency_needs_upgrade(dep, &tx.version, min_v) {
+            if dependency_needs_upgrade(dep, &tx.version, min_v, max_v)? {
                 let dep_zip = zip_paths
                     .get(&dep.id)
                     .ok_or_else(|| "downloadFirst".to_string())?;
@@ -298,11 +398,25 @@ pub fn ensure_dependencies_installed(
 
     for dep in order.iter().take(order.len().saturating_sub(1)) {
         let min_v = required_min_version(&dep.id, &order);
+        let max_v = required_max_version(&dep.id, &order);
         let existing = get_transaction(config_dir, game_root, &dep.id)?;
         if let Some(tx) = existing
             && tx.status == TransactionStatus::Committed
         {
-            if dependency_needs_upgrade(dep, &tx.version, min_v) {
+            let needs_upgrade = match dependency_needs_upgrade(dep, &tx.version, min_v, max_v) {
+                Ok(needs) => needs,
+                Err(err) => {
+                    rollback_dependencies(
+                        config_dir,
+                        game_root,
+                        &newly_auto_installed,
+                        runner,
+                        lock_check,
+                    );
+                    return Err(err);
+                }
+            };
+            if needs_upgrade {
                 let Some(dep_zip) = zip_paths.get(&dep.id) else {
                     rollback_dependencies(
                         config_dir,

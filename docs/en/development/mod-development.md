@@ -2,7 +2,7 @@
 
 **English** · [简体中文](../../zh-CN/development/mod-development.md) · [繁體中文](../../zh-TW/development/mod-development.md)
 
-This specification governs **first-party mods** authored in this repository under [`mods/`](../../../mods/README.md). For runtime contracts and planned SDK tooling, see [Mod SDK Reference](mod-sdk.md) and [ADR-018](../architecture/ADR-018-mod-development-sdk.md). Third-party community mods follow the upstream Release approval process described in [Candidate mods and inclusion rules](../catalog/mods.md). Both share the same Cloudflare R2 + catalog Worker delivery pipeline ([Catalog delivery](../catalog/delivery.md), [ADR-009](../architecture/ADR-009-bundled-first-party-mods.md)).
+This specification governs **first-party mods** authored in this repository under [`mods/`](../../../mods/README.md). For runtime contracts, `mpm-core` `v0.2.0` services (`create_team_support()`, Hub v3, `MpmFxPool`), and SDK tooling, see [Mod SDK Reference](mod-sdk.md), the canonical standalone MIT SDK repository at [`https://github.com/JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core), and [ADR-018](../architecture/ADR-018-mod-development-sdk.md) / [ADR-019](../architecture/ADR-019-version-compatibility-contracts.md) / [ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md). Third-party community mods follow the upstream Release approval process described in [Candidate mods and inclusion rules](../catalog/mods.md). Both share the same Cloudflare R2 + catalog Worker delivery pipeline ([Catalog delivery](../catalog/delivery.md), [ADR-009](../architecture/ADR-009-bundled-first-party-mods.md)).
 
 ## 1. Scope and design principles
 
@@ -30,22 +30,29 @@ Every first-party mod lives in `mods/<id>/`, where `<id>` matches `^[a-z0-9-]+$`
 {
   "id": "roller-carnival",
   "name": "Roller Carnival (滾筒嘉年華)",
-  "version": "0.1.0",
+  "version": "0.1.16",
   "authors": ["MachineParty Mod Team"],
   "entry": "main.gd",
   "priority": 0,
-  "requires": []
+  "minLoaderApi": 2,
+  "requires": ["mpm-core"],
+  "requireVersions": {
+    "mpm-core": {
+      "minVersion": "0.2.0"
+    }
+  }
 }
 ```
 
 - `id`: Must equal the folder name `mods/<id>/` and match the `id` in [`catalog/mods.json`](../../../catalog/mods.json).
-- `version`: Semantic version **without** a leading `v` (e.g. `"0.1.0"`). Contract tests enforce `"v" + manifest.version === catalogEntry.version`.
+- `version`: Semantic version **without** a leading `v` (e.g. `"0.1.16"`). Contract tests enforce `"v" + manifest.version === catalogEntry.version`.
 - `entry`: Relative POSIX path to an existing GDScript file in `mods/<id>/` extending `Node`.
-- `priority` / `requires` / optional `enabled`: Control dependency ordering when `mpm_bootstrap.gd` loads mods (`priority` ascending, then alphabetical `id`, topological `requires` sort).
+- `minLoaderApi`: Optional integer declaring the minimum built-in loader API version (`API_VERSION = 2`); `mpm_bootstrap.gd` v7 skips incompatible mods with a clear `user://modloader.log` entry without blocking healthy siblings ([ADR-019](../architecture/ADR-019-version-compatibility-contracts.md)).
+- `priority` / `requires` / `requireVersions` / optional `enabled`: Control dependency ordering and runtime version gating when `mpm_bootstrap.gd` loads mods (`priority` ascending, then alphabetical `id`, topological `requires` sort). Keep `"requires"` as plain string IDs (for external `MachinePartyModLoader.exe` compatibility) and put optional `minVersion` / `maxVersion` bounds in `"requireVersions"`.
 
 ## 3. Built-in loader API and game-integration rules
 
-The built-in bootstrap (`LOADER_VERSION = "6"`, `API_VERSION = 2`) mounts as `autoload/ModLoader` (`*res://modloader/bootstrap.gd`) before game scripts execute. External `MachinePartyModLoader.exe` shares the same API v2 surface. Disabled mods recorded by the desktop manager in `mods/.mpm-state.json` are skipped during startup discovery without modifying `mod.json`.
+The built-in bootstrap (`LOADER_VERSION = "7"`, `API_VERSION = 2`) mounts as `autoload/ModLoader` (`*res://modloader/bootstrap.gd`) before game scripts execute. External `MachinePartyModLoader.exe` shares the same API v2 surface. Disabled mods recorded by the desktop manager in `mods/.mpm-state.json` are skipped during startup discovery without modifying `mod.json`. First-party minigames consume shared Hub v3 overrides and native team helpers (`create_team_support()`) from external MIT [`mpm-core`](https://github.com/JamesGZM/mpm-core) (`>= v0.2.0`) rather than bundling duplicate scripts ([ADR-020](../architecture/ADR-020-standalone-mpm-core-sdk.md)).
 
 ### Lifecycle
 
@@ -112,6 +119,7 @@ To publish a first-party mod into the catalog and R2/Worker pipeline:
    - **Optional R2 cover image**: If `catalog/covers/<id>.<ext>` is provided, declare `"cover": { "filename": "<id>.<ext>", "contentType": "image/png" | "image/webp" | "image/jpeg", "size": <bytes>, "sha256": "<64-hex>" }` (max 4 MiB; recommended `1280×720` 16:9). Never place mod covers under `apps/desktop/ui/images/` (which only holds app chrome such as `logo.svg`). Omitting `cover` is valid and renders the card title fallback cleanly ([ADR-016](../architecture/ADR-016-r2-mod-covers.md)).
    - For an additional mod from a listed repository, use `"inventoryById": true` to give it its own install record. See [ADR-010](../architecture/ADR-010-shared-repository-mods.md).
    - Set `"package"`: unique numeric string `"assetId"` (e.g. `"1001"`), exact `"filename"`, `"size"`, `"sha256"` from `scripts/pack-mod.mjs`, and `"mirrorApproved": true`.
+   - Set optional compatibility fields when needed: `"minAppVersion"` (minimum desktop manager version), `"minLoaderApi"` (minimum built-in loader API, e.g. `2`), and `"requires"` entries with optional `"minVersion"` / `"maxVersion"` ([ADR-019](../architecture/ADR-019-version-compatibility-contracts.md)).
    - Set `"supportedGameVersions"`, `"windowsPreview"` matching the current app preview build, and `"verified": false` until Tier 3 passes.
    - Configure `"adapter"`: `"kind": "loader-files"`, `"platforms": ["windows"]`, `"target": "pckDir"`, `"touches": ["mods"]`, `"exclusive": "loader"`, `"autoLoader": true`, `"upstreamUninstall": false`, verified `"baseline"` (`Machine Party.pck` size + SHA-256), and exact `"requiredFiles"` matching `pack-mod.mjs` output.
    - Provide complete `zh-CN`, `zh-TW`, and `en` text for `name`, `summary`, and `detail`, plus `aliases`.
@@ -146,6 +154,8 @@ For a native MPML release already known to the manager, set `"updateChannel": "p
 
 - [ADR-009: First-party mods, deterministic R2 packaging, and self-managed loader](../architecture/ADR-009-bundled-first-party-mods.md)
 - [ADR-016: Optional R2-hosted mod cover images](../architecture/ADR-016-r2-mod-covers.md)
+- [ADR-019: Two-layer version compatibility contracts](../architecture/ADR-019-version-compatibility-contracts.md)
+- [ADR-020: Standalone MIT `mpm-core` SDK repository & main repo migration](../architecture/ADR-020-standalone-mpm-core-sdk.md)
 - [ADR-005: Install transactions and verified game restoration](../architecture/ADR-005-install-transactions.md)
 - [ADR-007: Mod adapters and macOS simulation tiers](../architecture/ADR-007-mod-adapters.md)
-- [Production catalog delivery](../catalog/delivery.md) · [Development guide](README.md) · [Mods directory index](../../../mods/README.md) · [Roller Carnival README](../../../mods/roller-carnival/README.md)
+- [`JamesGZM/mpm-core` MIT SDK Repository](https://github.com/JamesGZM/mpm-core) · [Production catalog delivery](../catalog/delivery.md) · [Development guide](README.md) · [Mods directory index](../../../mods/README.md) · [Roller Carnival README](../../../mods/roller-carnival/README.md)

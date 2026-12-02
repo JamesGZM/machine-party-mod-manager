@@ -4,6 +4,64 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DEFAULT_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const HOT_PATH_FUNCS = new Set(["_process", "_physics_process", "_node_added"]);
+const MOD_ID_RE = /^[a-z0-9-]+$/;
+const VERSION_RE = /^v?\d+(?:\.\d+)*$/;
+
+function compareNumericVersions(a, b) {
+  const pa = a.replace(/^v/i, "").split(".").map(Number);
+  const pb = b.replace(/^v/i, "").split(".").map(Number);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const na = pa[i] ?? 0;
+    const nb = pb[i] ?? 0;
+    if (na < nb) return -1;
+    if (na > nb) return 1;
+  }
+  return 0;
+}
+
+function validateVersionBounds(fileRel, depId, bounds, issues) {
+  if (!bounds || typeof bounds !== "object" || Array.isArray(bounds)) {
+    issues.push({
+      file: fileRel,
+      line: 1,
+      rule: "valid-version-constraints",
+      message: `Version constraint for '${depId}' must be an object with optional minVersion/maxVersion.`
+    });
+    return;
+  }
+  const { minVersion, maxVersion } = bounds;
+  if (minVersion !== undefined && (typeof minVersion !== "string" || !VERSION_RE.test(minVersion.trim()))) {
+    issues.push({
+      file: fileRel,
+      line: 1,
+      rule: "valid-version-constraints",
+      message: `Invalid minVersion '${minVersion}' for dependency '${depId}'.`
+    });
+  }
+  if (maxVersion !== undefined && (typeof maxVersion !== "string" || !VERSION_RE.test(maxVersion.trim()))) {
+    issues.push({
+      file: fileRel,
+      line: 1,
+      rule: "valid-version-constraints",
+      message: `Invalid maxVersion '${maxVersion}' for dependency '${depId}'.`
+    });
+  }
+  if (
+    typeof minVersion === "string" &&
+    typeof maxVersion === "string" &&
+    VERSION_RE.test(minVersion.trim()) &&
+    VERSION_RE.test(maxVersion.trim()) &&
+    compareNumericVersions(minVersion.trim(), maxVersion.trim()) > 0
+  ) {
+    issues.push({
+      file: fileRel,
+      line: 1,
+      rule: "valid-version-constraints",
+      message: `minVersion (${minVersion}) exceeds maxVersion (${maxVersion}) for dependency '${depId}'.`
+    });
+  }
+}
 
 function stripCommentOutsideQuotes(line) {
   let quote = null;
@@ -175,6 +233,95 @@ export async function lintModDirectory(modId, rootDir = DEFAULT_ROOT) {
           rule: "valid-mod-manifest",
           message: `mod.json entry '${manifest.entry}' does not exist.`
         });
+      }
+    }
+
+    if (manifest.minLoaderApi !== undefined) {
+      if (!Number.isSafeInteger(manifest.minLoaderApi) || manifest.minLoaderApi < 1) {
+        issues.push({
+          file: manifestRel,
+          line: 1,
+          rule: "valid-version-constraints",
+          message: `mod.json 'minLoaderApi' must be a positive integer (got '${manifest.minLoaderApi}').`
+        });
+      }
+    }
+
+    const requiredIds = new Set();
+    if (manifest.requires !== undefined) {
+      if (!Array.isArray(manifest.requires)) {
+        issues.push({
+          file: manifestRel,
+          line: 1,
+          rule: "valid-version-constraints",
+          message: "mod.json 'requires' must be an array."
+        });
+      } else {
+        for (const dep of manifest.requires) {
+          if (typeof dep === "string") {
+            if (!MOD_ID_RE.test(dep)) {
+              issues.push({
+                file: manifestRel,
+                line: 1,
+                rule: "valid-version-constraints",
+                message: `Invalid dependency id '${dep}' in 'requires'.`
+              });
+            } else {
+              requiredIds.add(dep);
+            }
+          } else if (dep && typeof dep === "object" && !Array.isArray(dep)) {
+            if (typeof dep.id !== "string" || !MOD_ID_RE.test(dep.id)) {
+              issues.push({
+                file: manifestRel,
+                line: 1,
+                rule: "valid-version-constraints",
+                message: `Invalid object dependency id '${dep.id}' in 'requires'.`
+              });
+            } else {
+              requiredIds.add(dep.id);
+              validateVersionBounds(manifestRel, dep.id, dep, issues);
+            }
+          } else {
+            issues.push({
+              file: manifestRel,
+              line: 1,
+              rule: "valid-version-constraints",
+              message: "Each entry in 'requires' must be a mod ID string or constraint object."
+            });
+          }
+        }
+      }
+    }
+
+    if (manifest.requireVersions !== undefined) {
+      if (!manifest.requireVersions || typeof manifest.requireVersions !== "object" || Array.isArray(manifest.requireVersions)) {
+        issues.push({
+          file: manifestRel,
+          line: 1,
+          rule: "valid-version-constraints",
+          message: "mod.json 'requireVersions' must be a plain object mapping mod IDs to version bounds."
+        });
+      } else {
+        for (const [depId, bounds] of Object.entries(manifest.requireVersions)) {
+          if (!MOD_ID_RE.test(depId)) {
+            issues.push({
+              file: manifestRel,
+              line: 1,
+              rule: "valid-version-constraints",
+              message: `Invalid dependency id '${depId}' in 'requireVersions'.`
+            });
+            continue;
+          }
+          if (!requiredIds.has(depId)) {
+            issues.push({
+              file: manifestRel,
+              line: 1,
+              rule: "valid-version-constraints",
+              message: `'requireVersions' specifies '${depId}' which is not listed in 'requires'.`
+            });
+          }
+          validateVersionBounds(manifestRel, depId, bounds, issues);
+        }
       }
     }
   }

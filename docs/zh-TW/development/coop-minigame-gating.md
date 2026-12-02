@@ -14,7 +14,7 @@
 本規範的設計目標如下：
 - **不破壞既有模組**：未宣告門檻的舊模組預設視為支援雙模式且無額外限制。
 - **不動態篡改 `Globals.default_playlist`**：保持 `Globals.default_playlist` 靜態完整，改在所有讀取與抽籤入口統一做動態資格判定。
-- **單一事實來源**：由 `mpm-core` 的 [minigame_sdk.gd](../../../mods/mpm-core/minigame_sdk.gd) 統一收斂判定邏輯，大廳 UI、預設模式、街機模式、自訂清單、本地同屏與 CRT 轉盤共用同一套規則。
+- **單一事實來源**：由 `mpm-core` 的 [minigame_sdk.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/minigame_sdk.gd) 統一收斂判定邏輯，大廳 UI、預設模式、街機模式、自訂清單、本地同屏與 CRT 轉盤共用同一套規則。
 
 ## 2. 遊玩模式支援矩陣（`mode_support`）
 
@@ -37,7 +37,7 @@
 
 ### 註冊欄位擴充
 
-在 [minigame_sdk.gd](../../../mods/mpm-core/minigame_sdk.gd) 的 `register_minigame(spec)` 中新增選用的 `admission` 字典（省略時套用預設值）：
+在 [minigame_sdk.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/minigame_sdk.gd) 的 `register_minigame(spec)` 中新增選用的 `admission` 字典（省略時套用預設值）：
 
 ```gdscript
 "admission": {
@@ -69,7 +69,7 @@
 
 ## 4. 硬門檻 vs. 軟門檻與大廳列表互動（`override_playlist.gd`）
 
-大廳的自訂播放清單由 [override_playlist.gd](../../../mods/mpm-core/override_playlist.gd) 接管，左側為「全部遊戲（`All`）」，右側為「已選清單（`Selected`）」。
+大廳的自訂播放清單由 [override_playlist.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_playlist.gd) 接管，左側為「全部遊戲（`All`）」，右側為「已選清單（`Selected`）」。
 
 ### 顯示原則：灰化標註，不直接隱藏
 
@@ -91,20 +91,20 @@
 
 ### 即時連動與切回混戰時的處理
 
-1. **即時刷新**：`team-party` 的 [team_registry.gd](../../../mods/team-party/team_registry.gd) 在 `publish_state()` 時，透過 `mpm-core` 的 [event_bus.gd](../../../mods/mpm-core/event_bus.gd) 廣播 `team_party.state_changed` 事件。`override_playlist.gd` 訂閱此事件並即時重新評估左側與右側列表的鎖定與標籤狀態。
+1. **即時刷新**：`team-party` 的 [team_registry.gd](../../../mods/team-party/team_registry.gd) 在 `publish_state()` 時，透過 `mpm-core` 的 [event_bus.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/event_bus.gd) 廣播 `team_party.state_changed` 事件。`override_playlist.gd` 訂閱此事件並即時重新評估左側與右側列表的鎖定與標籤狀態。
 2. **中途切回 FFA 時右側已選清單的處理**：若房主先在組隊模式把 `team_only` 關卡加入右側清單，隨後又將模式切回 FFA，建議**保留於右側但轉為灰化標註 `[需組隊]`，並在開局時自動略過**（避免房主誤觸切換後還得重排清單）；同時在點擊「恢復預設（`_on_default_button_pressed`）」與重新載入清單（`load_current_playlist`）時，自動只納入當前滿足硬門檻的項目。
 
 ## 5. 預設清單、街機、本地同屏與轉盤過濾
 
 為解決「關卡在 `Globals.default_playlist` 裡，但當前不滿足條件」的問題，**不動態增刪 `Globals.default_playlist`**，而是在四個消費入口統一呼叫 `evaluate_minigame_eligibility()`：
 
-1. **線上對局生成（[override_game.gd](../../../mods/mpm-core/override_game.gd)）**：
+1. **線上對局生成（[override_game.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_game.gd)）**：
    - `generate_session_playlist()` 在「官方預設模式」、「街機隨機（Arcade）」與「自訂清單」三個分支組裝 `session_minigame_list` 時，逐一檢查 `eligible == true` 才納入，否則直接略過。
-2. **本地同屏對局生成（[override_local_game.gd](../../../mods/mpm-core/override_local_game.gd)）**：
+2. **本地同屏對局生成（[override_local_game.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_local_game.gd)）**：
    - 同樣在 `generate_session_playlist()` 過濾，確保 `team_only` 或 `allow_local_couch == false` 的關卡不會在未支援組隊的單機同屏對局被抽中。
-3. **大廳播放清單介面（[override_playlist.gd](../../../mods/mpm-core/override_playlist.gd)）**：
+3. **大廳播放清單介面（[override_playlist.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_playlist.gd)）**：
    - `load_current_playlist()` 與 `_on_default_button_pressed()` 依資格控制右側預設填充與左側按鈕鎖定狀態。
-4. **過場 15 格 CRT 轉盤（[override_picker.gd](../../../mods/mpm-core/override_picker.gd)）**：
+4. **過場 15 格 CRT 轉盤（[override_picker.gd](https://github.com/JamesGZM/mpm-core/blob/main/src/override_picker.gd)）**：
    - `setup_minigame_pick_host()` 在組裝 15 格圖示池時略過不符合當前門檻的自研關卡，避免轉盤出現卻永遠不會被選中。
 
 ### 空清單保底機制
@@ -129,8 +129,8 @@
 4. **目錄與安裝器相依規則（[catalog/mods.json](../../../catalog/mods.json)）**：
    - `mode_support == "team_only"` 的模組，在 `catalog/mods.json` 的 `requires` 中**必須同時宣告 `mpm-core` 與 `team-party`**，確保玩家透過桌面端安裝時自動帶入組隊依賴。
    - `mode_support == "both"` 的模組僅需依賴 `mpm-core`，並在三語 `detail` 中說明搭配 `team-party` 可解鎖的組隊玩法。
-5. **共用 Hub 同步規範（`mods/_shared/minigame-hub/`）**：
-   - `override_game.gd`、`override_local_game.gd`、`override_picker.gd`、`override_playlist.gd` 屬於共用覆寫腳本，修改後必須執行 `node scripts/pack-mod.mjs --sync-shared` 同步並通過 `npm run check:architecture`。
+5. **權威 Hub 覆寫維護（[`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)）**：
+   - `override_game.gd`、`override_local_game.gd`、`override_picker.gd`、`override_playlist.gd` 統一由外部 MIT 儲存庫 `mpm-core`（`v0.2.0+`）承載；修改後更新 `catalog/mpm-core-lock.json` 並通過 `npm run check:architecture`。
 6. **驗證測試補齊**：
    - 實作 `mpm-core` 門檻過濾後，須補上對應的自動化測試：涵蓋 `both` / `team_only` / `ffa_only`、`2v0` 空隊判定、預設／街機／自訂清單過濾、以及全數被濾光時的空清單保底。
 

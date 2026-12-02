@@ -149,7 +149,7 @@ func run_self_test(stage: Node3D) -> void:
 	for i in range(4):
 		roster.append({"id": i, "network_id": i + 1, "nickname": "P%d" % (i + 1), "customization": [], "is_ai": i != 0})
 	stage._setup_match_local(0, 4242, roster, true)
-	if stage._team.is_active():
+	if stage._team != null and stage._team.is_active():
 		_fail(stage, "FFA roster must keep native team support inactive")
 		return
 
@@ -300,63 +300,66 @@ func run_self_test(stage: Node3D) -> void:
 		_fail(stage, "difficulty phase FRENZY missing")
 		return
 
-	# --- Native Team Mode verification (no team-party mod dependency) ---
-	var team_roster: Array = [
-		{"id": 0, "network_id": 1, "nickname": "Host", "team_id": 1, "is_ai": false},
-		{"id": 1, "network_id": 2, "nickname": "Ally", "team_id": 1, "is_ai": false},
-		{"id": 2, "network_id": 3, "nickname": "EnemyA", "team_id": 2, "is_ai": false},
-		{"id": 3, "network_id": 4, "nickname": "EnemyB", "team_id": 2, "is_ai": false},
-	]
-	stage._setup_match_local(0, 888, team_roster, true)
-	stage._prep_remaining = 0.0
-	stage._phase = stage.PH_LIVE
-	if not stage._team.is_active() or not bool(stage.get_meta(&"mpm_native_team_stage", false)):
-		_fail(stage, "native team mode failed to activate for 2-team roster")
-		return
-	var tp1: Dictionary = stage._players[1]
-	var tp2: Dictionary = stage._players[2]
-	var tp3: Dictionary = stage._players[3]
-	var tp4: Dictionary = stage._players[4]
-	if (tp2["node"] as Node3D).get_node_or_null("MpmTeamRing") == null:
-		_fail(stage, "teammate missing MpmTeamRing")
-		return
-	tp1["pos"] = Vector3.ZERO
-	tp2["pos"] = Vector3(1.1, 0.0, 0.0)
-	tp3["pos"] = Vector3(-1.1, 0.0, 0.0)
-	tp4["pos"] = Vector3(6.0, 0.0, 0.0)
-	tp2["state"] = cfg.ST_NORMAL
-	tp3["state"] = cfg.ST_NORMAL
-	tp2["invuln_timer"] = 0.0
-	tp3["invuln_timer"] = 0.0
-	tp1["power_item"] = cfg.ITEM_SHOCKWAVE
-	tp1["push_cooldown"] = 0.0
-	stage._try_push(tp1)
-	if int(tp2["state"]) == cfg.ST_FALLEN or int(tp3["state"]) != cfg.ST_FALLEN:
-		_fail(stage, "shockwave must spare teammate and knock enemy")
-		return
-	tp1["shield"] = false
-	tp2["shield"] = false
-	tp3["shield"] = false
-	tp2["pos"] = Vector3(2.2, 0.0, 0.0)
-	tp3["pos"] = Vector3(-5.0, 0.0, 0.0)
-	stage._airdrops.append({"type": cfg.ITEM_SHIELD, "pos": Vector2.ZERO, "age": 0.0, "landed": true, "fall_timer": 0.0, "node": null})
-	stage._step_airdrops(0.01)
-	if not bool(tp1["shield"]) or not bool(tp2["shield"]) or bool(tp3["shield"]):
-		_fail(stage, "shield link failed to shield nearby teammate only")
-		return
-	stage._eliminate_player(tp3, "TEST", 0)
-	stage._eliminate_player(tp4, "TEST", 0)
-	stage._check_round_end()
-	if int(stage._phase) != stage.PH_ENDED:
-		_fail(stage, "team match should end early when only 1 team remains alive")
-		return
-	var synced_scores: Dictionary = stage._mpm_last_official
-	if int(synced_scores.get(1, -1)) != int(synced_scores.get(2, -2)):
-		_fail(stage, "winning teammates must share synchronized score")
-		return
+	# --- Native Team Mode verification (requires mpm-core team_support; degrades cleanly to FFA standalone) ---
+	var team_status: String = "NATIVE_TEAM_MODE_SKIPPED_STANDALONE_FFA"
+	if stage._team != null:
+		var team_roster: Array = [
+			{"id": 0, "network_id": 1, "nickname": "Host", "team_id": 1, "is_ai": false},
+			{"id": 1, "network_id": 2, "nickname": "Ally", "team_id": 1, "is_ai": false},
+			{"id": 2, "network_id": 3, "nickname": "EnemyA", "team_id": 2, "is_ai": false},
+			{"id": 3, "network_id": 4, "nickname": "EnemyB", "team_id": 2, "is_ai": false},
+		]
+		stage._setup_match_local(0, 888, team_roster, true)
+		stage._prep_remaining = 0.0
+		stage._phase = stage.PH_LIVE
+		if not stage._team.is_active() or not bool(stage.get_meta(&"mpm_native_team_stage", false)):
+			_fail(stage, "native team mode failed to activate for 2-team roster")
+			return
+		var tp1: Dictionary = stage._players[1]
+		var tp2: Dictionary = stage._players[2]
+		var tp3: Dictionary = stage._players[3]
+		var tp4: Dictionary = stage._players[4]
+		if (tp2["node"] as Node3D).get_node_or_null("MpmTeamRing") == null:
+			_fail(stage, "teammate missing MpmTeamRing")
+			return
+		tp1["pos"] = Vector3.ZERO
+		tp2["pos"] = Vector3(1.1, 0.0, 0.0)
+		tp3["pos"] = Vector3(-1.1, 0.0, 0.0)
+		tp4["pos"] = Vector3(6.0, 0.0, 0.0)
+		tp2["state"] = cfg.ST_NORMAL
+		tp3["state"] = cfg.ST_NORMAL
+		tp2["invuln_timer"] = 0.0
+		tp3["invuln_timer"] = 0.0
+		tp1["power_item"] = cfg.ITEM_SHOCKWAVE
+		tp1["push_cooldown"] = 0.0
+		stage._try_push(tp1)
+		if int(tp2["state"]) == cfg.ST_FALLEN or int(tp3["state"]) != cfg.ST_FALLEN:
+			_fail(stage, "shockwave must spare teammate and knock enemy")
+			return
+		tp1["shield"] = false
+		tp2["shield"] = false
+		tp3["shield"] = false
+		tp2["pos"] = Vector3(2.2, 0.0, 0.0)
+		tp3["pos"] = Vector3(-5.0, 0.0, 0.0)
+		stage._airdrops.append({"type": cfg.ITEM_SHIELD, "pos": Vector2.ZERO, "age": 0.0, "landed": true, "fall_timer": 0.0, "node": null})
+		stage._step_airdrops(0.01)
+		if not bool(tp1["shield"]) or not bool(tp2["shield"]) or bool(tp3["shield"]):
+			_fail(stage, "shield link failed to shield nearby teammate only")
+			return
+		stage._eliminate_player(tp3, "TEST", 0)
+		stage._eliminate_player(tp4, "TEST", 0)
+		stage._check_round_end()
+		if int(stage._phase) != stage.PH_ENDED:
+			_fail(stage, "team match should end early when only 1 team remains alive")
+			return
+		var synced_scores: Dictionary = stage._mpm_last_official
+		if int(synced_scores.get(1, -1)) != int(synced_scores.get(2, -2)):
+			_fail(stage, "winning teammates must share synchronized score")
+			return
+		team_status = "NATIVE_TEAM_MODE_OK"
 
 	print("SPIKE_RING_SPAWNS_2_4_8_16_OK, PREP_3S_NO_ELIM_OK, FALL_0.30S_IMMUNITY_0.20S_OK")
 	print("HOLD_PUSH_CONTINUOUS_OK, SCORE_PER_SEC_AND_SURVIVAL_BONUS_OK, RANK_TIEBREAK_OK")
-	print("SAFETY_GRID_BFS_CORRIDOR_CONNECTIVITY_OK, ROUND_END_GATE_OK, DIFFICULTY_PHASES_OK, NATIVE_TEAM_MODE_OK")
+	print("SAFETY_GRID_BFS_CORRIDOR_CONNECTIVITY_OK, ROUND_END_GATE_OK, DIFFICULTY_PHASES_OK, " + team_status)
 	print("SELF_TEST_PASSED")
 	stage.get_tree().quit(0)

@@ -4,7 +4,7 @@ extends Node
 ## Loaded first as `autoload/ModLoader` (`*res://modloader/bootstrap.gd`) so
 ## script overrides and resource registrations execute before game scripts load.
 
-const LOADER_VERSION := "6"
+const LOADER_VERSION := "7"
 const API_VERSION := 2
 const LOG_PATH := "user://modloader.log"
 const STATE_FILE := ".mpm-state.json"
@@ -124,8 +124,85 @@ func _discover_and_init_mods() -> void:
 		if disabled_ids.has(mod_id) or disabled_ids.has(entry_name):
 			note("skipped disabled mod: " + mod_id)
 			continue
-		var requires_raw = parsed.get("requires", [])
-		var requires: Array = requires_raw if requires_raw is Array else []
+		if parsed.has("minLoaderApi"):
+			var min_loader_api_raw = parsed["minLoaderApi"]
+			var api_type: int = typeof(min_loader_api_raw)
+			var api_is_pos_int: bool = (
+				api_type == TYPE_INT
+				or (api_type == TYPE_FLOAT and float(int(min_loader_api_raw)) == float(min_loader_api_raw))
+			) and int(min_loader_api_raw) >= 1
+			if not api_is_pos_int:
+				note("skipped mod %s: invalid minLoaderApi value (expected positive integer)" % mod_id)
+				continue
+			var min_loader_api: int = int(min_loader_api_raw)
+			if API_VERSION < min_loader_api:
+				note("skipped mod %s: requires loader API >= %d (current %d)" % [mod_id, min_loader_api, API_VERSION])
+				continue
+		if parsed.has("requires") and not (parsed["requires"] is Array):
+			note("skipped mod %s: invalid requires field (expected array)" % mod_id)
+			continue
+		if parsed.has("requireVersions") and not (parsed["requireVersions"] is Dictionary):
+			note("skipped mod %s: invalid requireVersions field (expected object)" % mod_id)
+			continue
+		var requires: Array = parsed["requires"] if parsed.has("requires") else []
+		var require_versions: Dictionary = parsed["requireVersions"] if parsed.has("requireVersions") else {}
+		var manifest_invalid := false
+		for rv_key in require_versions.keys():
+			var rv_entry = require_versions[rv_key]
+			if not (rv_entry is Dictionary):
+				note("skipped mod %s: invalid requireVersions entry for %s (expected object)" % [mod_id, str(rv_key)])
+				manifest_invalid = true
+				break
+			var rv_dict: Dictionary = rv_entry
+			if _parse_optional_version_bound(rv_dict, "minVersion") == null or _parse_optional_version_bound(rv_dict, "maxVersion") == null:
+				note("skipped mod %s: invalid requireVersions bound for %s (expected non-empty string)" % [mod_id, str(rv_key)])
+				manifest_invalid = true
+				break
+		if manifest_invalid:
+			continue
+		var require_specs: Array = []
+		for dep in requires:
+			var dep_id: String = ""
+			var min_v: String = ""
+			var max_v: String = ""
+			if dep is String:
+				dep_id = (dep as String).strip_edges()
+				if dep_id.is_empty():
+					note("skipped mod %s: invalid requires entry (empty string)" % mod_id)
+					manifest_invalid = true
+					break
+			elif dep is Dictionary:
+				var dep_dict: Dictionary = dep
+				if not dep_dict.has("id") or typeof(dep_dict["id"]) != TYPE_STRING or (dep_dict["id"] as String).strip_edges().is_empty():
+					note("skipped mod %s: invalid requires entry (expected non-empty string id)" % mod_id)
+					manifest_invalid = true
+					break
+				dep_id = (dep_dict["id"] as String).strip_edges()
+				var parsed_min = _parse_optional_version_bound(dep_dict, "minVersion")
+				var parsed_max = _parse_optional_version_bound(dep_dict, "maxVersion")
+				if parsed_min == null or parsed_max == null:
+					note("skipped mod %s: invalid requires version bound for %s (expected non-empty string)" % [mod_id, dep_id])
+					manifest_invalid = true
+					break
+				min_v = str(parsed_min)
+				max_v = str(parsed_max)
+			else:
+				note("skipped mod %s: invalid requires entry (expected string or object)" % mod_id)
+				manifest_invalid = true
+				break
+			if require_versions.has(dep_id):
+				var rv: Dictionary = require_versions[dep_id]
+				if min_v.is_empty() and rv.has("minVersion"):
+					min_v = (rv["minVersion"] as String).strip_edges()
+				if max_v.is_empty() and rv.has("maxVersion"):
+					max_v = (rv["maxVersion"] as String).strip_edges()
+			require_specs.append({
+				"id": dep_id,
+				"min_version": min_v,
+				"max_version": max_v,
+			})
+		if manifest_invalid:
+			continue
 		candidates.append({
 			"id": mod_id,
 			"name": str(parsed.get("name", mod_id)),
@@ -133,6 +210,7 @@ func _discover_and_init_mods() -> void:
 			"entry": entry_rel,
 			"priority": int(parsed.get("priority", 0)),
 			"requires": requires,
+			"require_specs": require_specs,
 			"dir": mod_dir,
 			"node": null,
 		})
@@ -156,19 +234,33 @@ func _discover_and_init_mods() -> void:
 		var next_pass: Array = []
 		var progressed: bool = false
 		for c in remaining:
-			var deps: Array = c["requires"]
-			var deps_missing := false
+			var deps: Array = c["require_specs"]
+			var skip_reason: String = ""
 			var deps_ready := true
 			for dep in deps:
-				var dep_id: String = str((dep as Dictionary).get("id", "")) if dep is Dictionary else str(dep)
+				var dep_dict: Dictionary = dep
+				var dep_id: String = str(dep_dict.get("id", ""))
 				if dep_id.is_empty() or not candidate_ids.has(dep_id):
-					deps_missing = true
+					skip_reason = "missing dependency %s" % (dep_id if not dep_id.is_empty() else "<empty>")
 					break
 				if not loaded_ids.has(dep_id):
 					deps_ready = false
-					break
-			if deps_missing:
-				note("skipped mod %s: missing dependency" % str(c["id"]))
+					continue
+				var dep_ver: String = str(_by_id[dep_id].get("version", "0.0.0"))
+				var min_v: String = str(dep_dict.get("min_version", ""))
+				var max_v: String = str(dep_dict.get("max_version", ""))
+				if not min_v.is_empty():
+					var cmp_min: int = _compare_numeric_versions(dep_ver, min_v)
+					if cmp_min == -999 or cmp_min < 0:
+						skip_reason = "dependency %s v%s does not satisfy minVersion %s" % [dep_id, dep_ver, min_v]
+						break
+				if not max_v.is_empty():
+					var cmp_max: int = _compare_numeric_versions(dep_ver, max_v)
+					if cmp_max == -999 or cmp_max > 0:
+						skip_reason = "dependency %s v%s exceeds maxVersion %s" % [dep_id, dep_ver, max_v]
+						break
+			if not skip_reason.is_empty():
+				note("skipped mod %s: %s" % [str(c["id"]), skip_reason])
 				continue
 			if not deps_ready:
 				next_pass.append(c)
@@ -182,6 +274,53 @@ func _discover_and_init_mods() -> void:
 				note("skipped mod %s: cyclic or unsatisfied dependency" % str(c["id"]))
 			break
 		remaining = next_pass
+
+
+func _parse_optional_version_bound(dict: Dictionary, field: String) -> Variant:
+	if not dict.has(field):
+		return ""
+	var raw = dict[field]
+	if typeof(raw) != TYPE_STRING:
+		return null
+	var trimmed: String = (raw as String).strip_edges()
+	if trimmed.is_empty():
+		return null
+	return trimmed
+
+
+func _parse_numeric_version(raw: String) -> Array[int]:
+	var s: String = raw.strip_edges()
+	if s.begins_with("v") or s.begins_with("V"):
+		s = s.substr(1)
+	if s.is_empty():
+		return []
+	var parts: PackedStringArray = s.split(".")
+	var out: Array[int] = []
+	for part in parts:
+		if part.is_empty():
+			return []
+		for idx in range(part.length()):
+			var code: int = part.unicode_at(idx)
+			if code < 48 or code > 57:
+				return []
+		out.append(int(part))
+	return out
+
+
+func _compare_numeric_versions(a: String, b: String) -> int:
+	var la: Array[int] = _parse_numeric_version(a)
+	var lb: Array[int] = _parse_numeric_version(b)
+	if la.is_empty() or lb.is_empty():
+		return -999
+	var n: int = maxi(la.size(), lb.size())
+	for i in range(n):
+		var va: int = la[i] if i < la.size() else 0
+		var vb: int = lb[i] if i < lb.size() else 0
+		if va < vb:
+			return -1
+		if va > vb:
+			return 1
+	return 0
 
 
 func _activate_mod(meta: Dictionary) -> bool:

@@ -2,6 +2,7 @@
 target/
 gen/
 dist/
+.cache/
 node_modules/
 .godot/
 .wrangler/

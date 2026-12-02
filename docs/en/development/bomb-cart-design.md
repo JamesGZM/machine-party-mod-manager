@@ -108,8 +108,7 @@ mods/bomb-cart/
 ├── ai_controller.gd         # lobby-bots 2-4 team 3-role flanking/pushing/dodging AI
 ├── fx_pool.gd               # Pre-allocated spark/steam/pulse/breach FX pools
 ├── hud_ui.gd                # Bottom-center 0px industrial gauge, YOU marker & outlined 3-2-1-GO
-├── team_support.gd          # Copied from mods/_shared/team-support/team_support.gd
-├── self_test.gd             # --self-test headless 2/3/4-team logic & stress verification
+├── self_test.gd             # --self-test headless 2/3/4-team logic & stress verification (team helper acquired at runtime via mpm-core.create_team_support())
 └── README.md                # Mod documentation
 ```
 

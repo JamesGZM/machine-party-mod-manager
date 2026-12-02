@@ -320,8 +320,9 @@ func run_self_tests(stage: Node3D) -> void:
 	]
 	stage.setup_headless_match(roster_t, true, 20261128, false)
 	stage.begin_round_for_test(0, 3.5)
-	if not _expect(stage, not stage.submit_action(1, cfg.ACT_SHOOT, 2, true), "Friendly-fire shoot target must be rejected"):
-		return
+	if stage._team != null:
+		if not _expect(stage, not stage.submit_action(1, cfg.ACT_SHOOT, 2, true), "Friendly-fire shoot target must be rejected"):
+			return
 	if not _expect(stage, stage.submit_action(1, cfg.ACT_SHOOT, 3, false) and int(stage.get_player_state(1)["action"]) == cfg.ACT_GRAB, "Un-locked choice preview must not lock shoot"):
 		return
 	# Host unlocked hover target independent validation when hovered rival P4 disconnects
@@ -474,11 +475,12 @@ func run_self_tests(stage: Node3D) -> void:
 	# Check rotated seat + team filtering (4P 2v2: P1/P2 team 1 vs P3/P4 team 2 -> P2 opposite is P4)
 	stage.setup_headless_match(roster_t, true, 20261128, false)
 	stage.begin_round_for_test(0, 3.5)
-	if not _expect(stage, stage._default_target_for(2) == 4, "4P 2v2 P2 directly-opposite enemy must default to P4, got %d" % [stage._default_target_for(2)]):
-		return
-	var ord_2v2_p2: Array = stage.ordered_targets_for(2)
-	if not _expect(stage, ord_2v2_p2 == [4, 3], "4P 2v2 P2 rotated perspective order must be [4, 3], got %s" % [str(ord_2v2_p2)]):
-		return
+	if stage._team != null:
+		if not _expect(stage, stage._default_target_for(2) == 4, "4P 2v2 P2 directly-opposite enemy must default to P4, got %d" % [stage._default_target_for(2)]):
+			return
+		var ord_2v2_p2: Array = stage.ordered_targets_for(2)
+		if not _expect(stage, ord_2v2_p2 == [4, 3], "4P 2v2 P2 rotated perspective order must be [4, 3], got %s" % [str(ord_2v2_p2)]):
+			return
 
 	# Snapshot target invalidation keeps unlocked client aiming at valid enemy
 	stage._is_server_sim = false
@@ -491,7 +493,8 @@ func run_self_tests(stage: Node3D) -> void:
 		"all_cowards": false,
 		"players": {3: {"alive": false, "ammo": 0, "locked_in": true, "total_gold": 0}},
 	})
-	if not _expect(stage, stage._local_pick_target == 4, "Client snapshot killing aimed rival (3) must retarget unlocked local player to alive rival (4), got %d" % [stage._local_pick_target]):
+	var retarget_ok: bool = (stage._local_pick_target == 4) if stage._team != null else (stage._local_pick_target != 3 and stage._is_valid_target(1, stage._local_pick_target))
+	if not _expect(stage, retarget_ok, "Client snapshot killing aimed rival (3) must retarget unlocked local player to alive rival, got %d" % [stage._local_pick_target]):
 		return
 	stage._is_server_sim = true
 
@@ -868,8 +871,12 @@ func run_self_tests(stage: Node3D) -> void:
 	stage._camera = null
 	if not _expect(stage, enemy5_dist_sq <= max_r_16 * max_r_16, "Test precondition: enemy 5 segment must fall inside 64px hit radius of teammate 4 chest (dist_sq=%.1f, max_sq=%.1f)" % [enemy5_dist_sq, max_r_16 * max_r_16]):
 		return
-	if not _expect(stage, hit_seat_16 == 4 and hit_rival_16 == 0, "Clicking teammate chest (4) in 16P dense cluster must detect teammate (4) and block adjacent enemy (5), got seat=%d rival=%d" % [hit_seat_16, hit_rival_16]):
-		return
+	if stage._team != null:
+		if not _expect(stage, hit_seat_16 == 4 and hit_rival_16 == 0, "Clicking teammate chest (4) in 16P dense cluster must detect teammate (4) and block adjacent enemy (5), got seat=%d rival=%d" % [hit_seat_16, hit_rival_16]):
+			return
+	else:
+		if not _expect(stage, hit_seat_16 == 4, "Clicking seat 4 chest in 16P dense cluster must detect seat 4, got seat=%d" % [hit_seat_16]):
+			return
 
 	# Non-host client visual clock (_vis_time & _lamp_sway) must keep ticking when _srv_time stays 0
 	var lamp_pivot := Node3D.new()

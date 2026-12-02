@@ -5,7 +5,7 @@
 ![尖刺圆环小游戏图示](../../catalog/covers/spike-ring.png)
 
 - **模组 ID**：`spike-ring`
-- **版本**：`0.1.7`（目录清单对应 `v0.1.7`）
+- **版本**：`0.1.8`（目录清单对应 `v0.1.8`；需 [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` 与 Loader API v2）
 - **授权**：`GPL-3.0-only`
 - **目标游戏版本**：Steam Windows `v2.1.2`
 - **设计参数与算法细节**：[Spike Ring 设计与开发文档](DESIGN.md)
@@ -25,7 +25,7 @@
 - **动态人数自适应与计分**：
   - 不写死人数上限，自动适配 2–16 人联机或本地对局；正式阶段每秒存活 `+1`、成功推倒对手 `+2`、60 秒存活完成额外 `+10`。
 - **原生组队模式（配合 `team-party`）**：
-  - 通过共享辅助模块 `team_support.gd` 读取房间组队注册表（未安装或未开启 `team-party` 时无痕降级为个人混战）。支持同队相邻环形出生、友军零推搡、`360°` 冲击波免伤队友、`3.5m` 防爆护盾共振、AI 仅锁定敌队目标、仅剩一队存活提前胜出以及 Fall Guys Squads 式小队同步计分。
+  - 通过 [`mpm-core`](https://github.com/JamesGZM/mpm-core) (`>= v0.2.0`) 提供的 `create_team_support()` 读取房间组队注册表（未安装或未开启 `team-party` 时无痕降级为个人混战）。支持同队相邻环形出生、友军零推搡、`360°` 冲击波免伤队友、`3.5m` 防爆护盾共振、AI 仅锁定敌队目标、仅剩一队存活提前胜出以及 Fall Guys Squads 式小队同步计分。
 
 ## 操作按键
 
@@ -36,23 +36,20 @@
 
 ## 文件结构
 
+多小游戏共存中心 Hub v3 覆写与共享 `team_support` 均由 [`mpm-core`](https://github.com/JamesGZM/mpm-core) (`>= v0.2.0`) 统一提供。
+
 | 文件 | 打入 R2 ZIP | 职责 |
 | --- | --- | --- |
-| `mod.json` | 是 | 模组清单与入口声明 |
-| `main.gd` | 是 | MPML API v2 入口：注册至多小游戏共存中心（槽位 `BurnRecycle = 17`） |
+| `mod.json` | 是 | 模组清单、Loader API v2、`mpm-core >= 0.2.0` 兼容约束与入口声明 |
+| `main.gd` | 是 | MPML API v2 入口：注册至 `mpm-core` Hub v3 多小游戏共存中心（槽位 `BurnRecycle = 17`） |
 | `config.gd` | 是 | 竞技场尺寸、难度曲线、关卡主题与同步参数配置 |
 | `arena_meshes.gd` | 是 | 程序化圆形机械舞台（混凝土/拉丝钢板/铸铁对比材质）、原版工业道具/排风扇/油污贴花、机关缓存资源与 CRT 图标 |
 | `hazard_director.gd` | 是 | 安全生成器、激光/电锯/地刺波次导演与缩圈尖刺环逻辑 |
 | `fx_pool.gd` | 是 | 推搡命中与淘汰粒子、战斗焦痕贴花、闪光与微粒常驻对象池与视锥预热 |
 | `ai_controller.gd` | 是 | 机器人避险走位与敌我目标推搡决策 |
-| `team_support.gd` | 是 | 共享可选组队辅助模块（读取 `team-party` 注册表并降级支持 FFA） |
-| `spike_ring_game.gd` | 是 | 主游戏模拟与房主权威联机同步（含原生小队规则） |
+| `spike_ring_game.gd` | 是 | 主游戏模拟与房主权威联机同步（通过 `mpm-core` 获取可选组队支持） |
 | `self_test.gd` | 是 | Godot headless `--self-test` / `--smoke-test` 与封面截图套件 |
 | `official_minigame.gd` | 是 | 官方 `Minigame` 信号、参赛名单与结算入口 |
-| `override_game.gd` | 是 | 多小游戏共存中心驱动：联机默认/自定义/街机轮换与场景加载 |
-| `override_local_game.gd` | 是 | 多小游戏共存中心驱动：本地同屏轮换与场景加载 |
-| `override_playlist.gd` | 是 | 多小游戏共存中心驱动：大厅自定义歌单多模组展示 |
-| `override_picker.gd` | 是 | 多小游戏共存中心驱动：过场 15 格 CRT 抽签与三语简报 |
 | `README.md` / `DESIGN.md` / `project.godot` / `spike_ring_scene.tscn` / `run_mac.sh` | 否 | 文档与 macOS 本地开发预览/测试辅助脚本 |
 
 ## 本地开发、自测与打包

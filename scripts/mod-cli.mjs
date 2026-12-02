@@ -160,6 +160,14 @@ func _init() -> void:
 \t\tprint("%s: SELF_TEST_PASSED" % MOD_ID)
 \t\tquit(0)
 
+static func create_team_support():
+\tif Engine.has_meta(&"mpm_core"):
+\t\tvar core: Dictionary = Engine.get_meta(&"mpm_core") as Dictionary
+\t\tvar create_fn = core.get("create_team_support", Callable())
+\t\tif create_fn is Callable and (create_fn as Callable).is_valid():
+\t\t\treturn (create_fn as Callable).call()
+\treturn null
+
 static func mark_local_player(actor: Node) -> void:
 \tif actor == null:
 \t\treturn
@@ -226,8 +234,16 @@ export async function scaffoldMod({ id, template = "tool", rootDir = DEFAULT_ROO
     version: "0.1.0",
     entry: "main.gd",
     priority: 0,
+    minLoaderApi: 2,
     ...(template === "minigame" || template === "tool"
-      ? { requires: ["mpm-core"] }
+      ? {
+          requires: ["mpm-core"],
+          requireVersions: {
+            "mpm-core": {
+              minVersion: "0.2.0"
+            }
+          }
+        }
       : {})
   };
 

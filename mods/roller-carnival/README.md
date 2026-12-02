@@ -5,7 +5,7 @@
 ![滾筒嘉年華小遊戲圖示](../../catalog/covers/roller-carnival.png)
 
 - **模組 ID**：`roller-carnival`
-- **版本**：`0.1.15`（目錄清單對應 `v0.1.15`）
+- **版本**：`0.1.16`（目錄清單對應 `v0.1.16`；需 [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` 與 Loader API v2）
 - **授權**：`GPL-3.0-only`
 - **目標遊戲版本**：Steam Windows `v2.1.2`
 - **開發與打包規範**：[自研模組開發、測試、接入與打包規範](../../docs/zh-TW/development/mod-development.md) · [ADR-009](../../docs/zh-TW/architecture/ADR-009-bundled-first-party-mods.md)
@@ -29,7 +29,7 @@
 - **依躲避數排名與階梯加分**：
   - 每次安全閃過滾筒累積 +1 次躲避；回合結束依躲避數排序發放排名加分（原始分為人數減名次加一，同躲避數並列；雙人第一、第二名分別提交 2、1 分，官方主遊戲套用倍率）。
 - **原生組隊模式（配合 `team-party`）**：
-  - 透過共享輔助模組 `team_support.gd` 讀取房間組隊註冊表（未安裝或未開啟 `team-party` 時無痕降級為個人混戰）。支援依隊伍分道排列 Z 軸起跑線、腳下隊色底座與隊伍前綴名牌、僅剩一隊存活提前勝出以及 Fall Guys Squads 式小隊同步計分。
+  - 透過 [`mpm-core`](https://github.com/JamesGZM/mpm-core) (`>= v0.2.0`) 的 `create_team_support()` 讀取房間組隊註冊表（未安裝或未開啟 `team-party` 時無痕降級為個人混戰）。支援依隊伍分道排列 Z 軸起跑線、腳下隊色底座與隊伍前綴名牌、僅剩一隊存活提前勝出以及 Fall Guys Squads 式小隊同步計分。
 
 ## 操作按鍵
 
@@ -59,24 +59,19 @@
 
 ## 檔案結構（打入 R2 ZIP vs. 本機開發檔案）
 
-依 [`scripts/pack-mod.mjs`](../../scripts/pack-mod.mjs) 規則，僅以下**執行期檔案**會被封裝為確定性 `roller-carnival-0.1.13.zip` 並隨目錄 Worker 與 R2 分發：
+依 [`scripts/pack-mod.mjs`](../../scripts/pack-mod.mjs) 規則，僅以下**執行期檔案**會被封裝為確定性 `roller-carnival-0.1.16.zip` 並隨目錄 Worker 與 R2 分發（多小遊戲共存中心 Hub v3 覆寫與共享 `team_support` 均由 [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` 提供）：
 
 | 檔案 | 打入 R2 ZIP | 職責 |
 | --- | --- | --- |
-| `mod.json` | 是 | 模組中繼資料、入口腳本宣告與優先權 |
-| `main.gd` | 是 | MPML API v2 入口：註冊虛擬腳本、場景 Hook與 `ShapeCutter` 替換 |
+| `mod.json` | 是 | 模組中繼資料、Loader API v2、`mpm-core >= 0.2.0` 相容約束與入口宣告 |
+| `main.gd` | 是 | MPML API v2 入口：註冊虛擬腳本、場景 Hook 與 `ShapeCutter` 替換至 `mpm-core` Hub v3 |
 | `config.gd` | 是 | 預設平衡參數、安全生成間隔底線與積分計算 |
 | `carnival_meshes.gd` | 是 | 程序化 3D 工業舞台（混凝土/拉絲重鋼板/高光滾筒材質、聚光燈池/SSAO/深度霧）、原版排風扇/道具/貼花與燈泡框建構器 |
 | `fx_pool.gd` | 是 | 撞擊血花、淘汰血霧、熔岩上升火星與地面血跡貼花常駐物件池與視錐預熱 |
 | `hud_ui.gd` | 是 | CRT 黑幕過場、四角定位框、倒數與分數結算面板 UI |
-| `team_support.gd` | 是 | 共享可選組隊輔助模組（讀取 `team-party` 註冊表並降級支援 FFA） |
-| `roller_carnival_game.gd` | 是 | 主遊戲場景迴圈、跳蹲物理、純擊退與淘汰判定、原生小隊規則與聯機同步 |
+| `roller_carnival_game.gd` | 是 | 主遊戲場景迴圈、跳蹲物理、純擊退與淘汰判定、透過 `mpm-core` 取得可選小隊支援與聯機同步 |
 | `self_test.gd` | 是 | Godot headless `--self-test` 與封面截圖套件 |
 | `official_minigame.gd` | 是 | 官方開局、參賽名單與結算入口 |
-| `override_game.gd` | 是 | 多小遊戲共存中心覆寫 `res://scripts/scenes/game/game.gd`，將所有已註冊自研小遊戲納入官方預設與街機輪換池 |
-| `override_local_game.gd` | 是 | 多小遊戲共存中心覆寫 `res://scenes/local_game/script/local_game.gd`，支援本機同螢幕輪換 |
-| `override_playlist.gd` | 是 | 多小遊戲共存中心覆寫 `res://scenes/lobby/components/playlist_handler.gd`，於自訂歌單補入所有已註冊自研小遊戲 |
-| `override_picker.gd` | 是 | 多小遊戲共存中心覆寫過場 `intermission_game_picker.gd`，補上 15 格 CRT 圖示與簡報說明 |
 | `README.md` | 否 | 本說明文件（`*.md` 自動跳過） |
 | `project.godot` | 否 | macOS 獨立 Godot 4.5.2 預覽專案設定 |
 | `roller_carnival_scene.tscn` | 否 | 獨立啟動測試場景（`*_scene.tscn` 自動跳過） |

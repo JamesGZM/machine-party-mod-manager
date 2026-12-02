@@ -383,6 +383,8 @@ print("Patched")
         verified: true,
         requires: Vec::new(),
         role: None,
+        min_app_version: None,
+        min_loader_api: None,
         package: Some(PackageSpec {
             asset_id: "520133712".into(),
             filename: "machine-party-8p-mod.zip".into(),

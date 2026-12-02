@@ -506,7 +506,7 @@ func _run() -> void:
 	tp.set_team_mode(2)
 	tp.assign_player_team(1, 1)
 	tp.assign_player_team(2147483646, 1)
-	var ts_ch = (load(loader.dir_of("core-heist").path_join("team_support.gd")) as GDScript).new()
+	var ts_ch = ((Engine.get_meta(&"mpm_core") as Dictionary)["create_team_support"] as Callable).call()
 	var bot_presence_stub := {"customization": [], "network_name": "Bot1"}
 	var host_presence_stub := {"customization": [], "network_name": "Host"}
 	pm_node.set("player_presences", {1: host_presence_stub, 2147483646: bot_presence_stub})

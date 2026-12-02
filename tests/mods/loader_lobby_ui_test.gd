@@ -42,7 +42,7 @@ func _run() -> void:
 	root.add_child(loader)
 	await process_frame
 
-	expect(loader.loader_version() == "6", "loader_version should be 6")
+	expect(loader.loader_version() == "7", "loader_version should be 7")
 
 	# Verify mods/.mpm-state.json skips disabled mods by either mod.json id or folder name.
 	var test_mods_dir: String = ProjectSettings.globalize_path("res://test_mods")

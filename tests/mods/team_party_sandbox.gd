@@ -725,6 +725,21 @@ func _boot() -> void:
 
 
 func _load_untouched_minigame_modules() -> void:
+	var mpm_core_dir: String = OS.get_environment("MPM_CORE_DIR")
+	if mpm_core_dir.is_empty():
+		mpm_core_dir = _repo_root.path_join(".cache/mpm-core/0.2.0")
+	var ts_path: String = mpm_core_dir.path_join("team_support.gd")
+	if FileAccess.file_exists(ts_path):
+		var ts_gd := GDScript.new()
+		ts_gd.source_code = FileAccess.get_file_as_string(ts_path)
+		if ts_gd.reload() == OK:
+			ts_gd.take_over_path("res://mods_mpm_core/team_support.gd")
+			_stub_scripts.append(ts_gd)
+			Engine.set_meta(&"mpm_core", {
+				"team_support_script": ts_gd,
+				"create_team_support": func(): return ts_gd.new(),
+			})
+
 	_bb_cfg = ResourceLoader.load(_repo_root.path_join("mods/bubble-blitz/config.gd"))
 	_bb_meshes = ResourceLoader.load(_repo_root.path_join("mods/bubble-blitz/arena_meshes.gd"))
 	_bb_stage_script = ResourceLoader.load(_repo_root.path_join("mods/bubble-blitz/bubble_blitz_game.gd")) as GDScript
@@ -2289,6 +2304,8 @@ func _shutdown(code: int) -> void:
 		if tr is Translation:
 			TranslationServer.remove_translation(tr as Translation)
 	_translations.clear()
+	if Engine.has_meta(&"mpm_core"):
+		Engine.remove_meta(&"mpm_core")
 	_stub_scenes.clear()
 	_stub_scripts.clear()
 	_tab_buttons.clear()

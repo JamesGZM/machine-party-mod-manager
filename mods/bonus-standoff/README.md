@@ -1,6 +1,6 @@
 # Bonus Standoff (`bonus-standoff` / 暗槍分紅)
 
-Theatrical 2–8+ player underground vault round-table showdown combining *Ca$h 'n Guns* and *007* (`both` mode: FFA + native [`team-party`](../team-party/README.md); `allow_local_couch = false`) built on [`mpm-core`](../mpm-core/README.md) (`minigame_sdk` Hub v2 dynamic slot `>= 1000`).
+Theatrical 2–8+ player underground vault round-table showdown combining *Ca$h 'n Guns* and *007* (`both` mode: FFA + native [`team-party`](../team-party/README.md); `allow_local_couch = false`) built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000` & `create_team_support()`).
 
 ## Gameplay
 
@@ -20,16 +20,15 @@ Theatrical 2–8+ player underground vault round-table showdown combining *Ca$h 
 
 | File | Purpose |
 | --- | --- |
-| `mod.json` | Manifest (`id: "bonus-standoff"`, `requires: ["mpm-core"]`) |
+| `mod.json` | Manifest (`id: "bonus-standoff"`, `minLoaderApi: 2`, `requires: ["mpm-core"]`, `mpm-core >= 0.2.0`) |
 | `main.gd` | MPML v2 entry registering scripts & `"both"` (`allow_local_couch = false`) admission |
 | `official_minigame.gd` | Official `Minigame` signal/RPC lifecycle adapter |
 | `config.gd` | 5-round gold pots, ammo constants, circular vault table/seat/camera geometry |
-| `bonus_standoff_game.gd` | Host-authoritative 5-round 1-phase RPS state machine, anti-cheat snapshots & audio |
+| `bonus_standoff_game.gd` | Host-authoritative 5-round 1-phase RPS state machine, anti-cheat snapshots, audio & `mpm-core` `create_team_support()` integration |
 | `arena_meshes.gd` | Gritty industrial chamber with official GLB vault door/shelves/trolleys/barrels/crates/lamps, grounded baked chairs, bolted steel table, brushed bullion bars, table-bolted hinged blast hatches, official 3D handguns & staggered dual seated idles/eyes |
 | `fx_pool.gd` | Pre-allocated lasers, muzzle flashes, tracers, brass shell casings, clash sparks, blood & flying bullion pools |
 | `hud_ui.gd` | `YOU` bracket, `3-2-1-GO!`, top-left round badge, 3-chip bottom action strip & summary |
 | `ai_controller.gd` | 3-archetype RPS AI (`Greedy`, `Shooter`, `Baiter`) with team crossfire |
-| `team_support.gd` | Synced from `mods/_shared/team-support/team_support.gd` |
 | `self_test.gd` | Deterministic headless `--self-test`, `--smoke-test`, and `--capture-screenshot` staging |
 
 ## Local Testing

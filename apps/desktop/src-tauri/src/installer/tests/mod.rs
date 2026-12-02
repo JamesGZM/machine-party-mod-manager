@@ -177,6 +177,8 @@ pub(super) fn synthetic_overtime_entry(
         verified: true,
         requires: Vec::new(),
         role: None,
+        min_app_version: None,
+        min_loader_api: None,
         package: Some(PackageSpec {
             asset_id: "594522625".into(),
             filename: "Machine-Party-Overtime-1.7-CLI.zip".into(),

@@ -24,8 +24,8 @@ flowchart LR
 | --- | --- |
 | `apps/desktop/src-tauri` | Tauri 2 殼層。`main.rs` 只組裝；`commands.rs` 解碼、驗證 IPC 並轉交；`game`（`game.rs`、`process.rs`、`steam_verify.rs`）辨識 Steam 遊戲副本；`installer/`（`mod.rs`、`runner.rs`、`zip.rs`、`transaction.rs`、`state.rs`、`conflicts.rs`、`inspect.rs`、`adapters/`、`prepare.rs`、`update.rs`、`steam_restore.rs`、`tests/`）為無 Tauri 相依的交易引擎與適配器層；`pck_loader/`（`mod.rs`、`gdpc.rs`、`tests.rs`）透過 `assets/mpm_bootstrap.gd` 與 `Machine Party.pck.modloader.json` 執行管理器自管 Godot PCK 載入器的修補與還原；`inventory.rs` 讀取各副本的安裝紀錄；`preferences.rs` 保存手動選擇；`catalog.rs` 內嵌目錄並限制可開啟的作者與專案首頁（`open_project` 同時允許目錄頂層 `repo` 與各模組 `repo`）；`app_updates.rs` 負責簽章更新。 |
 | `apps/desktop/ui` | 無建置步驟的原生 ES 模組。`bridge.js` 是唯一接觸 Tauri 的檔案；`catalog.js` 與 `versions.js` 為純函式；`state.js` 保存介面狀態；`catalog-view.js`、`mod-helpers.js`、`mod-dialogs.js`、`mod-install-flow.js`、`batch-view.js` 與 `settings-view.js` 負責繪製與流程協調。樣式分三層：`tokens.css` 設計 token、`components.css` 共用元件、`style.css` 頁面版面；`dom.js` 與 `icons.js` 建立元件與圖示。 |
-| `catalog/mods.json` | 管理器頂層 `repo`、模組收錄 ID、序號、版本、三語文案、別名與宣告式 `adapter` 設定的唯一來源（[ADR-002](ADR-002-catalog-source.md)）。 |
-| `mods/<id>/` | 本儲存庫開發的自研 GDScript 玩法模組，由 `scripts/pack-mod.mjs` 確定性封裝為 ZIP 上傳至 R2 並經由 catalog Worker 分發，搭配內建自管載入器一鍵安裝與還原（[ADR-009](ADR-009-bundled-first-party-mods.md)）。 |
+| `catalog/mods.json` | 管理器頂層 `repo`、模組收錄 ID、序號、版本、相容性約束（`minAppVersion`、`minLoaderApi`、`requires[].minVersion`/`maxVersion`）、三語文案、別名與宣告式 `adapter` 設定的唯一來源（[ADR-002](ADR-002-catalog-source.md)、[ADR-019](ADR-019-version-compatibility-contracts.md)）。`catalog/mpm-core-lock.json` 鎖定外部 MIT 儲存庫 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) 的 SDK 製品並由 `scripts/mpm-core-resolver.mjs` 解析（[ADR-020](ADR-020-standalone-mpm-core-sdk.md)）。 |
+| `mods/<id>/` | 本儲存庫開發的自研 GDScript 玩法模組（執行期消費外部 [`mpm-core`](https://github.com/JamesGZM/mpm-core) 運行庫），由 `scripts/pack-mod.mjs` 確定性封裝為 ZIP 上傳至 R2 並經由 catalog Worker 分發，搭配內建自管載入器一鍵安裝與還原（[ADR-009](ADR-009-bundled-first-party-mods.md)、[ADR-020](ADR-020-standalone-mpm-core-sdk.md)）。 |
 | `services/update-worker` | 唯讀 Worker，自 R2 提供穩定清單與按版本固定的安裝包（[ADR-003](ADR-003-desktop-updates.md)）。 |
 | `scripts`、`tests` | 發布、部署、驗收與邊界檢查；Node 測試分為 `ui`、`contracts`、`architecture`。Rust 單元測試放在各模組旁。 |
 
@@ -72,5 +72,7 @@ Steam 上的 Machine Party（App ID 4108000）僅支援 Windows，不考慮在 m
 - [ADR-014 · Steam 驗證成功後清理受管模組](ADR-014-steam-restore.md)
 - [ADR-015 · 多小遊戲共存註冊中心](ADR-015-multi-minigame-hub.md)
 - [ADR-016 · 基於 R2 圖床的選用模組封面規範](ADR-016-r2-mod-covers.md)
-- [ADR-017 · 模組化邊界、核心庫模組與分階段重構方案（提議）](ADR-017-modular-boundaries-and-core-runtime.md)
-- [ADR-018 · MPM 模組開發 SDK 與工具鏈架構（提議）](ADR-018-mod-development-sdk.md)
+- [ADR-017 · 模組化邊界、核心庫模組與分階段重構方案](ADR-017-modular-boundaries-and-core-runtime.md)
+- [ADR-018 · MPM 模組開發 SDK 與工具鏈架構](ADR-018-mod-development-sdk.md)
+- [ADR-019 · 雙層版本相容性契約](ADR-019-version-compatibility-contracts.md)
+- [ADR-020 · 獨立 MIT `mpm-core` SDK 儲存庫與主倉消費遷移](ADR-020-standalone-mpm-core-sdk.md)

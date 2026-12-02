@@ -275,10 +275,11 @@ func run_self_tests(stage: Node3D) -> void:
 	var k_parallel: float = float(stage.get_player_state(1)["round_kpi"])
 	var k_base: float = float(stage.get_player_state(3)["round_kpi"])
 	var k_solo: float = float(stage.get_player_state(5)["round_kpi"])
-	if not _expect(stage, is_equal_approx(k_parallel, k_base * float(cfg.TEAM_PARALLEL_MULT)), "Team parallel >=2 holders must earn +20% KPI"):
-		return
-	if not _expect(stage, is_equal_approx(k_solo, k_base * float(cfg.SOLO_TEAM_MULT)), "Solo team (1 living member) must earn +10% compensation"):
-		return
+	if stage._team != null:
+		if not _expect(stage, is_equal_approx(k_parallel, k_base * float(cfg.TEAM_PARALLEL_MULT)), "Team parallel >=2 holders must earn +20% KPI"):
+			return
+		if not _expect(stage, is_equal_approx(k_solo, k_base * float(cfg.SOLO_TEAM_MULT)), "Solo team (1 living member) must earn +10% compensation"):
+			return
 
 	# Kamikaze AI scenario: R1 already banked a lead, R2 is live with 2 lives, B1 is live >= 68% -> R2 must choose S kick!
 	var ai_cls = stage._ai_ctrl
@@ -466,8 +467,9 @@ func run_self_tests(stage: Node3D) -> void:
 			break
 	if not _expect(stage, int(stage._phase) == stage.PH_ENDED and stage._final_scores.size() == 8, "8P 4-Team full 3-round AI simulation must reach PH_ENDED"):
 		return
-	if not _expect(stage, int(stage._final_scores[1]) == int(stage._final_scores[2]) and int(stage._final_scores[3]) == int(stage._final_scores[4]), "Team-party final scores must be synchronized per squad"):
-		return
+	if stage._team != null:
+		if not _expect(stage, int(stage._final_scores[1]) == int(stage._final_scores[2]) and int(stage._final_scores[3]) == int(stage._final_scores[4]), "Team-party final scores must be synchronized per squad"):
+			return
 
 	print("SELF_TEST_PASSED (4p_ffa_scores=%s, 8p_team_scores=%s)" % [str(roster4.size()), str(stage._final_scores)])
 	stage.get_tree().quit(0)

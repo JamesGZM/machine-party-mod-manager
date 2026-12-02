@@ -29,7 +29,7 @@ Earlier first-party minigames (`roller-carnival`, `bubble-blitz`, `spike-ring`, 
 ## 2. `voltage-greed` Mod Positioning & Admission Contract
 
 - **Mod ID**: `voltage-greed` (`category: "game"`)
-- **Dependencies**: `requires: ["mpm-core"]` (declared in both [catalog/mods.json](../../../catalog/mods.json) and `mod.json`). Integrates natively with [`team-party`](../../../mods/team-party/README.md) via `team_support.gd` and degrades seamlessly to FFA when `team-party` is absent or disabled (per [coop-minigame-gating.md](coop-minigame-gating.md), `"both"` mods only require [`mpm-core`](../../../mods/mpm-core/README.md)).
+- **Dependencies**: `requires: ["mpm-core"]` (declared in both [catalog/mods.json](../../../catalog/mods.json) and `mod.json`). Integrates natively with [`team-party`](../../../mods/team-party/README.md) via `team_support.gd` and degrades seamlessly to FFA when `team-party` is absent or disabled (per [coop-minigame-gating.md](coop-minigame-gating.md), `"both"` mods only require [`mpm-core`](https://github.com/JamesGZM/mpm-core)).
 - **Slot Registration**: Dynamic slot (`>= 1000`) via `mpm-core`'s `register_minigame()`, following [mod-development.md](mod-development.md) and [mod-sdk.md](mod-sdk.md).
 - **Admission Contract (`"both"`, 2–8+ Players)**:
 
@@ -138,8 +138,7 @@ mods/voltage-greed/
 ├── ai_controller.gd         # Personality-driven lobby-bots acting, panic bails & sabotage AI
 ├── fx_pool.gd               # Pre-allocated spark/arc/char/blood FX pools with frustum warmup
 ├── hud_ui.gd                # Diegetic chair LCDs, YOU marker, 3-2-1-GO & key legend
-├── team_support.gd          # Synced from mods/_shared/team-support/team_support.gd
-├── self_test.gd             # --self-test headless simulation, 2-8P & team logic verification
+├── self_test.gd             # --self-test headless simulation, 2-8P & team logic verification (team helper acquired at runtime via mpm-core.create_team_support())
 └── README.md                # Mod documentation
 ```
 

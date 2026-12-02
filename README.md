@@ -45,7 +45,7 @@ Download builds directly from the project mirror below or from [GitHub Releases]
 
 | Platform | Architecture | Download | Notes |
 | --- | --- | --- | --- |
-| Windows | x64 | [Stable v0.2.8 (`setup.exe`)](https://machineparty.ailaogong.men/v1/app-downloads/0.2.8/setup.exe) | NSIS installer, signed in-app updates |
+| Windows | x64 | [Stable v0.2.9 (`setup.exe`)](https://machineparty.ailaogong.men/v1/app-downloads/0.2.9/setup.exe) | NSIS installer, signed in-app updates |
 
 Run the Windows x64 NSIS installer.
 
@@ -68,7 +68,7 @@ Machine Party is available on Windows. macOS support is planned for a future rel
 | --- | --- |
 | ![Settings modal](docs/images/screenshot-settings.png) | ![In-app update prompt](docs/images/screenshot-update.png) |
 
-**v0.2.8** · Per-mod enable/disable switches · Live-counted status & category filters · Batch install/enable/disable/uninstall · Automatic dependency resolution · Settings modal (built-in loader v6 & Steam restore)
+**v0.2.9** · Per-mod enable/disable switches · Live-counted status & category filters · Batch install/enable/disable/uninstall · Automatic dependency resolution · Settings modal (built-in loader v7 & Steam restore)
 
 The update prompt illustrates a simulated upgrade from 0.1.2-11 to 0.1.2-12.
 
@@ -80,22 +80,23 @@ The table lists the versions in this repository’s [catalog](catalog/mods.json)
 | --- | --- | --- | --- |
 | [Overtime](https://github.com/DarkJadeStone/MachineParty-Overtime) | `v1.7` | Play online or locally with up to eight players | Author CLI payload → MPML |
 | [MachineParty+](https://github.com/Ghostx10742/MachineParty-Plus) | `v2.1.0` | Public lobbies, voice chat and text chat | Native MPML |
-| [Roller Carnival](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival) | `v0.1.15` | Mechanical carnival dodge minigame | Native MPML |
+| [Roller Carnival](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival) | `v0.1.16` | Mechanical carnival dodge minigame | Native MPML |
 | [Lobby Bots](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/lobby-bots) | `v0.2.2` | Add or remove ready bots in online rooms. | Native MPML |
 | [Standalone HD](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/standalone-hd) | `v0.1.2` | Sharper 3D rendering with the existing window and HUD layout | Native MPML |
 | [Player Spotlight](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/player-spotlight) | `v0.1.1` | Local-only overhead industrial spotlight on your own character across 3D minigames | Native MPML |
-| [Bubble Blitz](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bubble-blitz) | `v0.1.9` | Fast 3-HP hybrid water-bubble arena across 4 randomized maps | Native MPML |
-| [Spike Ring](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/spike-ring) | `v0.1.7` | 60s circular pit survival: wall-mounted gapped lasers, saws, floor spikes, shrinking ring & visible airdrops | Native MPML |
+| [Bubble Blitz](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bubble-blitz) | `v0.1.10` | Fast 3-HP hybrid water-bubble arena across 4 randomized maps | Native MPML |
+| [Spike Ring](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/spike-ring) | `v0.1.8` | 60s circular pit survival: wall-mounted gapped lasers, saws, floor spikes, shrinking ring & visible airdrops | Native MPML |
 | [Team Party](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/team-party) | `v0.1.2` | Room-level 2-4 team setup & chair swapping, vanilla minigame hooks, and shared team registry API | Native MPML |
-| [Core Heist](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/core-heist) | `v0.1.4` | Team-only 75s 2-4 squad energy heist with dual-team Core resonance, vault raids, and Overdrive steal bonuses | Native MPML |
-| [Bomb Cart](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bomb-cart) | `v0.1.4` | 2-4 team 75s adaptive rail assault (straight / Y / Cross turntable) with Power Ram, Steam Valve Rocket Surges, Shockwave Pulses, and Sudden Death | Native MPML |
-| [Voltage Greed](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/voltage-greed) | `v0.1.2` | 3-round close-up electric-chair push-your-luck (2-8+P, FFA & team-party): hold to farm KPI, release to bank, live-only S +12% kick, factory monitor slacker penalty & industrial events | Native MPML |
-| [Bonus Standoff](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff) | `v0.1.2` | 5-round underground vault round-table showdown (2-8+P, online FFA & team-party, pure mouse): Click Gold to Grab, Click Rival to Shoot & Steal +$20, or Click Self / Right-Click to Duck & Bait +$30/+1 ammo, plus Round 3 ammo drop | Native MPML |
+| [Core Heist](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/core-heist) | `v0.1.5` | Team-only 75s 2-4 squad energy heist with dual-team Core resonance, vault raids, and Overdrive steal bonuses | Native MPML |
+| [Bomb Cart](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bomb-cart) | `v0.1.5` | 2-4 team 75s adaptive rail assault (straight / Y / Cross turntable) with Power Ram, Steam Valve Rocket Surges, Shockwave Pulses, and Sudden Death | Native MPML |
+| [Voltage Greed](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/voltage-greed) | `v0.1.3` | 3-round close-up electric-chair push-your-luck (2-8+P, FFA & team-party): hold to farm KPI, release to bank, live-only S +12% kick, factory monitor slacker penalty & industrial events | Native MPML |
+| [Bonus Standoff](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff) | `v0.1.3` | 5-round underground vault round-table showdown (2-8+P, online FFA & team-party, pure mouse): Click Gold to Grab, Click Rival to Shoot & Steal +$20, or Click Self / Right-Click to Duck & Bait +$30/+1 ammo, plus Round 3 ammo drop | Native MPML |
 
 See [candidate mods and inclusion rules](docs/en/catalog/mods.md) for acceptance checklists, upstream licensing notes and conflict groups.
 
 ## Release notes
 
+- **App `v0.2.9` & Catalog `2026-12-02.1-mpml1`** · Adds two-layer version compatibility checks (built-in loader v7 `minLoaderApi`/`requireVersions`/`maxVersion` + desktop `minAppVersion`/`minLoaderApi`/`maxVersion` gating with update prompts), extracts standalone MIT [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) (`v0.2.0`) with shared `team_support` and Hub v3, and migrates all 7 first-party minigames (`roller-carnival` `v0.1.16`, `bubble-blitz` `v0.1.10`, `spike-ring` `v0.1.8`, `core-heist` `v0.1.5`, `bomb-cart` `v0.1.5`, `voltage-greed` `v0.1.3`, `bonus-standoff` `v0.1.3`) onto `mpm-core >= v0.2.0`.
 - **App `v0.2.8` & Catalog `2026-11-29.2-mpml1`** · Auto-upgrades outdated hidden `library` dependencies (`mpm-core` `v0.1.3`), adds legacy Overtime conflict detection and dependency preflight cleanup before file swaps, keeps `team_only` minigames (**Core Heist `v0.1.4`**, **Bomb Cart `v0.1.4`**) visible and greyed out (`[Team Mode]`) until Team Party is enabled, counts `lobby-bots` before minigame admission, isolates Stage HUD temp-team scoring (`team-party` `v0.1.2`), and updates `voltage-greed` (`v0.1.2`), `bonus-standoff` (`v0.1.2`), `bubble-blitz` (`v0.1.9`), `roller-carnival` (`v0.1.15`), and `spike-ring` (`v0.1.7`).
 - **App `v0.2.7`** · Opens **Bomb Cart** and **Core Heist** in the verified stable catalog, backed by `mpm-core` (`v0.1.1`) minigame admission gating and `team-party` (`v0.1.1`).
 - **Catalog `2026-11-29.1-mpml1`** · Adds **Bonus Standoff (`v0.1.1`)**, updates **MPM Core (`v0.1.2`)**, and polishes multi-round hub loading, picker/briefing input icons, PauseMenu/unpause guards, vanilla state restoration, and celebration disconnect score handling across **Roller Carnival (`v0.1.14`)**, **Bubble Blitz (`v0.1.8`)**, **Spike Ring (`v0.1.6`)**, **Core Heist (`v0.1.3`)**, **Bomb Cart (`v0.1.3`)**, and **Voltage Greed (`v0.1.1`)**. [Full changelog](CHANGELOG.md).

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2026-12-02.1-mpml1",
+  "revision": "2026-12-02.2-mpml1",
   "repo": "JamesGZM/machine-party-mod-manager",
   "mods": [
     {
@@ -752,9 +752,12 @@
       "category": "tool",
       "role": "library",
       "order": 12,
-      "minAppVersion": "0.2.9",
+      "minAppVersion": "0.2.10",
       "minLoaderApi": 2,
       "repo": "JamesGZM/mpm-core",
+      "legacyRepos": [
+        "JamesGZM/machine-party-mod-manager"
+      ],
       "inventoryById": true,
       "version": "v0.2.0",
       "releaseNotes": {

@@ -15,6 +15,7 @@ fn make_loader_mod(
     ModEntry {
         inventory_by_id: true,
         legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
         id: id.into(),
         order,
         repo: "JamesGZM/machine-party-mod-manager".into(),
@@ -716,4 +717,190 @@ fn enforces_max_version_and_transitive_chain_compatibility() {
         "loaderApiTooOld: 3"
     );
     assert!(deps::check_chain_compatibility(&chain_api, "0.3.0", 3).is_ok());
+}
+
+#[test]
+fn legacy_repos_allows_mpm_core_auto_upgrade_across_repo_move() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let config = root.join("config");
+    let staging = root.join("staging");
+    let vanilla = pck_loader::build_synthetic_pck_v3(false, true);
+    let (game_root, pck_dir, baseline) = setup_synthetic_game(root, &vanilla);
+
+    let core_v1_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            b"{\"id\":\"mpm-core\",\"version\":\"v0.1.3\",\"entry\":\"main.gd\"}",
+            true,
+        ),
+        ("main.gd", b"extends Node\n# v0.1.3", true),
+    ]);
+    let core_v1_zip = root.join("mpm-core-v0.1.3.zip");
+    fs::write(&core_v1_zip, &core_v1_bytes).unwrap();
+    let core_v1 = make_loader_mod(
+        "mpm-core",
+        1,
+        "v0.1.3",
+        Some("library"),
+        vec![],
+        &core_v1_bytes,
+        &baseline,
+    );
+
+    let game_v1_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            b"{\"id\":\"roller-carnival\",\"version\":\"v0.1.15\",\"entry\":\"main.gd\"}",
+            true,
+        ),
+        ("main.gd", b"extends Node\n# v0.1.15", true),
+    ]);
+    let game_v1_zip = root.join("roller-v0.1.15.zip");
+    fs::write(&game_v1_zip, &game_v1_bytes).unwrap();
+    let game_v1 = make_loader_mod(
+        "roller-carnival",
+        2,
+        "v0.1.15",
+        None,
+        vec![ModRequirement {
+            id: "mpm-core".into(),
+            min_version: Some("v0.1.3".into()),
+            max_version: None,
+        }],
+        &game_v1_bytes,
+        &baseline,
+    );
+
+    let runner = SystemRunner;
+    let initial_mods = vec![core_v1.clone(), game_v1.clone()];
+    let mut initial_zips = BTreeMap::new();
+    initial_zips.insert("mpm-core".into(), core_v1_zip);
+    deps::ensure_dependencies_installed(
+        &config,
+        &game_root,
+        &game_v1,
+        &initial_zips,
+        &staging,
+        &initial_mods,
+        &runner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    install_from_zip(
+        &config,
+        &game_root,
+        &game_v1_zip,
+        &staging.join("roller-v1"),
+        &game_v1,
+        &initial_mods,
+        &runner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+
+    // Now mpm-core moves to JamesGZM/mpm-core with legacyRepos recording the old monorepo.
+    let core_v2_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            b"{\"id\":\"mpm-core\",\"version\":\"v0.2.0\",\"entry\":\"main.gd\"}",
+            true,
+        ),
+        ("main.gd", b"extends Node\n# v0.2.0", true),
+    ]);
+    let core_v2_zip = root.join("mpm-core-v0.2.0.zip");
+    fs::write(&core_v2_zip, &core_v2_bytes).unwrap();
+    let mut core_v2 = make_loader_mod(
+        "mpm-core",
+        1,
+        "v0.2.0",
+        Some("library"),
+        vec![],
+        &core_v2_bytes,
+        &baseline,
+    );
+    core_v2.repo = "JamesGZM/mpm-core".into();
+    core_v2.legacy_repos = vec!["JamesGZM/machine-party-mod-manager".into()];
+
+    let game_v2_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            b"{\"id\":\"roller-carnival\",\"version\":\"v0.1.16\",\"entry\":\"main.gd\"}",
+            true,
+        ),
+        ("main.gd", b"extends Node\n# v0.1.16", true),
+    ]);
+    let game_v2_zip = root.join("roller-v0.1.16.zip");
+    fs::write(&game_v2_zip, &game_v2_bytes).unwrap();
+    let game_v2 = make_loader_mod(
+        "roller-carnival",
+        2,
+        "v0.1.16",
+        None,
+        vec![ModRequirement {
+            id: "mpm-core".into(),
+            min_version: Some("v0.2.0".into()),
+            max_version: None,
+        }],
+        &game_v2_bytes,
+        &baseline,
+    );
+
+    let moved_mods = vec![core_v2.clone(), game_v2.clone()];
+    let mut moved_zips = BTreeMap::new();
+    moved_zips.insert("mpm-core".into(), core_v2_zip.clone());
+
+    // Without matching repo / legacy_repos (e.g. forged tx.repo), auto-upgrade must still reject.
+    let mut core_no_legacy = core_v2.clone();
+    core_no_legacy.legacy_repos.clear();
+    let no_legacy_err = deps::ensure_dependencies_installed(
+        &config,
+        &game_root,
+        &game_v2,
+        &moved_zips,
+        &staging,
+        &[core_no_legacy, game_v2.clone()],
+        &runner,
+        &UnlockedCheck,
+    )
+    .unwrap_err();
+    assert_eq!(no_legacy_err, "statusUnavailable");
+
+    // With legacy_repos populated, auto-upgrade succeeds and migrates tx.repo to JamesGZM/mpm-core.
+    let (_newly, upgraded) = deps::ensure_dependencies_installed(
+        &config,
+        &game_root,
+        &game_v2,
+        &moved_zips,
+        &staging,
+        &moved_mods,
+        &runner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    assert_eq!(upgraded.len(), 1);
+    assert_eq!(upgraded[0].version, "v0.2.0");
+    assert_eq!(upgraded[0].repo, "JamesGZM/mpm-core");
+    let persisted = get_transaction(&config, &game_root, "mpm-core")
+        .unwrap()
+        .unwrap();
+    assert_eq!(persisted.version, "v0.2.0");
+    assert_eq!(persisted.repo, "JamesGZM/mpm-core");
+
+    // Dependent minigame update finishes cleanly afterward.
+    update::apply(
+        &config,
+        &game_root,
+        &pck_dir,
+        &game_v2_zip,
+        &game_v2,
+        "v0.1.15",
+        &moved_mods,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    let updated_game = get_transaction(&config, &game_root, "roller-carnival")
+        .unwrap()
+        .unwrap();
+    assert_eq!(updated_game.version, "v0.1.16");
 }

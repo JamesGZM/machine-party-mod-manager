@@ -4,6 +4,10 @@
 
 记录对玩家和贡献者有影响的变化。版本号与桌面 App 一致。
 
+## 0.2.10 — 2026-12-02
+
+- **桌面端 `v0.2.10` 与目录 `2026-12-02.2-mpml1`**：修复从 `v0.2.8` 升级的用户在更新小游戏时，因 `mpm-core`（`v0.1.3` → `v0.2.0`）仓库从 `JamesGZM/machine-party-mod-manager` 迁往 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) 而触发自动升级失败（`statusUnavailable`）的问题。为 `inventoryById: true` 模组新增可选 `legacyRepos` 事务仓库兼容匹配，覆盖自动升级、卸载与 Steam 原版还原（[ADR-020](architecture/ADR-020-standalone-mpm-core-sdk.md)），并将 `mpm-core` 的 `minAppVersion` 调整为 `0.2.10` 以引导 `v0.2.9` 客户端先升级管理器。
+
 ## 0.2.9 — 2026-12-02
 
 - **桌面端 `v0.2.9` 与内置加载器 `v7`**：引入双层版本兼容性契约（[ADR-019](architecture/ADR-019-version-compatibility-contracts.md)）—— 运行时 `mpm_bootstrap.gd` v7 校验 `minLoaderApi` 以及依赖的 `minVersion`/`maxVersion` 区间（支持 `requireVersions` 与对象形式 `requires`），仅跳过不兼容模组而不影响其余正常模组；桌面管理器在下载与安装前预检 `minAppVersion`、`minLoaderApi` 与 `maxVersion`，并在需要新版管理器时直接引导玩家前往检查更新。

@@ -63,6 +63,7 @@ function validEntry(mod) {
   return typeof mod.id === "string" && slug.test(mod.id)
     && (mod.inventoryById === undefined || typeof mod.inventoryById === "boolean")
     && (mod.legacyInventoryRepos === undefined || stringArray(mod.legacyInventoryRepos))
+    && (mod.legacyRepos === undefined || stringArray(mod.legacyRepos))
     && (mod.role === undefined || mod.role === "library")
     && validRequires(mod.requires)
     && (mod.minAppVersion === undefined || (typeof mod.minAppVersion === "string" && version.test(mod.minAppVersion)))

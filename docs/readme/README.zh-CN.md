@@ -45,7 +45,7 @@ Steam 目录自动检测 · 离线缓存与还原 · 简体中文 / 繁體中文
 
 | 平台 | 架构 | 下载 | 说明 |
 | --- | --- | --- | --- |
-| Windows | x64 | [正式版 v0.2.9（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.9/setup.exe) | NSIS 安装包，支持签名应用内更新 |
+| Windows | x64 | [正式版 v0.2.10（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.10/setup.exe) | NSIS 安装包，支持签名应用内更新 |
 
 下载并运行 Windows x64 安装程序。
 
@@ -68,7 +68,7 @@ Steam 目录自动检测 · 离线缓存与还原 · 简体中文 / 繁體中文
 | --- | --- |
 | ![设置弹窗](../images/screenshot-settings.zh-CN.png) | ![应用内更新提示](../images/screenshot-update.zh-CN.png) |
 
-**v0.2.9** · 单模组启停开关 · 实时联动数量状态与分类筛选 · 批量安装/启用/禁用/卸载 · 自动依赖管理 · 独立设置弹窗（内置加载器 v7 与还原 Steam 原版）
+**v0.2.10** · 单模组启停开关 · 实时联动数量状态与分类筛选 · 批量安装/启用/禁用/卸载 · 自动依赖管理 · 独立设置弹窗（内置加载器 v7 与还原 Steam 原版）
 
 更新提示截图演示从 0.1.2-11 到 0.1.2-12 的模拟升级。
 
@@ -96,6 +96,7 @@ Steam 目录自动检测 · 离线缓存与还原 · 简体中文 / 繁體中文
 
 ## 更新记录
 
+- **桌面端 `v0.2.10` & 目录 `2026-12-02.2-mpml1`**：修复从 `v0.2.8` 升级的玩家在更新小游戏时自动升级 `mpm-core`（`v0.1.3` → `v0.2.0`）触发 `statusUnavailable` 的问题，新增可选 `legacyRepos` 事务仓库兼容匹配覆盖更新、卸载与 Steam 原版还原，并将 `mpm-core` 的 `minAppVersion` 设为 `0.2.10` 以引导 `v0.2.9` 客户端先更新管理器。
 - **桌面端 `v0.2.9` & 目录 `2026-12-02.1-mpml1`**：引入双层版本兼容性校验（内置加载器 v7 的 `minLoaderApi`/`requireVersions`/`maxVersion` 校验 + 桌面端 `minAppVersion`/`minLoaderApi`/`maxVersion` 门禁与管理器更新引导），将含共享 `team_support` 与 Hub v3 的 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)（`v0.2.0`）拆分为独立 MIT SDK 仓库，并将全部 7 个第一方小游戏（`roller-carnival` `v0.1.16`、`bubble-blitz` `v0.1.10`、`spike-ring` `v0.1.8`、`core-heist` `v0.1.5`、`bomb-cart` `v0.1.5`、`voltage-greed` `v0.1.3`、`bonus-standoff` `v0.1.3`）迁移至 `mpm-core >= v0.2.0`。
 - **桌面端 `v0.2.8` & 目录 `2026-11-29.2-mpml1`**：自动升级已安装的过期隐藏 `library` 依赖（`mpm-core` `v0.1.3`）并强化安装前预检与 Overtime 冲突检测；大厅保留并置灰禁用未开组队的纯组队游戏（**能源抢夺战 `v0.1.4`**、**炸弹推车 `v0.1.4`**），准入人数校验计入 `lobby-bots` 机器人，隔离临时队伍 Stage HUD 计分与胜负（`team-party` `v0.1.2`），并同步更新 `voltage-greed`（`v0.1.2`）、`bonus-standoff`（`v0.1.2`）、`bubble-blitz`（`v0.1.9`）、`roller-carnival`（`v0.1.15`）与 `spike-ring`（`v0.1.7`）。
 - **桌面端 `v0.2.7`**：在正式版目录开放 **炸弹推车** 与 **能源抢夺战**，并由 **`mpm-core`（`v0.1.1`）** 准入门槛系统与 **`team-party`（`v0.1.1`）** 提供组队支持。

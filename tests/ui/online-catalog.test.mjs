@@ -42,6 +42,15 @@ test("validCatalog rejects malformed minAppVersion, minLoaderApi and requires[].
   }
 });
 
+test("validCatalog accepts optional legacyRepos string arrays and rejects malformed values", () => {
+  assert.equal(validCatalog(sampleCatalog({legacyRepos: ["JamesGZM/machine-party-mod-manager"]})), true);
+  assert.equal(validCatalog(sampleCatalog({legacyRepos: []})), true);
+  assert.equal(validCatalog(sampleCatalog({legacyRepos: undefined})), true);
+  for (const bad of ["JamesGZM/machine-party-mod-manager", [123], [null], null, {}]) {
+    assert.equal(validCatalog(sampleCatalog({legacyRepos: bad})), false, JSON.stringify(bad));
+  }
+});
+
 test("loadCatalog appends app and loaderApi query params when provided in clientInfo", async () => {
   const catalog = sampleCatalog();
   const seen = [];

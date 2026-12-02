@@ -251,7 +251,7 @@ pub fn uninstall_mod(
         || tx.backup_dir != backup_dir_for(config_dir, game_root, &mod_entry.id)
         || (!recorded_loader && tx.version != mod_entry.version.as_deref().unwrap_or_default())
         || (tx.repo != mod_entry.repo
-            && !(recorded_loader && mod_entry.legacy_inventory_repos.contains(&tx.repo)))
+            && !(recorded_loader && mod_entry.matches_recorded_repo(&tx.repo)))
     {
         return Err("gameUpdatedOrModified".into());
     }

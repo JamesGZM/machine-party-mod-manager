@@ -45,7 +45,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 | 平台 | 架構 | 下載 | 說明 |
 | --- | --- | --- | --- |
-| Windows | x64 | [正式版 v0.2.9（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.9/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
+| Windows | x64 | [正式版 v0.2.10（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.10/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
 
 下載並執行 Windows x64 安裝程式。
 
@@ -68,7 +68,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 | --- | --- |
 | ![設定彈窗](../images/screenshot-settings.zh-TW.png) | ![應用內更新提示](../images/screenshot-update.zh-TW.png) |
 
-**v0.2.9** · 單模組啟停開關 · 即時聯動數量狀態與分類篩選 · 批量安裝/啟用/禁用/卸載 · 自動相依管理 · 獨立設定彈窗（內建載入器 v7 與還原 Steam 原版）
+**v0.2.10** · 單模組啟停開關 · 即時聯動數量狀態與分類篩選 · 批量安裝/啟用/禁用/卸載 · 自動相依管理 · 獨立設定彈窗（內建載入器 v7 與還原 Steam 原版）
 
 更新提示截圖示範從 0.1.2-11 到 0.1.2-12 的模擬升級。
 
@@ -96,6 +96,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 ## 更新紀錄
 
+- **桌面端 `v0.2.10` & 目錄 `2026-12-02.2-mpml1`**：修正從 `v0.2.8` 升級的玩家於更新小遊戲時自動升級 `mpm-core`（`v0.1.3` → `v0.2.0`）觸發 `statusUnavailable` 的問題，新增選用 `legacyRepos` 事務儲存庫相容比對涵蓋更新、解除安裝與 Steam 原版還原，並將 `mpm-core` 的 `minAppVersion` 設為 `0.2.10` 以引導 `v0.2.9` 用戶端先更新管理器。
 - **桌面端 `v0.2.9` & 目錄 `2026-12-02.1-mpml1`**：引入雙層版本相容性校驗（內建載入器 v7 的 `minLoaderApi`/`requireVersions`/`maxVersion` 校驗 + 桌面端 `minAppVersion`/`minLoaderApi`/`maxVersion` 門禁與管理器更新引導），將含共享 `team_support` 與 Hub v3 的 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)（`v0.2.0`）拆分為獨立 MIT SDK 倉庫，並將全部 7 個第一方小遊戲（`roller-carnival` `v0.1.16`、`bubble-blitz` `v0.1.10`、`spike-ring` `v0.1.8`、`core-heist` `v0.1.5`、`bomb-cart` `v0.1.5`、`voltage-greed` `v0.1.3`、`bonus-standoff` `v0.1.3`）遷移至 `mpm-core >= v0.2.0`。
 - **桌面端 `v0.2.8` & 目錄 `2026-11-29.2-mpml1`**：自動升級已安裝的過期隱藏 `library` 依賴（`mpm-core` `v0.1.3`）並強化安裝前預檢與 Overtime 衝突偵測；大廳保留並灰顯停用未開組隊的純組隊遊戲（**能源搶奪戰 `v0.1.4`**、**炸彈推車 `v0.1.4`**），准入人數校驗計入 `lobby-bots` 機器人，隔離臨時隊伍 Stage HUD 計分與勝負（`team-party` `v0.1.2`），並同步更新 `voltage-greed`（`v0.1.2`）、`bonus-standoff`（`v0.1.2`）、`bubble-blitz`（`v0.1.9`）、`roller-carnival`（`v0.1.15`）與 `spike-ring`（`v0.1.7`）。
 - **桌面端 `v0.2.7`**：在正式版目錄開放 **炸彈推車** 與 **能源搶奪戰**，並由 **`mpm-core`（`v0.1.1`）** 准入門檻系統與 **`team-party`（`v0.1.1`）** 提供組隊支援。

@@ -21,6 +21,7 @@ fn l1_loader_files_installs_conflicts_rejects_tamper_and_preserves_siblings() {
     let plus_entry = ModEntry {
         inventory_by_id: false,
         legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
         id: "machineparty-plus".into(),
         order: 2,
         repo: "Ghostx10742/MachineParty-Plus".into(),
@@ -265,6 +266,7 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     let plus_entry = ModEntry {
         inventory_by_id: false,
         legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
         id: "machineparty-plus".into(),
         order: 2,
         repo: "Ghostx10742/MachineParty-Plus".into(),
@@ -1089,4 +1091,126 @@ fn set_mods_enabled_persists_state_checks_game_lock_and_cleans_on_uninstall() {
     assert!(!pck_dir.join("mods").exists());
 
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn legacy_repos_allows_uninstall_and_steam_restore_while_rejecting_unknown_repo() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let config_dir = root.join("config");
+    let staging_dir = root.join("staging");
+    let vanilla = pck_loader::build_synthetic_pck_v3(false, true);
+    let (game_root, pck_dir, baseline) = setup_synthetic_game(root, &vanilla);
+
+    let core_zip_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            br#"{"id":"mpm-core","version":"v0.1.3","entry":"main.gd"}"#,
+            true,
+        ),
+        ("main.gd", b"extends Node\n# v0.1.3", true),
+    ]);
+    let core_zip = root.join("mpm-core-v0.1.3.zip");
+    fs::write(&core_zip, &core_zip_bytes).unwrap();
+
+    let mut core_v1 = make_loader_entry_from_catalog("mpm-core", &core_zip_bytes, &baseline);
+    core_v1.repo = "JamesGZM/machine-party-mod-manager".into();
+    core_v1.legacy_repos.clear();
+    core_v1.version = Some("v0.1.3".into());
+    core_v1.adapter.as_mut().unwrap().required_files = vec!["mod.json".into(), "main.gd".into()];
+
+    let mut core_moved = core_v1.clone();
+    core_moved.repo = "JamesGZM/mpm-core".into();
+    core_moved.legacy_repos = vec!["JamesGZM/machine-party-mod-manager".into()];
+    core_moved.version = Some("v0.2.0".into());
+
+    install_from_zip(
+        &config_dir,
+        &game_root,
+        &core_zip,
+        &staging_dir.join("install-1"),
+        &core_v1,
+        std::slice::from_ref(&core_v1),
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+
+    // Tampered unknown/forged tx.repo must still be rejected by both uninstall and steam_restore.
+    let mut forged = get_transaction(&config_dir, &game_root, "mpm-core")
+        .unwrap()
+        .unwrap();
+    let original_repo = forged.repo.clone();
+    forged.repo = "unknown/repo".into();
+    save_transaction(&config_dir, &game_root, forged.clone()).unwrap();
+    assert_eq!(
+        uninstall_mod(
+            &config_dir,
+            &game_root,
+            &core_moved,
+            &SystemRunner,
+            &UnlockedCheck,
+        )
+        .unwrap_err(),
+        "gameUpdatedOrModified"
+    );
+    assert_eq!(
+        steam_restore::restore(
+            &config_dir,
+            &game_root,
+            &pck_dir,
+            std::slice::from_ref(&core_moved),
+            &UnlockedCheck,
+            || panic!("must reject forged tx.repo before verifying"),
+        )
+        .unwrap_err(),
+        "needsRepair"
+    );
+
+    // Restore original legacy repo -> uninstall via moved catalog entry succeeds.
+    forged.repo = original_repo;
+    save_transaction(&config_dir, &game_root, forged).unwrap();
+    let restored = uninstall_mod(
+        &config_dir,
+        &game_root,
+        &core_moved,
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    assert_eq!(restored, baseline);
+    assert!(!pck_dir.join("mods").join("mpm-core").exists());
+
+    // Re-install under old repo and verify steam_restore succeeds with moved catalog entry.
+    install_from_zip(
+        &config_dir,
+        &game_root,
+        &core_zip,
+        &staging_dir.join("install-2"),
+        &core_v1,
+        std::slice::from_ref(&core_v1),
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    let pck_path = pck_dir.join("Machine Party.pck");
+    let expected_vanilla = vanilla.clone();
+    steam_restore::restore(
+        &config_dir,
+        &game_root,
+        &pck_dir,
+        std::slice::from_ref(&core_moved),
+        &UnlockedCheck,
+        || {
+            fs::write(&pck_path, &expected_vanilla).unwrap();
+            Ok(())
+        },
+    )
+    .unwrap();
+    assert!(!pck_dir.join("mods").join("mpm-core").exists());
+    assert!(
+        get_transaction(&config_dir, &game_root, "mpm-core")
+            .unwrap()
+            .is_none()
+    );
 }

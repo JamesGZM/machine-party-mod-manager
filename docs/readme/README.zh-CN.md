@@ -15,11 +15,12 @@
 </p>
 
 <p align="center">
+  <a href="https://mpmodmanager.ailaogong.men/"><img src="https://img.shields.io/badge/Website-mpmodmanager.ailaogong.men-C58D24?style=flat-square" height="24" alt="官方网站：https://mpmodmanager.ailaogong.men"></a>
   <a href="#下载"><img src="https://img.shields.io/badge/Windows-x64-D99A24?style=flat-square" height="24" alt="Windows：x64"></a>
   <a href="#已收录模组"><img src="https://img.shields.io/badge/Steam-Machine%20Party%20v2.1.2-7A2431?style=flat-square" height="24" alt="Steam：Machine Party v2.1.2"></a>
 </p>
 
-**[下载](#下载)** · [开始使用](#开始使用) · [文档](../zh-CN/README.md) · [更新记录](../zh-CN/CHANGELOG.md)
+**[官方网站](https://mpmodmanager.ailaogong.men/)** · **[下载](#下载)** · [开始使用](#开始使用) · [文档](../zh-CN/README.md) · [更新记录](../zh-CN/CHANGELOG.md)
 
 [English](../../README.md) · **简体中文** · [繁體中文](README.zh-TW.md)
 
@@ -41,11 +42,11 @@ Steam 目录自动检测 · 离线缓存与还原 · 简体中文 / 繁體中文
 
 ## 下载
 
-直接通过下方镜像链接或前往 [GitHub Releases](https://github.com/JamesGZM/machine-party-mod-manager/releases/latest) 下载对应平台安装包。
+推荐访问官网 **[mpmodmanager.ailaogong.men](https://mpmodmanager.ailaogong.men/)**（附 Windows SmartScreen 安装指引），或通过下方镜像直链与 [GitHub Releases](https://github.com/JamesGZM/machine-party-mod-manager/releases/latest) 下载。
 
 | 平台 | 架构 | 下载 | 说明 |
 | --- | --- | --- | --- |
-| Windows | x64 | [正式版 v0.2.11（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS 安装包，支持签名应用内更新 |
+| Windows | x64 | [正式版 v0.2.11（`setup.exe`）](https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS 安装包，支持签名应用内更新 |
 
 下载并运行 Windows x64 安装程序。
 
@@ -120,7 +121,7 @@ Steam 目录自动检测 · 离线缓存与还原 · 简体中文 / 繁體中文
 
 ## 隐私
 
-管理器不包含任何遥测或统计埋点。游戏路径（`game-path.json`）、副本安装记录（`installations.json`）、下载缓存与备份文件全部保存在本地；仅在获取在线目录、已授权模组包与签名应用更新时连接项目 Worker。分享诊断信息前请阅读[安全说明](../zh-CN/SECURITY.md)。
+管理器与[官方网站](https://mpmodmanager.ailaogong.men/privacy)均不包含任何遥测或统计埋点。游戏路径（`game-path.json`）、副本安装记录（`installations.json`）、下载缓存与备份文件全部保存在本地；仅在获取在线目录、已授权模组包与签名应用更新时连接项目 Worker。分享诊断信息前请阅读[安全说明](../zh-CN/SECURITY.md)。
 
 ## 参与贡献
 

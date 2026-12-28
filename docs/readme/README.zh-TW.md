@@ -15,11 +15,12 @@
 </p>
 
 <p align="center">
+  <a href="https://mpmodmanager.ailaogong.men/"><img src="https://img.shields.io/badge/Website-mpmodmanager.ailaogong.men-C58D24?style=flat-square" height="24" alt="官方網站：https://mpmodmanager.ailaogong.men"></a>
   <a href="#下載"><img src="https://img.shields.io/badge/Windows-x64-D99A24?style=flat-square" height="24" alt="Windows：x64"></a>
   <a href="#已收錄模組"><img src="https://img.shields.io/badge/Steam-Machine%20Party%20v2.1.2-7A2431?style=flat-square" height="24" alt="Steam：Machine Party v2.1.2"></a>
 </p>
 
-**[下載](#下載)** · [開始使用](#開始使用) · [文件](../zh-TW/README.md) · [更新紀錄](../zh-TW/CHANGELOG.md)
+**[官方網站](https://mpmodmanager.ailaogong.men/)** · **[下載](#下載)** · [開始使用](#開始使用) · [文件](../zh-TW/README.md) · [更新紀錄](../zh-TW/CHANGELOG.md)
 
 [English](../../README.md) · [简体中文](README.zh-CN.md) · **繁體中文**
 
@@ -41,11 +42,11 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 ## 下載
 
-直接透過下方鏡像連結或前往 [GitHub Releases](https://github.com/JamesGZM/machine-party-mod-manager/releases/latest) 下載對應平台安裝檔。
+推薦造訪官網 **[mpmodmanager.ailaogong.men](https://mpmodmanager.ailaogong.men/)**（附 Windows SmartScreen 安裝指引），或透過下方鏡像直連與 [GitHub Releases](https://github.com/JamesGZM/machine-party-mod-manager/releases/latest) 下載。
 
 | 平台 | 架構 | 下載 | 說明 |
 | --- | --- | --- | --- |
-| Windows | x64 | [正式版 v0.2.11（`setup.exe`）](https://machineparty.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
+| Windows | x64 | [正式版 v0.2.11（`setup.exe`）](https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
 
 下載並執行 Windows x64 安裝程式。
 
@@ -120,7 +121,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 ## 隱私
 
-管理器不包含任何遙測或分析埋點。遊戲路徑（`game-path.json`）、副本安裝紀錄（`installations.json`）、下載快取與備份檔案皆留存於本機；僅於取得線上目錄、已授權模組套件與簽章應用更新時連線專案 Worker。分享診斷資訊前請先閱讀[安全說明](../zh-TW/SECURITY.md)。
+管理器與[官方網站](https://mpmodmanager.ailaogong.men/privacy)皆不包含任何遙測或分析埋點。遊戲路徑（`game-path.json`）、副本安裝紀錄（`installations.json`）、下載快取與備份檔案皆留存於本機；僅於取得線上目錄、已授權模組套件與簽章應用更新時連線專案 Worker。分享診斷資訊前請先閱讀[安全說明](../zh-TW/SECURITY.md)。
 
 ## 參與貢獻
 

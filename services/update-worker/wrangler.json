@@ -4,6 +4,13 @@
   "compatibility_date": "2025-01-01",
   "workers_dev": true,
   "preview_urls": false,
-  "services": [{"binding":"CATALOG","service":"machine-party-catalog"}],
+  "routes": [
+    {"pattern":"machineparty.ailaogong.men","custom_domain":true},
+    {"pattern":"mpmodmanager.ailaogong.men","custom_domain":true}
+  ],
+  "services": [
+    {"binding":"CATALOG","service":"machine-party-catalog"},
+    {"binding":"WEBSITE","service":"machine-party-website"}
+  ],
   "r2_buckets": [{"binding":"RELEASES","bucket_name":"machine-party-mods"}]
 }

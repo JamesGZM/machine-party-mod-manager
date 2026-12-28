@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e0c0a" />
+    <title>感谢下载 — Machine Party 模组管理器</title>
+    <meta name="description" content="Machine Party 模组管理器 Windows 安装包下载与 SmartScreen 安装指引。" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/assets/icon-256.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/site.js"></script>
+  </head>
+  <body data-page="thanks">
+    <a class="skip-link" href="#main" data-i18n="skip">跳至正文</a>
+    <div class="hazard-rail" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="page-width header-content">
+        <a class="brand" href="/" data-route="/">
+          <img src="/assets/logo.svg" alt="" width="38" height="38" />
+          <span class="brand-text">
+            <span class="brand-title" data-i18n="brand-title">MACHINE PARTY</span>
+            <span class="brand-sub" data-i18n="brand-sub">模组管理器</span>
+          </span>
+        </a>
+
+        <nav class="navigation" aria-label="Main">
+          <a class="nav-link" href="/#features" data-route="#features" data-i18n="nav-features">功能介绍</a>
+          <a class="nav-link" href="/#faq" data-route="#faq" data-i18n="nav-faq">常见问题</a>
+          <a class="github-link" href="https://github.com/JamesGZM/machine-party-mod-manager" data-external="repo" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.38 6.84 9.74.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.72 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
+            <span data-i18n="nav-github">GitHub</span>
+          </a>
+          <div class="language-picker">
+            <button id="language-toggle" class="language-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu" aria-label="选择界面语言">
+              <svg class="icon-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+              <span id="language-current">简体中文</span>
+              <svg class="icon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="language-menu" class="language-menu" role="menu" hidden></div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="subpage">
+      <div class="page-width thanks-grid">
+        <section class="thanks-main">
+          <p class="eyebrow">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span data-i18n="thanks-eyebrow">感谢下载</span>
+          </p>
+          <h1 data-i18n="thanks-heading">安装包即将开始下载。</h1>
+          <p class="thanks-summary" data-i18n="thanks-summary">
+            正在通过 Cloudflare 镜像直连获取 Windows x64 安装包（v0.2.11）。如果没有自动弹出下载，可点击下方按钮手动开始。
+          </p>
+
+          <div class="thanks-actions">
+            <a id="retry-download" class="btn-primary" href="https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.11/setup.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+              <span data-i18n="thanks-retry">重新下载安装包</span>
+            </a>
+            <a class="btn-secondary" href="/" data-route="/" data-i18n="thanks-back">返回首页</a>
+          </div>
+
+          <div class="file-meta">
+            <span data-i18n="thanks-file-label">安装文件</span>
+            <code data-i18n="thanks-filename">MachinePartyModManager-0.2.11-setup.exe</code>
+          </div>
+
+          <div class="thanks-links">
+            <span>
+              <span data-i18n="thanks-switch-prefix">下载慢？改用 </span>
+              <a id="switch-channel" href="/thanks?channel=github&amp;v=0.2.11&amp;start=1" data-i18n="thanks-switch-link">GitHub Releases</a>
+            </span>
+          </div>
+        </section>
+
+        <aside class="guide-card" aria-labelledby="guide-title">
+          <div class="guide-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <span data-i18n="guide-badge">Windows 安装提示</span>
+          </div>
+          <h2 id="guide-title" data-i18n="guide-title">看到浏览器或 Windows 安全拦截？</h2>
+          <p class="guide-lead" data-i18n="guide-lead">
+            独立开源安装包尚未购置商业 EV 代码签名证书，下载或首次运行 setup.exe 时可能触发系统常规提醒，按以下两步即可放行：
+          </p>
+          <ol id="guide-steps" class="guide-steps"></ol>
+          <div class="guide-footnote">
+            <span data-i18n="guide-footnote">你也可以随时前往 GitHub Releases 核对发行构建记录与全部开源代码。</span>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager/releases" data-external="releases" target="_blank" rel="noopener noreferrer" data-i18n="guide-releases">查看 GitHub Releases</a>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="page-width">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <img src="/assets/logo.svg" alt="" width="30" height="30" />
+            <div>
+              <div class="footer-brand-name" data-i18n="footer-brand">Machine Party 模组管理器</div>
+              <p class="footer-tagline" data-i18n="footer-tagline">为喜欢《机械派对》的玩家打造。</p>
+            </div>
+          </div>
+
+          <div class="footer-links">
+            <a href="/privacy" data-route="/privacy" data-i18n="footer-privacy">隐私说明</a>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager/releases" data-external="releases" target="_blank" rel="noopener noreferrer" data-i18n="footer-releases">更新日志</a>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager/issues" data-external="issues" target="_blank" rel="noopener noreferrer" data-i18n="footer-issues">问题反馈</a>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager" data-external="repo" target="_blank" rel="noopener noreferrer" data-i18n="footer-github">GitHub</a>
+          </div>
+        </div>
+
+        <div class="footer-bottom" data-i18n="footer-notice">
+          开源免费（GPL-3.0）· 社区自制项目，与游戏开发商无隶属关系。
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

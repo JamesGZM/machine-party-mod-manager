@@ -53,3 +53,35 @@ test("a Windows preview installer is served from its versioned R2 key", async ()
   assert.equal((await source.fetch(url + "secret")).status, 404);
   assert.deepEqual(source.reads,[["get","app-releases/0.1.2-3/setup.exe"],["head","app-releases/0.1.2-3/setup.exe"]]);
 });
+
+test("forwards non-v1 routes on mpmodmanager.ailaogong.men to WEBSITE and redirects legacy host pages", async () => {
+  const webHost = "https://mpmodmanager.ailaogong.men";
+  const forwarded = [];
+  const env = {
+    RELEASES: { get: async () => null, head: async () => null },
+    WEBSITE: {
+      async fetch(request) {
+        forwarded.push(new URL(request.url).pathname + new URL(request.url).search);
+        return new Response("website-ok", { status: 200 });
+      }
+    }
+  };
+  const rootRes = await worker.fetch(new Request(webHost + "/"), env);
+  assert.equal(rootRes.status, 200);
+  assert.equal(await rootRes.text(), "website-ok");
+
+  const thanksRes = await worker.fetch(new Request(webHost + "/thanks?channel=mirror&start=1"), env);
+  assert.equal(thanksRes.status, 200);
+
+  const legacyRedirect = await worker.fetch(new Request(host + "/privacy?lang=en"), env);
+  assert.equal(legacyRedirect.status, 301);
+  assert.equal(legacyRedirect.headers.get("Location"), webHost + "/privacy?lang=en");
+
+  const missingV1 = await worker.fetch(new Request(host + "/v1/unknown"), env);
+  assert.equal(missingV1.status, 404);
+
+  assert.deepEqual(forwarded, ["/", "/thanks?channel=mirror&start=1"]);
+
+  const withoutWebsite = await worker.fetch(new Request(webHost + "/"), { RELEASES: env.RELEASES });
+  assert.equal(withoutWebsite.status, 404);
+});

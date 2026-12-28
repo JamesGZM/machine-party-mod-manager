@@ -9,6 +9,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const excluded = new Set(["node_modules", "target", "gen", "dist", "icons", "images"]);
 const roots = ["apps", "services", "scripts", "tests"];
 const ui = "apps/desktop/ui/";
+const webPublic = "apps/web/public/";
 const rustSrc = "apps/desktop/src-tauri/src/";
 const tauriAllowed = new Set(["main.rs", "commands.rs", "app_updates.rs"].map(name => rustSrc + name));
 
@@ -23,6 +24,8 @@ export function checkSource(file, source) {
       : specifier;
     if (target.startsWith("../")) report(`import escapes the repository: ${specifier}`);
     if (file.startsWith(ui) && (/^node:/.test(target) || !target.startsWith(ui))) report(`desktop UI imports ${specifier}`);
+    if (file.startsWith(webPublic) && (/^node:/.test(target) || !target.startsWith(webPublic))) report(`website client imports ${specifier}`);
+    if (file.startsWith("apps/web/") && target.startsWith("apps/desktop/")) report(`website imports desktop code ${specifier}`);
     if (file.startsWith("services/") && target.startsWith("apps/")) report(`service imports app code ${specifier}`);
   }
   if (file.startsWith(ui) && !file.endsWith("/bridge.js") && /__TAURI__/.test(source)) report("Tauri access must go through bridge.js");

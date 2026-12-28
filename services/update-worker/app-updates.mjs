@@ -1,7 +1,19 @@
+const WEBSITE_HOST = "mpmodmanager.ailaogong.men";
+const LEGACY_HOST = "machineparty.ailaogong.men";
+
 export default {
   async fetch(request, env) {
     if (!["GET", "HEAD"].includes(request.method)) return new Response(null, {status: 405, headers: {Allow: "GET, HEAD"}});
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (!path.startsWith("/v1/")) {
+      if (!env.WEBSITE) return new Response(null, {status: 404});
+      if (url.hostname === LEGACY_HOST) {
+        const target = new URL(url.pathname + url.search, "https://" + WEBSITE_HOST);
+        return Response.redirect(target.href, 301);
+      }
+      return env.WEBSITE.fetch(request);
+    }
     if (path === "/v1/catalog.json" || path.startsWith("/v1/downloads/") || path.startsWith("/v1/covers/"))
       return env.CATALOG.fetch(request);
     const stable = path === "/v1/app-updates/stable/latest.json";

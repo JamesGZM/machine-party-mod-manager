@@ -15,11 +15,12 @@ Browse hand-curated mods for [Machine Party](https://store.steampowered.com/app/
 </p>
 
 <p align="center">
+  <a href="https://mpmodmanager.ailaogong.men/"><img src="https://img.shields.io/badge/Website-mpmodmanager.ailaogong.men-C58D24?style=flat-square" height="24" alt="Official website: https://mpmodmanager.ailaogong.men"></a>
   <a href="#download"><img src="https://img.shields.io/badge/Windows-x64-D99A24?style=flat-square" height="24" alt="Windows: x64"></a>
   <a href="#catalogued-mods"><img src="https://img.shields.io/badge/Steam-Machine%20Party%20v2.1.2-7A2431?style=flat-square" height="24" alt="Steam: Machine Party v2.1.2"></a>
 </p>
 
-**[Download](#download)** · [Getting started](#getting-started) · [Documentation](docs/en/README.md) · [Changelog](CHANGELOG.md)
+**[Website](https://mpmodmanager.ailaogong.men/)** · **[Download](#download)** · [Getting started](#getting-started) · [Documentation](docs/en/README.md) · [Changelog](CHANGELOG.md)
 
 **English** · [简体中文](docs/readme/README.zh-CN.md) · [繁體中文](docs/readme/README.zh-TW.md)
 
@@ -41,11 +42,11 @@ Automatic Steam detection · Offline cache & restore · Trilingual UI (简体中
 
 ## Download
 
-Download builds directly from the project mirror below or from [GitHub Releases](https://github.com/JamesGZM/machine-party-mod-manager/releases/latest).
+Visit the official website **[mpmodmanager.ailaogong.men](https://mpmodmanager.ailaogong.men/)** (with Windows SmartScreen walkthrough), download directly from the mirror below, or use [GitHub Releases](https://github.com/JamesGZM/machine-party-mod-manager/releases/latest).
 
 | Platform | Architecture | Download | Notes |
 | --- | --- | --- | --- |
-| Windows | x64 | [Stable v0.2.11 (`setup.exe`)](https://machineparty.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS installer, signed in-app updates |
+| Windows | x64 | [Stable v0.2.11 (`setup.exe`)](https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS installer, signed in-app updates |
 
 Run the Windows x64 NSIS installer.
 
@@ -120,7 +121,7 @@ All guides: [docs](docs/README.md).
 
 ## Privacy
 
-The manager has no telemetry or analytics. Chosen game paths (`game-path.json`), per-copy install records (`installations.json`), package caches and backups stay strictly on disk. Network requests only reach the project's Worker endpoints for the online catalog, approved packages and signed app updates. Read [SECURITY.md](SECURITY.md) before sharing diagnostics.
+The manager and [official website](https://mpmodmanager.ailaogong.men/privacy) have no telemetry or analytics. Chosen game paths (`game-path.json`), per-copy install records (`installations.json`), package caches and backups stay strictly on disk. Network requests only reach the project's Worker endpoints for the online catalog, approved packages and signed app updates. Read [SECURITY.md](SECURITY.md) before sharing diagnostics.
 
 ## Contributing
 

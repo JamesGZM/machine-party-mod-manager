@@ -23,6 +23,12 @@ test("the UI cannot import outside its directory or Node built-ins", () => {
   assert.match(checkSource("apps/desktop/ui/app.js", 'import fs from "node:fs";')[0], /desktop UI imports/);
 });
 
+test("the website stays isolated from desktop code and browser scripts avoid Node built-ins", () => {
+  assert.equal(checkSource("apps/web/public/site.js", 'import { getCopy } from "./i18n.js";').length, 0);
+  assert.match(checkSource("apps/web/public/site.js", 'import fs from "node:fs";')[0], /website client imports/);
+  assert.match(checkSource("apps/web/worker.mjs", 'import x from "../desktop/ui/versions.js";')[0], /website imports desktop code/);
+});
+
 test("domain modules stay independent of Tauri", () => {
   assert.equal(checkSource("apps/desktop/src-tauri/src/game.rs", "use std::fs;").length, 0);
   assert.match(checkSource("apps/desktop/src-tauri/src/inventory.rs", "use tauri::Manager;")[0], /depends on Tauri/);

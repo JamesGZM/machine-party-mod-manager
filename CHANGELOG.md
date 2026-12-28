@@ -4,6 +4,10 @@
 
 Notable changes for players and contributors. Versions follow the desktop app version.
 
+## 0.2.11 — 2026-12-28
+
+- **Desktop App `v0.2.11` · Wasteland Factory UI Refresh**: Overhauls the desktop interface with a dilapidated *Machine Party* old-factory visual theme — weathered peeling concrete wall backdrop with caged overhead lamps and rusted side girders, dark bloodstained scrap-iron cards with bolted corner screws, chipped safety-ochre primary pushbuttons, scuffed caution stripes on the top bar, batch strip and dialogs, recessed dark monitor cover bezels, and vintage green Bakelite toggle switches — while keeping the original gear badge logo, layout, filters and workflows unchanged.
+
 ## 0.2.10 — 2026-12-02
 
 - **Desktop App `v0.2.10` & Catalog `2026-12-02.2-mpml1`**: Fixes an upgrade error (`statusUnavailable`) when players updating from `v0.2.8` auto-upgrade `mpm-core` (`v0.1.3` -> `v0.2.0`) after its move from `JamesGZM/machine-party-mod-manager` to [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core). Adds optional `legacyRepos` transaction-repo matching for `inventoryById: true` mods across auto-updates, uninstalls, and Steam restores ([ADR-020](docs/en/architecture/ADR-020-standalone-mpm-core-sdk.md)), and sets `mpm-core`'s `minAppVersion` to `0.2.10` so `v0.2.9` clients prompt to update the manager first.

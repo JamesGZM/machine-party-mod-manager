@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">
+  <defs>
+    <filter id="b" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="4" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g filter="url(#b)" fill="#590f0b">
+    <ellipse cx="64" cy="26" rx="36" ry="18" opacity="0.88"/>
+    <ellipse cx="96" cy="32" rx="22" ry="13" opacity="0.78"/>
+    <path d="M44 26 Q42 66 45 96 Q47 104 42 104 Q38 104 40 94 Q41 62 39 28 Z" opacity="0.82"/>
+    <path d="M68 28 Q70 76 67 122 Q65 130 61 128 Q58 126 61 116 Q64 74 62 28 Z" opacity="0.86"/>
+    <path d="M92 32 Q94 58 91 82 Q89 88 86 86 Q85 83 87 76 Q89 54 88 32 Z" opacity="0.72"/>
+    <circle cx="132" cy="22" r="7" opacity="0.72"/>
+    <circle cx="148" cy="38" r="4.5" opacity="0.65"/>
+    <circle cx="28" cy="46" r="5" opacity="0.68"/>
+    <circle cx="116" cy="52" r="3.5" opacity="0.6"/>
+  </g>
+</svg>

@@ -42,7 +42,19 @@ test("update notes come from the selected release and locale", () => {
 
 test("optional mod covers live in catalog/covers with matching hashes and never bundle into the UI", async () => {
   const uiImages = (await readdir(new URL("../../apps/desktop/ui/images", import.meta.url))).sort();
-  assert.deepEqual(uiImages, ["logo.svg"], "desktop UI must not bundle mod cover images");
+  assert.deepEqual(
+    uiImages,
+    [
+      "blood-drip.svg",
+      "blood-smear.svg",
+      "chipped-yellow.webp",
+      "factory-wall.webp",
+      "logo.svg",
+      "rust-screw.svg",
+      "rusted-iron.webp"
+    ],
+    "desktop UI may bundle only static brand/theme assets, never mod cover images"
+  );
   const exts = {"image/png": /\.png$/i, "image/webp": /\.webp$/i, "image/jpeg": /\.jpe?g$/i};
   for (const mod of catalog.mods) {
     assert.equal(mod.image, undefined, `${mod.id}: use optional R2 cover instead of built-in image`);

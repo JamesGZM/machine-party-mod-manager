@@ -1,6 +1,9 @@
 const ROUTE_REWRITES = new Map([
   ["/", "/index.html"],
   ["/index.html", "/index.html"],
+  ["/mods", "/mods/"],
+  ["/mods/", "/mods/"],
+  ["/mods.html", "/mods/"],
   ["/thanks", "/thanks/"],
   ["/thanks/", "/thanks/"],
   ["/thanks.html", "/thanks/"],
@@ -13,6 +16,7 @@ const STATIC_FILES = new Set([
   "/styles.css",
   "/i18n.js",
   "/releases.js",
+  "/catalog.js",
   "/site.js",
   "/favicon.ico",
   "/robots.txt"

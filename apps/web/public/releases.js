@@ -10,6 +10,9 @@ export const GITHUB_REPO_URL = `https://github.com/${REPO}`;
 export const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
 export const GITHUB_ISSUES_URL = `${GITHUB_REPO_URL}/issues`;
 export const GITHUB_SECURITY_URL = `${GITHUB_REPO_URL}/blob/main/SECURITY.md`;
+export const GITHUB_MOD_SUBMISSION_URL = `${GITHUB_REPO_URL}/issues/new?template=mod-submission.yml`;
+export const MPM_CORE_REPO_URL = "https://github.com/JamesGZM/mpm-core";
+export const COMMUNITY_MODS_REPO_URL = "https://github.com/1140691970/MachineParty-Game-Mods";
 
 export const FALLBACK_RELEASE = Object.freeze({
   version: "0.2.11",

@@ -49,7 +49,9 @@ export const COPY = {
     brandSub: "模组管理器",
     brandFull: "Machine Party 模组管理器",
     skipToContent: "跳至正文",
+    navMods: "已收录模组",
     navFeatures: "功能介绍",
+    navEcosystem: "开放生态",
     navFaq: "常见问题",
     navGithub: "GitHub",
     languageAria: "选择界面语言",
@@ -71,6 +73,39 @@ export const COPY = {
       previewCaption: "从精选目录、单卡开关到批量操作与安全还原，一切尽在同一个窗口。",
       featuresHeading: "开黑之前，一切就绪。",
       featuresLead: "专为《机械派对》社区打造的桌面管理器，把繁琐的文件操作留在幕后。",
+      catalogTeaserBadgeFallback: "精选验证模组目录",
+      catalogTeaserBadge: "当前已收录 {count} 款验证模组",
+      catalogTeaserDesc: "涵盖 8 人扩展、公开房间、多款原创小游戏与画质工具，实时同步线上目录。",
+      catalogTeaserCta: "浏览已收录模组",
+      ecosystemHeading: "开放生态与社区项目。",
+      ecosystemLead: "以 MIT 开源核心库为共用底座，让模组作者与不同社区项目的小游戏实现双向兼容。",
+      ecosystemProjects: [
+        {
+          id: "mpm-core",
+          externalKey: "mpm-core",
+          repoLabel: "JamesGZM/mpm-core",
+          badges: [
+            { text: "开发 SDK", tone: "ochre" },
+            { text: "MIT", tone: "steel" }
+          ],
+          title: "mpm-core 模组开发 SDK",
+          body: "面向《机械派对》模组作者与社区项目的共享运行库。提供 Hub v3 多小游戏共存、原生组队适配、对象池、事件总线、Hook 链与无头校验工具链。",
+          cta: "查看 SDK 仓库"
+        },
+        {
+          id: "game-mods",
+          externalKey: "community-mods",
+          repoLabel: "1140691970/MachineParty-Game-Mods",
+          badges: [
+            { text: "社区项目", tone: "green" },
+            { text: "12 人联机", tone: "rust" },
+            { text: "GPL-3.0", tone: "steel" }
+          ],
+          title: "MachineParty Game Mods · 12 人联机与小游戏套件",
+          body: "社区独立开源的 12 人联机扩容、多难度内置人机与原创小游戏中心。底层同样基于 mpm-core 构建，自带独立桌面安装器并与本仓小游戏双向兼容。",
+          cta: "访问社区仓库"
+        }
+      ],
       features: [
         {
           tone: "ochre",
@@ -173,8 +208,51 @@ export const COPY = {
       linkSecurity: "安全政策 (SECURITY.md)",
       linkIssues: "问题反馈 (Issues)"
     },
+    mods: {
+      pageTitle: "已收录模组 — Machine Party 模组管理器",
+      pageDescription: "浏览 Machine Party 模组管理器当前已收录的全部社区与官方自研模组：支持三语搜索、分类筛选与实时版本同步。",
+      eyebrow: "线上目录 · 实时同步",
+      heading: "已收录模组",
+      subtitle: "以下模组均已通过基线与适配审查；使用桌面管理器即可自动处理依赖、一键安装并安全还原。",
+      downloadCta: "下载桌面管理器",
+      revisionLabel: "目录版本",
+      searchPlaceholder: "搜索模组名称或别名…",
+      searchAria: "搜索已收录模组",
+      searchClearAria: "清空搜索",
+      categories: {
+        all: "全部",
+        expansion: "扩展",
+        game: "游戏",
+        tool: "工具",
+        graphics: "画质"
+      },
+      loading: "正在同步线上模组目录…",
+      errorTitle: "暂时无法读取线上目录",
+      errorBody: "请检查网络连接后重试，或直接前往 GitHub 仓库查看最新模组列表。",
+      retry: "重新加载",
+      emptyTitle: "没有找到匹配的模组",
+      emptyBody: "试试更换关键词，或切换回全部分类。",
+      resetFilters: "重置筛选",
+      firstPartyAuthor: "官方自研",
+      gameVersionPrefix: "适配游戏",
+      requiresPrefix: "前置依赖",
+      conflictEightPlayer: "8 人模式互斥组",
+      detailsBtn: "详情",
+      sourceBtn: "源码",
+      modalCloseAria: "关闭详情",
+      modalNotesHeading: "当前版本更新说明",
+      modalDepsHeading: "前置依赖",
+      modalInstallCta: "下载管理器一键安装",
+      modalRepoCta: "打开 GitHub 源码",
+      creatorNote: "想为《机械派对》开发新模组或提交收录？",
+      creatorSdkLink: "了解 mpm-core SDK",
+      creatorSubmitLink: "提交模组投稿"
+    },
     footer: {
       tagline: "为喜欢《机械派对》的玩家打造。",
+      mods: "已收录模组",
+      sdk: "mpm-core SDK",
+      communityMods: "12 人联机套件",
       privacy: "隐私说明",
       releases: "更新日志",
       issues: "问题反馈",
@@ -189,7 +267,9 @@ export const COPY = {
     brandSub: "模組管理器",
     brandFull: "Machine Party 模組管理器",
     skipToContent: "跳至主要內容",
+    navMods: "已收錄模組",
     navFeatures: "功能介紹",
+    navEcosystem: "開放生態",
     navFaq: "常見問題",
     navGithub: "GitHub",
     languageAria: "選擇介面語言",
@@ -211,6 +291,39 @@ export const COPY = {
       previewCaption: "從精選目錄、單卡開關到批量操作與安全還原，一切盡在同一個視窗。",
       featuresHeading: "開玩之前，一切就緒。",
       featuresLead: "專為《機械派對》社群打造的桌面管理工具，把繁瑣的檔案操作留在幕後。",
+      catalogTeaserBadgeFallback: "精選驗證模組目錄",
+      catalogTeaserBadge: "目前已收錄 {count} 款驗證模組",
+      catalogTeaserDesc: "涵蓋 8 人擴展、公開房間、多款原創小遊戲與畫質工具，即時同步線上目錄。",
+      catalogTeaserCta: "瀏覽已收錄模組",
+      ecosystemHeading: "開放生態與社群專案。",
+      ecosystemLead: "以 MIT 開源核心庫為共用底座，讓模組作者與不同社群專案的小遊戲實現雙向相容。",
+      ecosystemProjects: [
+        {
+          id: "mpm-core",
+          externalKey: "mpm-core",
+          repoLabel: "JamesGZM/mpm-core",
+          badges: [
+            { text: "開發 SDK", tone: "ochre" },
+            { text: "MIT", tone: "steel" }
+          ],
+          title: "mpm-core 模組開發 SDK",
+          body: "面向《機械派對》模組作者與社群專案的共享運行庫。提供 Hub v3 多小遊戲共存、原生組隊適配、物件池、事件匯流排、Hook 鏈與無頭校驗工具鏈。",
+          cta: "查看 SDK 儲存庫"
+        },
+        {
+          id: "game-mods",
+          externalKey: "community-mods",
+          repoLabel: "1140691970/MachineParty-Game-Mods",
+          badges: [
+            { text: "社群專案", tone: "green" },
+            { text: "12 人連線", tone: "rust" },
+            { text: "GPL-3.0", tone: "steel" }
+          ],
+          title: "MachineParty Game Mods · 12 人連線與小遊戲套件",
+          body: "社群獨立開源的 12 人連線擴容、多難度內建人機與原創小遊戲中心。底層同樣基於 mpm-core 建構，自帶獨立桌面安裝器並與本倉小遊戲雙向相容。",
+          cta: "造訪社群儲存庫"
+        }
+      ],
       features: [
         {
           tone: "ochre",
@@ -313,8 +426,51 @@ export const COPY = {
       linkSecurity: "安全政策 (SECURITY.md)",
       linkIssues: "問題回報 (Issues)"
     },
+    mods: {
+      pageTitle: "已收錄模組 — Machine Party 模組管理器",
+      pageDescription: "瀏覽 Machine Party 模組管理器目前已收錄的全部社群與官方自研模組：支援三語搜尋、分類篩選與即時版本同步。",
+      eyebrow: "線上目錄 · 即時同步",
+      heading: "已收錄模組",
+      subtitle: "以下模組皆已通過基線與適配審查；使用桌面管理器即可自動處理依賴、一鍵安裝並安全還原。",
+      downloadCta: "下載桌面管理器",
+      revisionLabel: "目錄版本",
+      searchPlaceholder: "搜尋模組名稱或別名…",
+      searchAria: "搜尋已收錄模組",
+      searchClearAria: "清空搜尋",
+      categories: {
+        all: "全部",
+        expansion: "擴展",
+        game: "遊戲",
+        tool: "工具",
+        graphics: "畫質"
+      },
+      loading: "正在同步線上模組目錄…",
+      errorTitle: "暫時無法讀取線上目錄",
+      errorBody: "請檢查網路連線後重試，或直接前往 GitHub 儲存庫查看最新模組清單。",
+      retry: "重新載入",
+      emptyTitle: "找不到符合條件的模組",
+      emptyBody: "試著更換關鍵字，或切換回全部分類。",
+      resetFilters: "重設篩選",
+      firstPartyAuthor: "官方自研",
+      gameVersionPrefix: "支援遊戲",
+      requiresPrefix: "前置依賴",
+      conflictEightPlayer: "8 人模式互斥群組",
+      detailsBtn: "詳情",
+      sourceBtn: "原始碼",
+      modalCloseAria: "關閉詳情",
+      modalNotesHeading: "目前版本更新說明",
+      modalDepsHeading: "前置依賴",
+      modalInstallCta: "下載管理器一鍵安裝",
+      modalRepoCta: "開啟 GitHub 原始碼",
+      creatorNote: "想為《機械派對》開發新模組或提交收錄？",
+      creatorSdkLink: "了解 mpm-core SDK",
+      creatorSubmitLink: "提交模組投稿"
+    },
     footer: {
       tagline: "為喜歡《機械派對》的玩家打造。",
+      mods: "已收錄模組",
+      sdk: "mpm-core SDK",
+      communityMods: "12 人連線套件",
       privacy: "隱私說明",
       releases: "更新紀錄",
       issues: "問題回報",
@@ -329,7 +485,9 @@ export const COPY = {
     brandSub: "Mod Manager",
     brandFull: "Machine Party Mod Manager",
     skipToContent: "Skip to content",
+    navMods: "Mods",
     navFeatures: "Features",
+    navEcosystem: "Ecosystem",
     navFaq: "FAQ",
     navGithub: "GitHub",
     languageAria: "Choose language",
@@ -351,6 +509,39 @@ export const COPY = {
       previewCaption: "From curated discovery and per-mod toggles to batch actions and clean recovery—all in one window.",
       featuresHeading: "Ready before the party starts.",
       featuresLead: "A focused desktop tool built for Machine Party players, keeping file safety behind the scenes.",
+      catalogTeaserBadgeFallback: "Curated & verified mod catalog",
+      catalogTeaserBadge: "{count} curated & verified mods",
+      catalogTeaserDesc: "Includes 8-player expansions, public lobbies, original minigames, and utility tools synced live from our catalog.",
+      catalogTeaserCta: "Browse curated mods",
+      ecosystemHeading: "Open ecosystem & community projects.",
+      ecosystemLead: "Built around a shared MIT runtime so mod authors and community suites stay mutually compatible.",
+      ecosystemProjects: [
+        {
+          id: "mpm-core",
+          externalKey: "mpm-core",
+          repoLabel: "JamesGZM/mpm-core",
+          badges: [
+            { text: "Mod SDK", tone: "ochre" },
+            { text: "MIT", tone: "steel" }
+          ],
+          title: "mpm-core Mod Development SDK",
+          body: "Shared core runtime library for Machine Party mod creators and partner tools. Ships Minigame Hub v3, native team support, object pooling, event bus, hook chains, and headless validation tooling.",
+          cta: "Explore SDK repo"
+        },
+        {
+          id: "game-mods",
+          externalKey: "community-mods",
+          repoLabel: "1140691970/MachineParty-Game-Mods",
+          badges: [
+            { text: "Community", tone: "green" },
+            { text: "12-Player", tone: "rust" },
+            { text: "GPL-3.0", tone: "steel" }
+          ],
+          title: "MachineParty Game Mods · 12-Player & Minigames Suite",
+          body: "Independent open-source 12-player multiplayer expansion, multi-difficulty lobby bots, and original minigames hub. Built on mpm-core with its own desktop installer and two-way minigame compatibility.",
+          cta: "Visit community repo"
+        }
+      ],
       features: [
         {
           tone: "ochre",
@@ -453,8 +644,51 @@ export const COPY = {
       linkSecurity: "Security policy (SECURITY.md)",
       linkIssues: "GitHub Issues"
     },
+    mods: {
+      pageTitle: "Curated Mods — Machine Party Mod Manager",
+      pageDescription: "Browse all curated community and first-party mods supported by Machine Party Mod Manager, synced live with trilingual search and category filters.",
+      eyebrow: "Live Catalog · Auto-Synced",
+      heading: "Curated Mods",
+      subtitle: "Every mod below is checked against game baselines and adapter rules. Use the desktop manager for one-click install, dependency setup, and clean restore.",
+      downloadCta: "Download Manager",
+      revisionLabel: "Catalog",
+      searchPlaceholder: "Search mods or aliases…",
+      searchAria: "Search curated mods",
+      searchClearAria: "Clear search",
+      categories: {
+        all: "All",
+        expansion: "Expansion",
+        game: "Game",
+        tool: "Tool",
+        graphics: "Graphics"
+      },
+      loading: "Syncing live mod catalog…",
+      errorTitle: "Could not load the live catalog",
+      errorBody: "Check your connection and retry, or view the latest list on GitHub.",
+      retry: "Retry",
+      emptyTitle: "No matching mods found",
+      emptyBody: "Try another search term or switch back to All categories.",
+      resetFilters: "Reset filters",
+      firstPartyAuthor: "First-party",
+      gameVersionPrefix: "Game",
+      requiresPrefix: "Requires",
+      conflictEightPlayer: "8-player exclusive group",
+      detailsBtn: "Details",
+      sourceBtn: "Source",
+      modalCloseAria: "Close details",
+      modalNotesHeading: "Latest release notes",
+      modalDepsHeading: "Dependencies",
+      modalInstallCta: "Download manager to install",
+      modalRepoCta: "Open GitHub source",
+      creatorNote: "Want to build a new mod for Machine Party or submit one to the catalog?",
+      creatorSdkLink: "Explore mpm-core SDK",
+      creatorSubmitLink: "Submit a mod"
+    },
     footer: {
       tagline: "Made for players who love Machine Party.",
+      mods: "Curated mods",
+      sdk: "mpm-core SDK",
+      communityMods: "12-Player Suite",
       privacy: "Privacy policy",
       releases: "Release notes",
       issues: "Issues",

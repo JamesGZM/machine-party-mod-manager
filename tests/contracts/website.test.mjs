@@ -4,6 +4,16 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  CATEGORY_ORDER,
+  countByCategory,
+  filterMods,
+  isValidRepoSlug,
+  normalizeCatalog,
+  pickLocalized,
+  resolveCatalogUrl,
+  resolveModRepoUrl
+} from "../../apps/web/public/catalog.js";
+import {
   COPY,
   DEFAULT_LOCALE,
   LOCALES,
@@ -13,8 +23,10 @@ import {
   normalizeLocale
 } from "../../apps/web/public/i18n.js";
 import {
+  COMMUNITY_MODS_REPO_URL,
   FALLBACK_RELEASE,
   GITHUB_RELEASES_URL,
+  MPM_CORE_REPO_URL,
   PRODUCTION_ORIGIN,
   buildLocalizedPath,
   buildThanksUrl,
@@ -65,21 +77,32 @@ test("all three website locales have complete copy parity and existing preview a
     assert.ok(copy, `missing locale ${locale}`);
     assert.equal(copy.htmlLang, locale);
     assert.equal(copy.home.features.length, base.home.features.length);
+    assert.equal(copy.home.ecosystemProjects.length, 2);
     assert.equal(copy.home.faqs.length, base.home.faqs.length);
     assert.equal(copy.thanks.steps.length, base.thanks.steps.length);
     assert.equal(copy.privacy.sections.length, base.privacy.sections.length);
     assert.ok(copy.thanks.summaryTemplate.includes("{channel}"));
     assert.ok(copy.thanks.summaryTemplate.includes("{version}"));
+    assert.ok(copy.home.catalogTeaserBadge.includes("{count}"));
+    assert.ok(copy.home.catalogTeaserBadgeFallback.length > 0);
+    for (const cat of ["all", ...CATEGORY_ORDER]) {
+      assert.ok(copy.mods.categories[cat], `missing mods category label ${cat} in ${locale}`);
+    }
 
     const previewRel = PREVIEW_IMAGES[locale].replace(/^\//, "");
     await access(path.join(publicDir, previewRel));
   }
 
+  assert.equal(MPM_CORE_REPO_URL, "https://github.com/JamesGZM/mpm-core");
+  assert.equal(COMMUNITY_MODS_REPO_URL, "https://github.com/1140691970/MachineParty-Game-Mods");
+
   for (const asset of [
     "index.html",
+    "mods/index.html",
     "thanks/index.html",
     "privacy/index.html",
     "styles.css",
+    "catalog.js",
     "site.js",
     "favicon.ico",
     "robots.txt",
@@ -89,6 +112,59 @@ test("all three website locales have complete copy parity and existing preview a
   ]) {
     await access(path.join(publicDir, asset));
   }
+});
+
+test("catalog helper parses repository catalog, hides library mods, resolves covers and filters trilingual queries", async () => {
+  const raw = JSON.parse(await readFile(path.join(root, "catalog/mods.json"), "utf8"));
+  const expectedVisible = raw.mods.filter(mod => mod.role !== "library");
+
+  assert.equal(resolveCatalogUrl(PRODUCTION_ORIGIN), "/v1/catalog.json?inventory=id&prepare=1");
+  assert.equal(
+    resolveCatalogUrl("http://127.0.0.1:8788"),
+    `${PRODUCTION_ORIGIN}/v1/catalog.json?inventory=id&prepare=1`
+  );
+
+  const prodCatalog = normalizeCatalog(raw, { currentOrigin: PRODUCTION_ORIGIN });
+  assert.equal(prodCatalog.revision, raw.revision);
+  assert.equal(prodCatalog.mods.length, expectedVisible.length);
+  assert.ok(!prodCatalog.mods.some(mod => mod.id === "mpm-core"));
+
+  const overtime = prodCatalog.mods.find(mod => mod.id === "overtime");
+  assert.equal(overtime.repoUrl, "https://github.com/DarkJadeStone/MachineParty-Overtime");
+  assert.equal(overtime.isFirstParty, false);
+  assert.match(overtime.coverUrl, /^\/v1\/covers\/overtime\/[a-f0-9]{64}\.png$/);
+
+  const roller = prodCatalog.mods.find(mod => mod.id === "roller-carnival");
+  assert.equal(roller.repoUrl, "https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival");
+  assert.equal(roller.isFirstParty, true);
+  assert.equal(roller.requires[0].id, "mpm-core");
+  assert.equal(pickLocalized(roller.name, "en"), "Roller Carnival");
+
+  const previewCatalog = normalizeCatalog(raw, { currentOrigin: "http://127.0.0.1:8788" });
+  assert.match(
+    previewCatalog.mods.find(mod => mod.id === "overtime").coverUrl,
+    new RegExp(`^${PRODUCTION_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/v1/covers/overtime/`)
+  );
+
+  const counts = countByCategory(prodCatalog.mods);
+  assert.equal(counts.all, expectedVisible.length);
+  assert.equal(counts.expansion + counts.game + counts.tool + counts.graphics, counts.all);
+
+  assert.equal(filterMods(prodCatalog.mods, { category: "all", query: "八人" })[0].id, "overtime");
+  assert.equal(filterMods(prodCatalog.mods, { category: "game", query: "roller" })[0].id, "roller-carnival");
+  assert.equal(filterMods(prodCatalog.mods, { category: "graphics", query: "roller" }).length, 0);
+
+  assert.equal(isValidRepoSlug("JamesGZM/mpm-core"), true);
+  for (const bad of ["../evil", "a/b/c", "bad repo/x", "https://evil.example/a/b", "./repo", "owner/.."]) {
+    assert.equal(isValidRepoSlug(bad), false, bad);
+    assert.equal(
+      resolveModRepoUrl({ id: "x", repo: bad }),
+      "https://github.com/JamesGZM/machine-party-mod-manager"
+    );
+  }
+  const badRoot = normalizeCatalog({ repo: "../evil", mods: [{ id: "x", repo: "../evil" }] });
+  assert.equal(badRoot.repo, "JamesGZM/machine-party-mod-manager");
+  assert.equal(badRoot.mods[0].repoUrl, "https://github.com/JamesGZM/machine-party-mod-manager");
 });
 
 test("release manifest normalization validates version and origin", () => {
@@ -170,6 +246,13 @@ test("website worker serves canonical routes and static assets with security hea
   assert.equal(thanks.status, 200);
   assert.equal(await thanks.text(), "ok:/thanks/");
 
+  const mods = await websiteWorker.fetch(new Request(`${PRODUCTION_ORIGIN}/mods?lang=en`), env);
+  assert.equal(mods.status, 200);
+  assert.equal(await mods.text(), "ok:/mods/");
+
+  const catalogJs = await websiteWorker.fetch(new Request(`${PRODUCTION_ORIGIN}/catalog.js`), env);
+  assert.equal(catalogJs.status, 200);
+
   const privacy = await websiteWorker.fetch(new Request(`${PRODUCTION_ORIGIN}/privacy`), env);
   assert.equal(privacy.status, 200);
   assert.equal(await privacy.text(), "ok:/privacy/");
@@ -204,6 +287,8 @@ test("website worker serves canonical routes and static assets with security hea
   assert.deepEqual(requested, [
     "/index.html",
     "/thanks/",
+    "/mods/",
+    "/catalog.js",
     "/privacy/",
     "/assets/preview-zh-CN.webp",
     "/assets/missing.webp"

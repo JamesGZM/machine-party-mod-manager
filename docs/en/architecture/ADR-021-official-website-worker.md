@@ -12,10 +12,10 @@ The existing `machineparty.ailaogong.men` custom domain is bound to `services/up
 
 ## Decision
 
-- Create `apps/web/` as a standalone, zero-build static web application deployed to Cloudflare Workers Static Assets (`machine-party-website`) with a thin `worker.mjs` entry handling canonical routes (`/`, `/thanks`, `/privacy`), security headers, cache headers, and strict 404 responses for unknown paths.
+- Create `apps/web/` as a standalone, zero-build static web application deployed to Cloudflare Workers Static Assets (`machine-party-website`) with a thin `worker.mjs` entry handling canonical routes (`/`, `/mods`, `/thanks`, `/privacy`), security headers, cache headers, and strict 404 responses for unknown paths.
 - Keep `apps/web/public/` strictly native HTML, CSS, and ES modules with no bundler or external runtime dependencies, reusing the desktop app's industrial dark color system (`apps/desktop/ui/tokens.css`) and trilingual WebP screenshots.
 - Add a `WEBSITE` Service Binding and a second custom domain (`mpmodmanager.ailaogong.men`) to `services/update-worker/wrangler.json` so `services/update-worker/app-updates.mjs` leaves all `/v1/*` release and catalog routes untouched on both domains while forwarding non-`/v1/*` requests on `mpmodmanager.ailaogong.men` to `machine-party-website` and permanently redirecting (`301`) non-`/v1/*` page requests from `machineparty.ailaogong.men` to `mpmodmanager.ailaogong.men`. Because `scripts/deploy-worker.mjs` reads `services` and `routes` dynamically from `wrangler.json`, existing CI update-Worker deployments preserve both domains and the binding without script changes.
-- Fetch live Windows release version metadata from same-origin `/v1/app-updates/stable/latest.json` with a version-checked fallback matching `package.json`, avoiding cross-origin CORS configuration or third-party API rate limits.
+- Fetch live Windows release version metadata from same-origin `/v1/app-updates/stable/latest.json` (with a version-checked fallback matching `package.json`) and live curated mod catalog metadata/covers on `/mods` from same-origin `/v1/catalog.json?inventory=id&prepare=1` and `/v1/covers/*`, keeping the catalog view automatically in sync without redeploying the website and highlighting the open ecosystem (`JamesGZM/mpm-core` SDK and `1140691970/MachineParty-Game-Mods`).
 - Keep zero analytics or tracking scripts on the website, consistent with project privacy rules.
 
 ## Alternatives

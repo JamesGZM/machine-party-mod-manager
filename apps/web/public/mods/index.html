@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0e0c0a" />
+    <title>已收录模组 — Machine Party 模组管理器</title>
+    <meta name="description" content="浏览 Machine Party 模组管理器当前已收录的全部社区与官方自研模组：支持三语搜索、分类筛选与实时版本同步。" />
+    <link rel="canonical" href="https://mpmodmanager.ailaogong.men/mods" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mpmodmanager.ailaogong.men/mods" />
+    <meta property="og:title" content="已收录模组 — Machine Party 模组管理器" />
+    <meta property="og:description" content="浏览 Machine Party 模组管理器收录的 8 人扩展、公开房间与原创小游戏模组目录。" />
+    <meta property="og:image" content="https://mpmodmanager.ailaogong.men/assets/og-cover.jpg" />
+    <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+    <link rel="icon" type="image/png" sizes="256x256" href="/assets/icon-256.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/site.js"></script>
+  </head>
+  <body data-page="mods">
+    <a class="skip-link" href="#main" data-i18n="skip">跳至正文</a>
+    <div class="hazard-rail" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="page-width header-content">
+        <a class="brand" href="/" data-route="/">
+          <img src="/assets/logo.svg" alt="" width="38" height="38" />
+          <span class="brand-text">
+            <span class="brand-title" data-i18n="brand-title">MACHINE PARTY</span>
+            <span class="brand-sub" data-i18n="brand-sub">模组管理器</span>
+          </span>
+        </a>
+
+        <nav class="navigation" aria-label="Main">
+          <a class="nav-link nav-link-primary is-active" href="/mods" data-route="/mods" aria-current="page" data-i18n="nav-mods">已收录模组</a>
+          <a class="nav-link" href="/#features" data-route="#features" data-i18n="nav-features">功能介绍</a>
+          <a class="nav-link" href="/#ecosystem" data-route="#ecosystem" data-i18n="nav-ecosystem">开放生态</a>
+          <a class="nav-link" href="/#faq" data-route="#faq" data-i18n="nav-faq">常见问题</a>
+          <a class="github-link" href="https://github.com/JamesGZM/machine-party-mod-manager" data-external="repo" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.38 6.84 9.74.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.86.09-.67.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.72 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
+            <span data-i18n="nav-github">GitHub</span>
+          </a>
+          <div class="language-picker">
+            <button id="language-toggle" class="language-toggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu" aria-label="选择界面语言">
+              <svg class="icon-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+              <span id="language-current">简体中文</span>
+              <svg class="icon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="language-menu" class="language-menu" role="menu" hidden></div>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="subpage mods-page">
+      <div class="page-width">
+        <header class="mods-header">
+          <div class="mods-header-copy">
+            <p class="eyebrow">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-i18n="mods-eyebrow">线上目录 · 实时同步</span>
+            </p>
+            <h1 data-i18n="mods-heading">已收录模组</h1>
+            <p class="mods-subtitle" data-i18n="mods-subtitle">
+              以下模组均已通过基线与适配审查；使用桌面管理器即可自动处理依赖、一键安装并安全还原。
+            </p>
+          </div>
+
+          <div class="mods-header-actions">
+            <a id="mods-download-cta" class="btn-primary" href="/thanks?channel=mirror&amp;v=0.2.11&amp;lang=zh-CN&amp;start=1">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.55 10.95 4.4v7.15H3V5.55Zm8.95-1.3L21 3v8.55h-9.05V4.25ZM3 12.45h7.95v7.15L3 18.45v-6Zm8.95 0H21V21l-9.05-1.25v-7.3Z"/></svg>
+              <span data-i18n="mods-download-cta">下载桌面管理器</span>
+              <span class="version-pill" data-i18n="mods-download-version">v0.2.11</span>
+            </a>
+            <div id="mods-revision" class="mods-revision" hidden></div>
+          </div>
+        </header>
+
+        <section class="mods-toolbar" aria-label="Filters">
+          <div id="mods-categories" class="mods-categories" role="tablist"></div>
+
+          <label class="mods-search">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="mods-search-input" type="search" placeholder="搜索模组名称或别名…" aria-label="搜索已收录模组" autocomplete="off" />
+            <button id="mods-search-clear" class="search-clear" type="button" hidden aria-label="清空搜索">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </label>
+        </section>
+
+        <div id="mods-status" class="mods-status" hidden></div>
+        <div id="mods-grid" class="mods-grid" aria-live="polite"></div>
+
+        <aside class="mods-creator-strip">
+          <span data-i18n="mods-creator-note">想为《机械派对》开发新模组或提交收录？</span>
+          <div class="mods-creator-links">
+            <a href="https://github.com/JamesGZM/mpm-core" data-external="mpm-core" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="mods-creator-sdk">了解 mpm-core SDK</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager/issues/new?template=mod-submission.yml" data-external="submission" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="mods-creator-submit">提交模组投稿</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <dialog id="mod-dialog" class="mod-dialog" aria-labelledby="mod-dialog-title">
+      <div class="mod-dialog-inner">
+        <div class="mod-dialog-head">
+          <div class="mod-dialog-title-wrap">
+            <h2 id="mod-dialog-title"></h2>
+            <div id="mod-dialog-badges" class="mod-dialog-badges"></div>
+          </div>
+          <button id="mod-dialog-close" class="mod-dialog-close" type="button" aria-label="关闭详情">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div id="mod-dialog-media" class="mod-dialog-media" hidden>
+          <img id="mod-dialog-cover" src="" alt="" />
+        </div>
+
+        <div class="mod-dialog-body">
+          <p id="mod-dialog-summary" class="mod-dialog-summary"></p>
+          <p id="mod-dialog-detail" class="mod-dialog-detail"></p>
+
+          <div id="mod-dialog-deps-wrap" class="mod-dialog-section" hidden>
+            <h3 data-i18n="modal-deps-heading">前置依赖</h3>
+            <div id="mod-dialog-deps" class="mod-dialog-deps"></div>
+          </div>
+
+          <div id="mod-dialog-notes-wrap" class="mod-dialog-section" hidden>
+            <h3 data-i18n="modal-notes-heading">当前版本更新说明</h3>
+            <p id="mod-dialog-notes" class="mod-dialog-notes"></p>
+          </div>
+        </div>
+
+        <div class="mod-dialog-actions">
+          <a id="mod-dialog-install" class="btn-primary" href="/thanks?channel=mirror&amp;v=0.2.11&amp;lang=zh-CN&amp;start=1" data-i18n="modal-install-cta">下载管理器一键安装</a>
+          <a id="mod-dialog-repo" class="btn-secondary" href="#" target="_blank" rel="noopener noreferrer">
+            <span data-i18n="modal-repo-cta">打开 GitHub 源码</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </dialog>
+
+    <footer class="site-footer">
+      <div class="page-width">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <img src="/assets/logo.svg" alt="" width="30" height="30" />
+            <div>
+              <div class="footer-brand-name" data-i18n="footer-brand">Machine Party 模组管理器</div>
+              <p class="footer-tagline" data-i18n="footer-tagline">为喜欢《机械派对》的玩家打造。</p>
+            </div>
+          </div>
+
+          <div class="footer-links">
+            <a href="/mods" data-route="/mods" data-i18n="footer-mods">已收录模组</a>
+            <a href="https://github.com/JamesGZM/mpm-core" data-external="mpm-core" target="_blank" rel="noopener noreferrer" data-i18n="footer-sdk">mpm-core SDK</a>
+            <a href="https://github.com/1140691970/MachineParty-Game-Mods" data-external="community-mods" target="_blank" rel="noopener noreferrer" data-i18n="footer-community-mods">12 人联机套件</a>
+            <a href="/privacy" data-route="/privacy" data-i18n="footer-privacy">隐私说明</a>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager/releases" data-external="releases" target="_blank" rel="noopener noreferrer" data-i18n="footer-releases">更新日志</a>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager/issues" data-external="issues" target="_blank" rel="noopener noreferrer" data-i18n="footer-issues">问题反馈</a>
+            <a href="https://github.com/JamesGZM/machine-party-mod-manager" data-external="repo" target="_blank" rel="noopener noreferrer" data-i18n="footer-github">GitHub</a>
+          </div>
+        </div>
+
+        <div class="footer-bottom" data-i18n="footer-notice">
+          开源免费（GPL-3.0）· 社区自制项目，与游戏开发商无隶属关系。
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

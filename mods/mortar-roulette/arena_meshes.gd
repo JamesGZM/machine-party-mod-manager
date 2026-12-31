@@ -337,6 +337,7 @@ static func preload_stage_assets() -> void:
 	_preload_glb_subnodes(GLB_MG_PROPS, ["door rusted1", "desk trolley"])
 	_preload_glb_subnodes(GLB_CHISEL_ART, ["barrel", "wall light fixture_001"])
 	_preload_glb_subnodes(GLB_DINNER_SCENE, ["cardboard box", "cardboard box_010"])
+	_preload_glb_subnodes(GLB_FAN, ["fan_002"])
 
 
 static func _build_gold_pallet(
@@ -616,7 +617,6 @@ static func build_stage(parent: Node3D, cfg_script, grid_size: int) -> Dictionar
 
 	# Official GLB exhaust fans & wall lights along back & side walls
 	var fan_nodes: Array = []
-	var fan_packed = load_optional(GLB_FAN)
 	var wall_lamp_packed = load_optional(GLB_WALL_LAMP)
 	for fx in [-half_span * 0.58, half_span * 0.58]:
 		var shroud := MeshInstance3D.new()
@@ -634,13 +634,14 @@ static func build_stage(parent: Node3D, cfg_script, grid_size: int) -> Dictionar
 		vent_hole.material_override = _make_mat(Color(0.06, 0.07, 0.08), 0.1, 0.95)
 		root.add_child(vent_hole)
 
-		if fan_packed is PackedScene:
+		var finst: Node3D = _instantiate_glb_prop(GLB_FAN, "fan_002")
+		if finst != null:
 			var fmount := Node3D.new()
-			fmount.position = Vector3(float(fx), 2.55, wall_z_back + 0.30)
-			fmount.scale = Vector3(0.52, 0.52, 0.52)
+			fmount.position = Vector3(float(fx), 2.55, wall_z_back + 0.34)
+			fmount.scale = Vector3(0.50, 0.50, 0.50)
 			root.add_child(fmount)
-			var finst := (fan_packed as PackedScene).instantiate() as Node3D
-			_strip_prop_collisions(finst)
+			# Point fan_002's +Z shaft backwards (-Z) into the brick wall so only centered blades spin inside the shroud
+			finst.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 			fmount.add_child(finst)
 			fan_nodes.append(fmount)
 

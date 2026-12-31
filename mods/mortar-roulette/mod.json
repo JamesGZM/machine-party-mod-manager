@@ -1,0 +1,15 @@
+{
+  "id": "mortar-roulette",
+  "name": "Mortar Roulette (迫擊砲點名)",
+  "version": "0.1.0",
+  "authors": ["MachineParty Mod Team"],
+  "entry": "main.gd",
+  "priority": 0,
+  "minLoaderApi": 2,
+  "requires": ["mpm-core"],
+  "requireVersions": {
+    "mpm-core": {
+      "minVersion": "0.2.0"
+    }
+  }
+}

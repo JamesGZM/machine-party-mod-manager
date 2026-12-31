@@ -202,23 +202,23 @@ test("release manifest normalization validates version and origin", () => {
 
 test("download channels resolve relative mirror URLs on production origin and absolute URLs elsewhere", () => {
   const prod = resolveDownloadChannels(
-    { version: "0.2.11", mirrorPath: "/v1/app-downloads/0.2.11/setup.exe" },
+    { version: "0.2.12", mirrorPath: "/v1/app-downloads/0.2.12/setup.exe" },
     { currentOrigin: PRODUCTION_ORIGIN }
   );
-  assert.equal(findChannel(prod, "mirror").url, "/v1/app-downloads/0.2.11/setup.exe");
+  assert.equal(findChannel(prod, "mirror").url, "/v1/app-downloads/0.2.12/setup.exe");
   assert.equal(findChannel(prod, "mirror").sameOrigin, true);
-  assert.equal(findChannel(prod, "github").url, `${GITHUB_RELEASES_URL}/download/v0.2.11/setup.exe`);
+  assert.equal(findChannel(prod, "github").url, `${GITHUB_RELEASES_URL}/download/v0.2.12/setup.exe`);
 
   const preview = resolveDownloadChannels(
-    { version: "0.2.11", mirrorPath: "/v1/app-downloads/0.2.11/setup.exe" },
+    { version: "0.2.12", mirrorPath: "/v1/app-downloads/0.2.12/setup.exe" },
     { currentOrigin: "http://127.0.0.1:8787" }
   );
-  assert.equal(findChannel(preview, "mirror").url, `${PRODUCTION_ORIGIN}/v1/app-downloads/0.2.11/setup.exe`);
+  assert.equal(findChannel(preview, "mirror").url, `${PRODUCTION_ORIGIN}/v1/app-downloads/0.2.12/setup.exe`);
   assert.equal(findChannel(preview, "mirror").sameOrigin, false);
 
   assert.equal(
-    buildThanksUrl({ channel: "github", version: "0.2.11", locale: "en", start: true }),
-    "/thanks?channel=github&v=0.2.11&lang=en&start=1"
+    buildThanksUrl({ channel: "github", version: "0.2.12", locale: "en", start: true }),
+    "/thanks?channel=github&v=0.2.12&lang=en&start=1"
   );
   assert.equal(buildLocalizedPath("/privacy", "zh-TW"), "/privacy?lang=zh-TW");
 });

@@ -46,7 +46,7 @@ Visit the official website **[mpmodmanager.ailaogong.men](https://mpmodmanager.a
 
 | Platform | Architecture | Download | Notes |
 | --- | --- | --- | --- |
-| Windows | x64 | [Stable v0.2.11 (`setup.exe`)](https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS installer, signed in-app updates |
+| Windows | x64 | [Stable v0.2.12 (`setup.exe`)](https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.12/setup.exe) | NSIS installer, signed in-app updates |
 
 Run the Windows x64 NSIS installer.
 
@@ -69,7 +69,7 @@ Machine Party is available on Windows. macOS support is planned for a future rel
 | --- | --- |
 | ![Settings modal](docs/images/screenshot-settings.png) | ![In-app update prompt](docs/images/screenshot-update.png) |
 
-**v0.2.11** · Wasteland old-factory UI · Per-mod enable/disable switches · Live-counted status & category filters · Batch install/enable/disable/uninstall · Automatic dependency resolution · Settings modal (built-in loader v7 & Steam restore)
+**v0.2.12** · Wasteland old-factory UI · Per-mod enable/disable switches · Live-counted status & category filters · Batch install/enable/disable/uninstall · Automatic dependency resolution · Settings modal (built-in loader v7 & Steam restore)
 
 The update prompt illustrates a simulated upgrade from 0.1.2-11 to 0.1.2-12.
 
@@ -95,7 +95,7 @@ See [candidate mods and inclusion rules](docs/en/catalog/mods.md) for acceptance
 
 ## Release notes
 
-- **Catalog `2026-12-31.2-mpml1`** · Adds three new first-party minigames — **Mortar Roulette (`v0.1.0`)**, **Catwalk Shove (`v0.1.0`)**, and **Factory Impostor (`v0.1.0`)** — with R2 cover art and native `team-party` support, joining **Bonus Standoff (`v0.1.3`)** and **Bubble Blitz (`v0.1.10`)** in the curated five-minigame lineup.
+- **App `v0.2.12` & Catalog `2026-12-31.2-mpml1`** · Preserves full offline toggle, uninstall, shared `mpm-core` protection, and Steam restore for locally installed archived first-party mods, bundles the refreshed catalog, and adds three new first-party minigames — **Mortar Roulette (`v0.1.0`)**, **Catwalk Shove (`v0.1.0`)**, and **Factory Impostor (`v0.1.0`)** — with R2 cover art and native `team-party` support.
 - **App `v0.2.11`** · Refreshes the desktop UI with a dilapidated *Machine Party* wasteland old-factory theme (peeling bloodstained concrete wall backdrop, bolted rusted scrap-iron cards, chipped safety-ochre pushbuttons, scuffed caution stripes, and vintage green Bakelite toggle switches) while keeping the original logo, layout, filters and workflows intact.
 - **App `v0.2.10` & Catalog `2026-12-02.2-mpml1`** · Fixes `mpm-core` (`v0.1.3` → `v0.2.0`) auto-upgrade `statusUnavailable` for players upgrading from `v0.2.8` by adding optional `legacyRepos` transaction-repo matching across updates, uninstalls, and Steam restores, and stamps `minAppVersion: "0.2.10"` on `mpm-core` so `v0.2.9` clients prompt to update first.
 - **App `v0.2.9` & Catalog `2026-12-02.1-mpml1`** · Adds two-layer version compatibility checks (built-in loader v7 `minLoaderApi`/`requireVersions`/`maxVersion` + desktop `minAppVersion`/`minLoaderApi`/`maxVersion` gating with update prompts), extracts standalone MIT [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) (`v0.2.0`) with shared `team_support` and Hub v3, and migrates all 7 first-party minigames (`roller-carnival` `v0.1.16`, `bubble-blitz` `v0.1.10`, `spike-ring` `v0.1.8`, `core-heist` `v0.1.5`, `bomb-cart` `v0.1.5`, `voltage-greed` `v0.1.3`, `bonus-standoff` `v0.1.3`) onto `mpm-core >= v0.2.0`.

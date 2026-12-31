@@ -46,7 +46,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 | 平台 | 架構 | 下載 | 說明 |
 | --- | --- | --- | --- |
-| Windows | x64 | [正式版 v0.2.11（`setup.exe`）](https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.11/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
+| Windows | x64 | [正式版 v0.2.12（`setup.exe`）](https://mpmodmanager.ailaogong.men/v1/app-downloads/0.2.12/setup.exe) | NSIS 安裝程式，支援簽章應用內更新 |
 
 下載並執行 Windows x64 安裝程式。
 
@@ -69,7 +69,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 | --- | --- |
 | ![設定彈窗](../images/screenshot-settings.zh-TW.png) | ![應用內更新提示](../images/screenshot-update.zh-TW.png) |
 
-**v0.2.11** · 廢土舊廠房視覺改版 · 單模組啟停開關 · 即時聯動數量狀態與分類篩選 · 批量安裝/啟用/禁用/卸載 · 自動相依管理 · 獨立設定彈窗（內建載入器 v7 與還原 Steam 原版）
+**v0.2.12** · 廢土舊廠房視覺改版 · 單模組啟停開關 · 即時聯動數量狀態與分類篩選 · 批量安裝/啟用/禁用/卸載 · 自動相依管理 · 獨立設定彈窗（內建載入器 v7 與還原 Steam 原版）
 
 更新提示截圖示範從 0.1.2-11 到 0.1.2-12 的模擬升級。
 
@@ -95,7 +95,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 ## 更新紀錄
 
-- **目錄 `2026-12-31.2-mpml1`**：新增三款第一方原創小遊戲——**迫擊砲點名（`v0.1.0`）**、**脆皮鋼橋（`v0.1.0`）** 與 **冒牌工人（`v0.1.0`）**，配套 R2 封面圖與原生 `team-party` 組隊支援；與 **暗槍分紅（`v0.1.3`）**、**泡泡爆破（`v0.1.10`）** 共同組成 5 款精選小遊戲陣容。
+- **桌面端 `v0.2.12` & 目錄 `2026-12-31.2-mpml1`**：為本機已安裝的歸檔第一方模組保留離線啟停、解除安裝、共享 `mpm-core` 相依保護與 Steam 原版還原，同步內嵌新目錄並新增三款第一方原創小遊戲——**迫擊砲點名（`v0.1.0`）**、**脆皮鋼橋（`v0.1.0`）** 與 **冒牌工人（`v0.1.0`）**（配套 R2 封面圖與原生 `team-party` 組隊支援）。
 - **桌面端 `v0.2.11`**：全新廢土舊廠房視覺改版（開裂血跡水泥牆、鉚釘鏽蝕鐵皮卡片、刮花安全黃漆按鈕、做舊警示條與復古綠燈膠木開關），保留原版標誌、整體版面、篩選分類與全部功能流程。
 - **桌面端 `v0.2.10` & 目錄 `2026-12-02.2-mpml1`**：修正從 `v0.2.8` 升級的玩家於更新小遊戲時自動升級 `mpm-core`（`v0.1.3` → `v0.2.0`）觸發 `statusUnavailable` 的問題，新增選用 `legacyRepos` 事務儲存庫相容比對涵蓋更新、解除安裝與 Steam 原版還原，並將 `mpm-core` 的 `minAppVersion` 設為 `0.2.10` 以引導 `v0.2.9` 用戶端先更新管理器。
 - **桌面端 `v0.2.9` & 目錄 `2026-12-02.1-mpml1`**：引入雙層版本相容性校驗（內建載入器 v7 的 `minLoaderApi`/`requireVersions`/`maxVersion` 校驗 + 桌面端 `minAppVersion`/`minLoaderApi`/`maxVersion` 門禁與管理器更新引導），將含共享 `team_support` 與 Hub v3 的 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)（`v0.2.0`）拆分為獨立 MIT SDK 倉庫，並將全部 7 個第一方小遊戲（`roller-carnival` `v0.1.16`、`bubble-blitz` `v0.1.10`、`spike-ring` `v0.1.8`、`core-heist` `v0.1.5`、`bomb-cart` `v0.1.5`、`voltage-greed` `v0.1.3`、`bonus-standoff` `v0.1.3`）遷移至 `mpm-core >= v0.2.0`。

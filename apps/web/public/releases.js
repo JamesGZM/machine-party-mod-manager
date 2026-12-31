@@ -15,8 +15,8 @@ export const MPM_CORE_REPO_URL = "https://github.com/JamesGZM/mpm-core";
 export const COMMUNITY_MODS_REPO_URL = "https://github.com/1140691970/MachineParty-Game-Mods";
 
 export const FALLBACK_RELEASE = Object.freeze({
-  version: "0.2.11",
-  mirrorPath: "/v1/app-downloads/0.2.11/setup.exe"
+  version: "0.2.12",
+  mirrorPath: "/v1/app-downloads/0.2.12/setup.exe"
 });
 
 const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;

@@ -19,7 +19,7 @@ test("multiple custom minigame mods coexist in hub registry, playlist, and scene
   t.after(() => rm(project, { recursive: true, force: true }));
 
   const mpmCoreDir = await resolveMpmCoreDir();
-  for (const modId of ["mpm-core", "bubble-blitz", "bonus-standoff"]) {
+  for (const modId of ["mpm-core", "bubble-blitz", "bonus-standoff", "mortar-roulette", "catwalk-shove", "factory-impostor"]) {
     await mkdir(path.join(project, "mods", modId), { recursive: true });
     const srcDir = modId === "mpm-core" ? mpmCoreDir : local(`../../mods/${modId}`);
     for (const name of await readdir(srcDir)) {

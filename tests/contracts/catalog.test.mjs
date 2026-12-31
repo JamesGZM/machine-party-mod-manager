@@ -76,6 +76,9 @@ test("search matches partial translated titles only and preserves catalog order"
   assert.deepEqual(ids("  ErTiM  "), ["overtime"]);
   assert.deepEqual(ids("暗枪"), ["bonus-standoff"]);
   assert.deepEqual(ids("分紅"), ["bonus-standoff"]);
+  assert.deepEqual(ids("迫击炮"), ["mortar-roulette"]);
+  assert.deepEqual(ids("脆皮"), ["catwalk-shove"]);
+  assert.deepEqual(ids("冒牌"), ["factory-impostor"]);
   assert.deepEqual(ids("泡泡"), ["bubble-blitz"]);
   assert.deepEqual(ids("er"), mods.filter(mod => ["overtime", "player-spotlight"].includes(mod.id)).map(mod => mod.id));
   for (const query of ["mpml", "darkjadestone", "直播", "nothing-matches"]) assert.deepEqual(ids(query), []);
@@ -133,6 +136,19 @@ test("every catalog mod declares a valid Windows adapter profile", () => {
   assert.equal(standoff.adapter.kind, "loader-files");
   assert.equal(standoff.adapter.autoLoader, true);
 
+  for (const [id, filename] of [
+    ["mortar-roulette", "mortar-roulette-0.1.0.zip"],
+    ["catwalk-shove", "catwalk-shove-0.1.0.zip"],
+    ["factory-impostor", "factory-impostor-0.1.0.zip"]
+  ]) {
+    const mod = catalog.mods.find(item => item.id === id);
+    assert.ok(mod, id);
+    assert.equal(mod.package.filename, filename, id);
+    assert.equal(mod.package.mirrorApproved, true, id);
+    assert.equal(mod.adapter.kind, "loader-files", id);
+    assert.equal(mod.adapter.autoLoader, true, id);
+  }
+
   const bubble = catalog.mods.find(mod => mod.id === "bubble-blitz");
   assert.equal(bubble.package.filename, "bubble-blitz-0.1.10.zip");
   assert.equal(bubble.package.mirrorApproved, true);
@@ -140,7 +156,7 @@ test("every catalog mod declares a valid Windows adapter profile", () => {
   assert.equal(bubble.adapter.autoLoader, true);
 
   const games = sortMods(catalog).filter(mod => mod.category === "game").map(mod => mod.id);
-  assert.deepEqual(games, ["bonus-standoff", "bubble-blitz"]);
+  assert.deepEqual(games, ["bonus-standoff", "mortar-roulette", "catwalk-shove", "factory-impostor", "bubble-blitz"]);
 });
 
 test("every mod under mods/ has matching manifest, README and deterministic ZIP package", async () => {

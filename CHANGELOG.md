@@ -4,6 +4,13 @@
 
 Notable changes for players and contributors. Versions follow the desktop app version.
 
+## Catalog 2026-12-31.2-mpml1 — 2026-12-31
+
+- **Mortar Roulette (`v0.1.0`)**: Adds a 5-round simultaneous artillery prediction minigame for 2–8+ players (pure two-click mouse, FFA & native `team-party`) on adaptive 3×3 / 4×4 steel grids with glowing Gold Pallets, stacked lava crater collapses from Round 2, Round 4 Double Vault payouts (`+$80` Gold Pallets), Round 5 5-tile `+` cross heavy mortars, and zero-wait next-round returns.
+- **Catwalk Shove (`v0.1.0`)**: Adds a high-altitude molten-foundry twin-plate crossing minigame for 2–8+ players (pure keyboard WASD + Space shove, FFA & native `team-party`) across 6–7 flush rows of solid/fake hinged steel plates with `+$30` pioneer and `+$40` Meat-Shield Scout bonuses, 5s advancing rear collapses, 1.6s scrap-chute respawns, and an 8s final sprint after the Finish Gate.
+- **Factory Impostor (`v0.1.0`)**: Adds a 60s crowd-stealth social-deduction minigame for 2–8+ players (WASD + Space, FFA & native `team-party`) blending identical gray-coverall players among 14–18 orthogonal-patrolling NPC dummies with 1.2s auto punch-clocks (`+$45` + 2s red exposure wave), periodic Boss Inspection freezes, Space punch unmasking (`+$80` vs 3s red alarm siren on false hits), 2.5s secret NPC possession respawns, and 15s double-reward blackout overtime.
+- **Curated Minigame Lineup & R2 Covers**: Stages R2 cover images for all three new minigames and updates `team-party` catalog notes, completing the refreshed five-minigame lineup alongside **Bonus Standoff (`v0.1.3`)** and **Bubble Blitz (`v0.1.10`)** after archiving five earlier minigames (`roller-carnival`, `spike-ring`, `core-heist`, `bomb-cart`, `voltage-greed`) into `mods-archive/`.
+
 ## 0.2.11 — 2026-12-28
 
 - **Desktop App `v0.2.11` · Wasteland Factory UI Refresh**: Overhauls the desktop interface with a dilapidated *Machine Party* old-factory visual theme — weathered peeling concrete wall backdrop with caged overhead lamps and rusted side girders, dark bloodstained scrap-iron cards with bolted corner screws, chipped safety-ochre primary pushbuttons, scuffed caution stripes on the top bar, batch strip and dialogs, recessed dark monitor cover bezels, and vintage green Bakelite toggle switches — while keeping the original gear badge logo, layout, filters and workflows unchanged.

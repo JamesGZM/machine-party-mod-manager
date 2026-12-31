@@ -141,7 +141,7 @@ test("catalog helper parses repository catalog, hides library mods, resolves cov
   assert.equal(pickLocalized(standoff.name, "en"), "Bonus Standoff");
   assert.deepEqual(
     prodCatalog.mods.filter(mod => mod.category === "game").map(mod => mod.id),
-    ["bonus-standoff", "bubble-blitz"]
+    ["bonus-standoff", "mortar-roulette", "catwalk-shove", "factory-impostor", "bubble-blitz"]
   );
 
   const previewCatalog = normalizeCatalog(raw, { currentOrigin: "http://127.0.0.1:8788" });
@@ -156,6 +156,9 @@ test("catalog helper parses repository catalog, hides library mods, resolves cov
 
   assert.equal(filterMods(prodCatalog.mods, { category: "all", query: "八人" })[0].id, "overtime");
   assert.equal(filterMods(prodCatalog.mods, { category: "game", query: "standoff" })[0].id, "bonus-standoff");
+  assert.equal(filterMods(prodCatalog.mods, { category: "game", query: "迫击炮" })[0].id, "mortar-roulette");
+  assert.equal(filterMods(prodCatalog.mods, { category: "game", query: "shove" })[0].id, "catwalk-shove");
+  assert.equal(filterMods(prodCatalog.mods, { category: "game", query: "impostor" })[0].id, "factory-impostor");
   assert.equal(filterMods(prodCatalog.mods, { category: "graphics", query: "standoff" }).length, 0);
 
   assert.equal(isValidRepoSlug("JamesGZM/mpm-core"), true);

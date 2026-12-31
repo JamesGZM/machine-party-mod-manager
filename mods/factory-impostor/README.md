@@ -18,7 +18,7 @@
   - **Punch Suspect (`Space`, `1.65s` cooldown, `1.65m` / `100°` forward cone + lunge & hitstop)**:
     - **Catch Real Impostor**: Sends them flying (`dd shove.ogg` + `dd fall scream impact.ogg` + `death_1.res`), bursts back their **real hat, glasses, colorful coveralls & nameplate**, pops `+$80!` (`+$160!` in Overtime) in 3D!
     - **Punch Innocent NPC Dummy**: Triggers `definitely_not_a_clown_horn.ogg` + 4 bouncing `GLB_SPRING` coils while the dummy wobbles off unharmed; **a spinning red alarm siren rises above the attacker's head for `3.0s`** (temporarily revealing their real hat)!
-  - **Zero Sitting Out (`2.5s` Secret NPC Possession Respawn)**: Knocked-out players secretly take over a distant living NPC dummy in-place after `2.5s` (while a replacement dummy walks in through a side door), flashing a local-only `1.6s` `YOU` box to blend right back in for revenge.
+  - **Zero Sitting Out (`2.5s` Secret NPC Possession Respawn)**: Knocked-out players secretly take over a distant living NPC dummy in-place after `2.5s` (while a replacement dummy walks in through a side door), flashing a local-only `2.0s` `YOU` box to blend right back in for revenge.
   - **Final 15s Blackout `2×` Overtime (`45–60s`)**: Overhead lights dim to dark-amber emergency lighting, active punch clocks expand & upgrade to `+$90`, and catches double to `+$160`.
 - **Strict Anti-Cheat & Native `team-party` Synergy**:
   - Public snapshots use shuffled opaque `actor_id`s and **never** expose `owner_nid`, human vs. NPC flags, or clock-in progress.

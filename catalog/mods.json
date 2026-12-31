@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2026-12-31.1-mpml1",
+  "revision": "2026-12-31.2-mpml1",
   "repo": "JamesGZM/machine-party-mod-manager",
   "mods": [
     {
@@ -239,7 +239,7 @@
       },
       "detail": {
         "zh-CN": "基于 mpm-core 的双模式地下工业密室圆桌博弈小游戏（原生支持个人混战与 team-party 2–4 队，2–8+ 人稳坐原版靠背椅面向做旧铁皮圆桌并自动旋转本地玩家至 6 点钟视角；纯鼠标操作且因包含秘密三选一禁用本地同屏）：共 5 轮分赃（60/80/100/120/160 奖池），第 3 轮全员空投 +1 发子弹。每轮秘密点击桌心金条伸手抢钱并回揽（平分奖池）、点击任意对手掏枪轰飞抢钱者并夺取其份额 +20 赏金，或点击自己座位／鼠标右键翻起桌沿铸铁铰链固定防爆翻门闭眼缩盾免伤并反赚 +30 诱骗赏金与 +1 弹药（互射对撞均 0 分、全员缩头则没收奖金），搭配原版 3D 手枪与密室道具（锈蚀铁门、货架、手推车、油桶、工业吊灯）、黄铜抛壳及自然眨眼演出。",
-        "zh-TW": "基於 mpm-core 的雙模式地下工業密室圓桌博弈小遊戲（原生支援個人混戰與 team-party 2–4 隊，2–8+ 人穩坐原版靠背椅面向做舊鐵皮圓桌並自動旋轉本機玩家至 6 點鐘視角；純滑鼠操作且因包含秘密三選一停用本機同螢幕）：共 5 輪分贓（60/80/100/120/160 獎池），第 3 輪全員空投 +1 發子彈。每輪秘密點擊桌心金條伸手搶錢並回攬（平分獎池）、點擊任意對手掏槍轟飛搶錢者並奪取其份額 +20 賞金，或點擊自己座位／滑鼠右鍵翻起桌沿鑄鐵絞鏈固定防爆翻門閉眼縮盾免傷並反賺 +30 誘騙賞金與 +1 彈藥（互射對撞均 0 分、全員縮頭則沒收獎金），搭配原版 3D 手槍與密室道具（鏽蝕鐵門、貨架、手推車、油桶、工業吊燈）、黃銅拋殼及自然眨眼演出。",
+        "zh-TW": "基於 mpm-core 的雙模式地下工業密室圓桌博弈小遊戲（原生支援個人混戰與 team-party 2–4 隊，2–8+ 人穩坐原版靠背椅面向做舊鐵皮圓桌並自動旋轉本機玩家至 6 點鐘視角；純滑鼠操作且因包含秘密三選一停用本機同螢幕）：共 5 輪分贓（60/80/100/120/160 獎池），第 3 輪全員空投 +1 發子彈。每輪秘密點擊桌心金條伸手搶錢並回攬（平分獎池）、點擊任意對手掏槍轟飛搶錢者並奪取其份額 +20 賞金，或點擊自己座位／滑鼠右鍵翻起桌沿鑄鐵鉸鏈固定防爆翻門閉眼縮盾免傷並反賺 +30 誘騙賞金與 +1 彈藥（互射對撞均 0 分、全員縮頭則沒收獎金），搭配原版 3D 手槍與密室道具（鏽蝕鐵門、貨架、手推車、油桶、工業吊燈）、黃銅拋殼及自然眨眼演出。",
         "en": "Dual-mode industrial round-table showdown minigame built on mpm-core (native FFA and team-party 2-4 teams with 2-8+P seated in grounded official chairs around a bolted steel round table rotated to 6 o'clock for each client; pure-mouse controls with local couch disabled for hidden choices): 5 rounds (60/80/100/120/160 pot) with a Round 3 +1 ammo drop. Each round secretly click the brushed gold bullion to Grab & split the pot, click any Rival to Shoot a Grabber and steal their share + $20 bonus, or click Self / Right-Click to flip up a table-bolted cast-iron-hinged armored blast hatch to block bullets and collect +$30 +1 ammo per baited shot (mutual shots clash for $0; all-duck confiscates the pot), featuring official 3D handguns, baked room props (rusted vault door, shelves, trolleys, barrels, worklamp), spinning brass shells, and eye expressions."
       },
       "aliases": [
@@ -251,9 +251,289 @@
       ]
     },
     {
-      "id": "bubble-blitz",
+      "id": "mortar-roulette",
       "category": "game",
       "order": 4,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
+      "requires": [
+        {
+          "id": "mpm-core",
+          "minVersion": "v0.2.0"
+        }
+      ],
+      "repo": "JamesGZM/machine-party-mod-manager",
+      "inventoryById": true,
+      "cover": {
+        "filename": "mortar-roulette.png",
+        "contentType": "image/png",
+        "size": 558584,
+        "sha256": "c2645946d162bad74b248b79bc7932223522a9022585701f02455b63874b6d52"
+      },
+      "version": "v0.1.0",
+      "releaseNotes": {
+        "version": "v0.1.0",
+        "zh-CN": "首发上架：5 轮 2–8+ 人全员同步迫击炮心理博弈小游戏，支持自适应 3×3/4×4 钢格坑、黄金托盘、叠炸熔炉塌陷、第 5 轮十字重弹以及原生 team-party 组队协同。",
+        "zh-TW": "首發上架：5 輪 2–8+ 人全員同步迫擊砲心理博弈小遊戲，支援自適應 3×3/4×4 鋼格坑、黃金托盤、疊炸熔爐塌陷、第 5 輪十字重彈以及原生 team-party 組隊協同。",
+        "en": "Initial release: 5-round simultaneous artillery prediction minigame for 2–8+ players with adaptive 3×3/4×4 steel grids, Gold Pallets, stacked lava crater collapses, Round 5 '+' cross heavy mortars, and native team-party support."
+      },
+      "package": {
+        "assetId": "1061",
+        "filename": "mortar-roulette-0.1.0.zip",
+        "size": 287217,
+        "sha256": "f37804d3f04a25bb9a0bb0cceb800e1faadb62e1d60e60df8e9c1945a59e8a5c",
+        "mirrorApproved": true
+      },
+      "supportedGameVersions": [
+        "v2.1.2"
+      ],
+      "windowsPreview": "0.2.6-1",
+      "adapter": {
+        "kind": "loader-files",
+        "platforms": [
+          "windows"
+        ],
+        "target": "pckDir",
+        "touches": [
+          "mods"
+        ],
+        "exclusive": "loader",
+        "autoLoader": true,
+        "baseline": {
+          "file": "Machine Party.pck",
+          "size": 634798100,
+          "sha256": "326cc3988d3ac554d1f288bed89b1f89d450f78ec9d4470f88558975753dfa8e"
+        },
+        "requiredFiles": [
+          "ai_controller.gd",
+          "arena_meshes.gd",
+          "config.gd",
+          "fx_pool.gd",
+          "hud_ui.gd",
+          "main.gd",
+          "mod.json",
+          "mortar_roulette_game.gd",
+          "official_minigame.gd",
+          "self_test.gd"
+        ],
+        "upstreamUninstall": false
+      },
+      "verified": true,
+      "name": {
+        "zh-CN": "迫击炮点名",
+        "zh-TW": "迫擊砲點名",
+        "en": "Mortar Roulette"
+      },
+      "summary": {
+        "zh-CN": "5 轮全员同步迫击炮心理博弈（2–8+ 人，纯鼠标两步点选）：选格躲避抢金条、砸炮点名炸对手，R5 升级十字重弹！",
+        "zh-TW": "5 輪全員同步迫擊砲心理博弈（2–8+ 人，純滑鼠兩步點選）：選格躲避搶金條、砸砲點名炸對手，R5 升級十字重彈！",
+        "en": "5-round simultaneous artillery prediction (2-8+P, Pure Mouse): pick a tile to dodge & grab Gold Pallets, drop color-tagged shells on rivals, and unleash R5 '+' cross blasts!"
+      },
+      "detail": {
+        "zh-CN": "基于 mpm-core 的双模式工业炮击坑同步博弈小游戏（原生支持个人混战与 team-party 2–4 队，2–8+ 人自动切换 3×3 / 4×4 钢格，纯鼠标两步点选且禁用本地同屏）：每轮 5 秒内左键先选躲避格、再选轰炸格（右键可随时改选），随后全员同步跳格、带发射者颜色与名字的炮弹从天而降。第 2 轮起叠炸 2 发以上的格子炸穿成永久熔炉坑，第 4 轮黄金托盘双倍赏金（+$80），第 5 轮升级 5 格十字重型炮弹；被炸下轮即刻返场零坐牢，组队模式下队友走位可见且友军免伤。",
+        "zh-TW": "基於 mpm-core 的雙模式工業砲擊坑同步博弈小遊戲（原生支援個人混戰與 team-party 2–4 隊，2–8+ 人自動切換 3×3 / 4×4 鋼格，純滑鼠兩步點選且停用本機同螢幕）：每輪 5 秒內左鍵先選躲避格、再選轟炸格（右鍵可隨時改選），隨後全員同步跳格、帶發射者顏色與名字的砲彈從天而降。第 2 輪起疊炸 2 發以上的格子炸穿成永久熔爐坑，第 4 輪黃金托盤雙倍賞金（+$80），第 5 輪升級 5 格十字重型砲彈；被炸下輪即刻返場零坐牢，組隊模式下隊友走位可見且友軍免傷。",
+        "en": "Dual-mode simultaneous artillery prediction minigame built on mpm-core (native FFA and team-party 2-4 teams with adaptive 3x3 / 4x4 steel grids for 2-8+P; pure two-click mouse controls with local couch disabled): each 5s round, left-click a dodge tile (contesting glowing Gold Pallets) and left-click a target tile (right-click to re-pick) before everyone leaps simultaneously and color/name-tagged mortar shells rain down. From Round 2, stacked blasts punch permanent molten lava craters; Round 4 Double Vault doubles Gold Pallets (+$80); Round 5 upgrades every shell to a 5-tile '+' cross blast. Blasted players return immediately next round, and teammates see dashed dodge hints with friendly-fire shields."
+      },
+      "aliases": [
+        "mortar-roulette",
+        "迫击炮点名",
+        "迫擊砲點名",
+        "迫击炮",
+        "mortar",
+        "roulette"
+      ]
+    },
+    {
+      "id": "catwalk-shove",
+      "category": "game",
+      "order": 5,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
+      "requires": [
+        {
+          "id": "mpm-core",
+          "minVersion": "v0.2.0"
+        }
+      ],
+      "repo": "JamesGZM/machine-party-mod-manager",
+      "inventoryById": true,
+      "cover": {
+        "filename": "catwalk-shove.png",
+        "contentType": "image/png",
+        "size": 425725,
+        "sha256": "b99f14f89e9ddcb84ce9cf0067ef7abd17ea44791e8fff6a873fdf46f67b17e9"
+      },
+      "version": "v0.1.0",
+      "releaseNotes": {
+        "version": "v0.1.0",
+        "zh-CN": "首发上架：高空熔炉平铺连续双钢板桥与原版强力推搡小游戏，纯键盘 WASD 过桥 + 空格推搡探路、后排每 5 秒整排塌陷、1.6 秒秒速返场复仇，并支持原生 team-party 组队。",
+        "zh-TW": "首發上架：高空熔爐平鋪連續雙鋼板橋與原版強力推搡小遊戲，純鍵盤 WASD 過橋 + 空白鍵推搡探路、後排每 5 秒整排塌陷、1.6 秒秒速返場復仇，並支援原生 team-party 組隊。",
+        "en": "Initial release: high-altitude molten-foundry twin-plate crossing with pure keyboard WASD movement, vanilla-style Space power shoves, 5s advancing rear collapses, 1.6s chute respawns, and native team-party support."
+      },
+      "package": {
+        "assetId": "1062",
+        "filename": "catwalk-shove-0.1.0.zip",
+        "size": 255417,
+        "sha256": "894d160154f5d674a4311e30cca3612a0cc587586bba3654bfe8d2beec2c0529",
+        "mirrorApproved": true
+      },
+      "supportedGameVersions": [
+        "v2.1.2"
+      ],
+      "windowsPreview": "0.2.6-1",
+      "adapter": {
+        "kind": "loader-files",
+        "platforms": [
+          "windows"
+        ],
+        "target": "pckDir",
+        "touches": [
+          "mods"
+        ],
+        "exclusive": "loader",
+        "autoLoader": true,
+        "baseline": {
+          "file": "Machine Party.pck",
+          "size": 634798100,
+          "sha256": "326cc3988d3ac554d1f288bed89b1f89d450f78ec9d4470f88558975753dfa8e"
+        },
+        "requiredFiles": [
+          "ai_controller.gd",
+          "arena_meshes.gd",
+          "catwalk_shove_game.gd",
+          "config.gd",
+          "fx_pool.gd",
+          "hud_ui.gd",
+          "main.gd",
+          "mod.json",
+          "official_minigame.gd",
+          "self_test.gd"
+        ],
+        "upstreamUninstall": false
+      },
+      "verified": true,
+      "name": {
+        "zh-CN": "脆皮钢桥",
+        "zh-TW": "脆皮鋼橋",
+        "en": "Catwalk Shove"
+      },
+      "summary": {
+        "zh-CN": "高空熔炉真假双钢板桥（2–8+ 人，纯键盘 WASD + 空格推搡）：把磨蹭的对手推进未知钢板探路或推入碎洞熔炉！",
+        "zh-TW": "高空熔爐真假雙鋼板橋（2–8+ 人，純鍵盤 WASD + 空白鍵推搡）：把磨蹭的對手推進未知鋼板探路或推入碎洞熔爐！",
+        "en": "High-altitude molten-foundry twin-plate crossing (2-8+P, Pure Keyboard WASD + Space Shove): shove rivals onto untested plates or into the furnace!"
+      },
+      "detail": {
+        "zh-CN": "基于 mpm-core 的双模式高空熔炉过桥拆台小游戏（原生支持个人混战与 team-party 2–4 队，纯键盘 WASD 走位 + 空格强力推搡，无需跳跃键、无鼠标干扰且禁用本地同屏）：6–7 排紧挨平铺的左右双钢板中每排 1 真 1 假，踩上假板 0.15 秒颤抖后铰链对折坠炉，踩中未探明真板得 +$30 开路先锋；空格推搡对手致其 2.5 秒内坠炉立拿 +$40 肉垫探路。开赛 5 秒后每 5 秒后排整排塌陷防挂机，坠炉 1.6 秒即从废料滑槽返场继续复仇，冲过终点门触发 8 秒终局冲刺。",
+        "zh-TW": "基於 mpm-core 的雙模式高空熔爐過橋拆台小遊戲（原生支援個人混戰與 team-party 2–4 隊，純鍵盤 WASD 走位 + 空白鍵強力推搡，無需跳躍鍵、無滑鼠干擾且停用本機同螢幕）：6–7 排緊挨平鋪的左右雙鋼板中每排 1 真 1 假，踩上假板 0.15 秒顫抖後鉸鏈對折墜爐，踩中未探明真板得 +$30 開路先鋒；空白鍵推搡對手致其 2.5 秒內墜爐立拿 +$40 肉墊探路。開賽 5 秒後每 5 秒後排整排塌陷防掛機，墜爐 1.6 秒即從廢料滑槽返場繼續復仇，衝過終點門觸發 8 秒終局衝刺。",
+        "en": "Dual-mode molten-foundry twin-plate crossing minigame built on mpm-core (native FFA and team-party 2-4 teams, pure keyboard WASD + Space shove with no jump key, hidden cursor, and local couch disabled): 6–7 flush rows of side-by-side steel plates each hide 1 solid and 1 fake hinged plate. Pioneering a real plate earns +$30; shoving a rival into a fake plate, broken hole, or off the edge within 2.5s scores +$40 Meat-Shield Scout. Rear rows collapse every 5s to stop camping, fallen workers drop back after 1.6s to chase revenge, and crossing the Finish Gate starts an 8s final sprint."
+      },
+      "aliases": [
+        "catwalk-shove",
+        "脆皮钢桥",
+        "脆皮鋼橋",
+        "玻璃桥",
+        "玻璃橋",
+        "catwalk",
+        "shove"
+      ]
+    },
+    {
+      "id": "factory-impostor",
+      "category": "game",
+      "order": 6,
+      "minAppVersion": "0.2.9",
+      "minLoaderApi": 2,
+      "requires": [
+        {
+          "id": "mpm-core",
+          "minVersion": "v0.2.0"
+        }
+      ],
+      "repo": "JamesGZM/machine-party-mod-manager",
+      "inventoryById": true,
+      "cover": {
+        "filename": "factory-impostor.png",
+        "contentType": "image/png",
+        "size": 342784,
+        "sha256": "09cf206f6787741d6ceeb38499eb3f33e5d3a11ceac52df44cfbcc79594199fc"
+      },
+      "version": "v0.1.0",
+      "releaseNotes": {
+        "version": "v0.1.0",
+        "zh-CN": "首发上架：60 秒克隆人群潜伏抓真人小游戏，全员灰衣无帽混入 14–18 个正交机械假人，支持自动打卡偷分、厂长查岗全员立正、空格挥拳揪真人爆帽、打错假人红灯暴露与 2.5 秒秘密附身假人复活。",
+        "zh-TW": "首發上架：60 秒複製人群潛伏抓真人小遊戲，全員灰衣無帽混入 14–18 個正交機械假人，支援自動打卡偷分、廠長查崗全員立正、空白鍵揮拳揪真人爆帽、打錯假人紅燈暴露與 2.5 秒秘密附身假人復活。",
+        "en": "Initial release: 60s crowd-stealth social-deduction minigame blending 2–8+ identical gray workers into 14–18 orthogonal NPC dummies, with auto punch-clock scoring, Boss Inspection freezes, Space punch unmasking, 3s false-punch alarm sirens, and 2.5s secret NPC possession respawns."
+      },
+      "package": {
+        "assetId": "1063",
+        "filename": "factory-impostor-0.1.0.zip",
+        "size": 269344,
+        "sha256": "a223c4f4f5ff52842eea771de41b87155ef0e927313335da71bedb394a79f8de",
+        "mirrorApproved": true
+      },
+      "supportedGameVersions": [
+        "v2.1.2"
+      ],
+      "windowsPreview": "0.2.6-1",
+      "adapter": {
+        "kind": "loader-files",
+        "platforms": [
+          "windows"
+        ],
+        "target": "pckDir",
+        "touches": [
+          "mods"
+        ],
+        "exclusive": "loader",
+        "autoLoader": true,
+        "baseline": {
+          "file": "Machine Party.pck",
+          "size": 634798100,
+          "sha256": "326cc3988d3ac554d1f288bed89b1f89d450f78ec9d4470f88558975753dfa8e"
+        },
+        "requiredFiles": [
+          "ai_controller.gd",
+          "arena_meshes.gd",
+          "config.gd",
+          "factory_impostor_game.gd",
+          "fx_pool.gd",
+          "hud_ui.gd",
+          "main.gd",
+          "mod.json",
+          "official_minigame.gd",
+          "self_test.gd"
+        ],
+        "upstreamUninstall": false
+      },
+      "verified": true,
+      "name": {
+        "zh-CN": "冒牌工人",
+        "zh-TW": "冒牌工人",
+        "en": "Factory Impostor"
+      },
+      "summary": {
+        "zh-CN": "60 秒克隆人群潜伏抓真人（2–8+ 人，WASD + 空格）：装成机械假人偷打卡，一拳揪出真人爆帽子，打错假人头顶亮红灯暴露！",
+        "zh-TW": "60 秒複製人群潛伏抓真人（2–8+ 人，WASD + 空白鍵）：裝成機械假人偷打卡，一拳揪出真人爆帽子，打錯假人頭頂亮紅燈暴露！",
+        "en": "60s crowd-stealth social deduction (2-8+P, WASD + Space): mimic orthogonal NPC dummies to sneak punch-clocks and punch real rivals to unmask them!"
+      },
+      "detail": {
+        "zh-CN": "基于 mpm-core 的双模式工厂克隆人群潜伏小游戏（原生支持个人混战与 team-party 2–4 队，禁用本地同屏以保护本机定位提示）：全员脱帽换上统一灰衣混入 14–18 个按正交路线巡检的机械假人，靠近亮黄灯的打卡机站立 1.2 秒自动偷分 +$45 并拉响红灯波纹暴露位置；周期触发「厂长查岗」全员立正考验，按空格挥拳揍中真人当场爆出真实帽子与大名并赚 +$80，揍错假人弹飞弹簧且自身头顶狂闪 3 秒红警报灯。被揍 2.5 秒后秘密附身远端活体假人继续潜伏，最后 15 秒停电加班双倍赏金。",
+        "zh-TW": "基於 mpm-core 的雙模式工廠複製人群潛伏小遊戲（原生支援個人混戰與 team-party 2–4 隊，停用本機同螢幕以保護本機定位提示）：全員脫帽換上統一灰衣混入 14–18 個按正交路線巡檢的機械假人，靠近亮黃燈的打卡機站立 1.2 秒自動偷分 +$45 並拉響紅燈波紋暴露位置；週期觸發「廠長查崗」全員立正考驗，按空白鍵揮拳揍中真人當場爆出真實帽子與大名並賺 +$80，揍錯假人彈飛彈簧且自身頭頂狂閃 3 秒紅警報燈。被揍 2.5 秒後秘密附身遠端活體假人繼續潛伏，最後 15 秒停電加班雙倍賞金。",
+        "en": "Dual-mode crowd-stealth social-deduction minigame built on mpm-core (native FFA and team-party 2-4 teams, local couch disabled to protect private self/teammate cues): all players wear identical gray coveralls without hats or nameplates among 14–18 orthogonal-patrolling NPC dummies. Stand 1.2s beside a lit punch clock for +$45 (triggering a 2s red exposure wave), freeze during periodic Boss Inspections, and press Space to punch suspects — catching a real player unmasks their hat & name for +$80 while hitting an innocent dummy fires springs and raises a 3s red alarm siren over your own head. Knocked-out players secretly possess another live NPC after 2.5s; final 15s blackout doubles all rewards."
+      },
+      "aliases": [
+        "factory-impostor",
+        "冒牌工人",
+        "混水摸鱼",
+        "混水摸魚",
+        "impostor",
+        "unspottable"
+      ]
+    },
+    {
+      "id": "bubble-blitz",
+      "category": "game",
+      "order": 7,
       "minAppVersion": "0.2.9",
       "minLoaderApi": 2,
       "requires": [
@@ -346,7 +626,7 @@
     {
       "id": "team-party",
       "category": "tool",
-      "order": 5,
+      "order": 8,
       "repo": "JamesGZM/machine-party-mod-manager",
       "inventoryById": true,
       "cover": {
@@ -413,9 +693,9 @@
         "en": "Room-level 2-4 team setup and chair swapping, vanilla minigame team hooks, and shared team registry API."
       },
       "detail": {
-        "zh-CN": "负责房间层与官方原版关卡的组队逻辑：房主可在大厅切换个人混战、2人一队、4人一队或自由 2/3/4 队并单键洗牌或拖拽人物换椅（仅分配房内既有玩家与 lobby-bots 机器人，绝不自动补位），客机可点空椅入座或向玩家发起换位请求。局内通过共享注册表向暗枪分红、泡泡爆破等自研小游戏提供原生组队数据（各小游戏内建自身团队规则），并对官方原版关卡直接注入名牌染色、防友军推搡与小队同步加分。",
-        "zh-TW": "負責房間層與官方原版關卡的組隊邏輯：房主可在大廳切換個人混戰、2人一隊、4人一隊或自由 2/3/4 隊並單鍵洗牌或拖曳人物換椅（僅分配房內既有玩家與 lobby-bots 機器人，絕不自動補位），客機可點空椅入座或向玩家發起換位請求。局內透過共享註冊表向暗槍分紅、泡泡爆破等自研小遊戲提供原生組隊資料（各小遊戲內建自身團隊規則），並對官方原版關卡直接注入名牌染色、防友軍推搡與小隊同步加分。",
-        "en": "Owns lobby team assignment and vanilla minigame hooks: the host chooses FFA, 2/team, 4/team, or free 2-4 teams and drags chairs or shuffles existing humans and lobby-bots bots (zero auto-fill); guests claim empty chairs or request swaps. Exposes the shared team registry consumed natively by first-party minigames (Bonus Standoff, Bubble Blitz, each implementing its own team rules) while injecting team badges, friendly-fire shove filtering, and Squads score sync into official minigames."
+        "zh-CN": "负责房间层与官方原版关卡的组队逻辑：房主可在大厅切换个人混战、2人一队、4人一队或自由 2/3/4 队并单键洗牌或拖拽人物换椅（仅分配房内既有玩家与 lobby-bots 机器人，绝不自动补位），客机可点空椅入座或向玩家发起换位请求。局内通过共享注册表向暗枪分红、迫击炮点名、脆皮钢桥、冒牌工人、泡泡爆破等自研小游戏提供原生组队数据（各小游戏内建自身团队规则），并对官方原版关卡直接注入名牌染色、防友军推搡与小队同步加分。",
+        "zh-TW": "負責房間層與官方原版關卡的組隊邏輯：房主可在大廳切換個人混戰、2人一隊、4人一隊或自由 2/3/4 隊並單鍵洗牌或拖曳人物換椅（僅分配房內既有玩家與 lobby-bots 機器人，絕不自動補位），客機可點空椅入座或向玩家發起換位請求。局內透過共享註冊表向暗槍分紅、迫擊砲點名、脆皮鋼橋、冒牌工人、泡泡爆破等自研小遊戲提供原生組隊資料（各小遊戲內建自身團隊規則），並對官方原版關卡直接注入名牌染色、防友軍推搡與小隊同步加分。",
+        "en": "Owns lobby team assignment and vanilla minigame hooks: the host chooses FFA, 2/team, 4/team, or free 2-4 teams and drags chairs or shuffles existing humans and lobby-bots bots (zero auto-fill); guests claim empty chairs or request swaps. Exposes the shared team registry consumed natively by first-party minigames (Bonus Standoff, Mortar Roulette, Catwalk Shove, Factory Impostor, Bubble Blitz, each implementing its own team rules) while injecting team badges, friendly-fire shove filtering, and Squads score sync into official minigames."
       },
       "aliases": [
         "组队",
@@ -429,7 +709,7 @@
     {
       "id": "lobby-bots",
       "category": "tool",
-      "order": 6,
+      "order": 9,
       "repo": "JamesGZM/machine-party-mod-manager",
       "inventoryById": true,
       "cover": {
@@ -504,7 +784,7 @@
     {
       "id": "standalone-hd",
       "category": "graphics",
-      "order": 7,
+      "order": 10,
       "repo": "JamesGZM/machine-party-mod-manager",
       "inventoryById": true,
       "cover": {
@@ -580,7 +860,7 @@
     {
       "id": "player-spotlight",
       "category": "tool",
-      "order": 8,
+      "order": 11,
       "repo": "JamesGZM/machine-party-mod-manager",
       "inventoryById": true,
       "cover": {
@@ -657,7 +937,7 @@
       "id": "mpm-core",
       "category": "tool",
       "role": "library",
-      "order": 9,
+      "order": 12,
       "minAppVersion": "0.2.10",
       "minLoaderApi": 2,
       "repo": "JamesGZM/mpm-core",

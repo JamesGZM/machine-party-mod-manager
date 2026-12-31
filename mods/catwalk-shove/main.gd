@@ -36,9 +36,9 @@ static func _display_name() -> String:
 
 static func _brief_content() -> String:
 	return _pick_loc(
-		"7 flush rows of twin steel plates over a molten furnace (1 real, 1 fake per row, no jump needed)! Pure Keyboard:\nWASD / Arrows (free 8-way crossing & feints)  ·  SPACE (vanilla-style power shove, 1.2s CD: blast rivals onto unknown plates, into broken holes, or off the bridge! +$40 if they plummet within 2.5s; +$30 for them if they land on a real plate!). Back rows collapse every 5s — fallers respawn in 1.6s to chase revenge! Supports FFA & team-party.",
-		"炼钢炉上方 7 排紧挨平铺的左右双钢板（每排 1 真 1 假，无需跳跃键）！纯键盘操作：\nWASD / 方向键（自由走位、贴边急停假动作、绕洞卡位） · 空格（原版手感强力推搡，冷却 1.2s：正面推人上未知板探路，或侧面推入碎洞/桥外熔炉！2.5s 内推落得 +$40，推进真板反送对手 +$30！）。背后桥面每 5 秒整排塌陷，坠炉 1.6 秒空降复活追击复仇！支持混战与组队。",
-		"煉鋼爐上方 7 排緊挨平鋪的左右雙鋼板（每排 1 真 1 假，無需跳躍鍵）！純鍵盤操作：\nWASD / 方向鍵（自由走位、貼邊急停假動作、繞洞卡位） · 空白鍵（原版手感強力推搡，冷卻 1.2s：正面推人上未知板探路，或側面推入碎洞/橋外熔爐！2.5s 內推落得 +$40，推進真板反送對手 +$30！）。背後橋面每 5 秒整排塌陷，墜爐 1.6 秒空降復活追擊復仇！支援混戰與組隊。"
+		"6–7 flush rows of twin steel plates over a molten furnace (1 real, 1 fake per row, no jump needed)! Pure Keyboard:\nWASD / Arrows (free 8-way crossing & feints)  ·  SPACE (vanilla-style power shove, 1.2s CD: blast rivals onto unknown plates, into broken holes, or off the bridge! +$40 if they plummet within 2.5s; +$30 for them if they land on a real plate!). Back rows collapse every 5s — fallers respawn in 1.6s to chase revenge! Supports FFA & team-party.",
+		"炼钢炉上方 6–7 排紧挨平铺的左右双钢板（每排 1 真 1 假，无需跳跃键）！纯键盘操作：\nWASD / 方向键（自由走位、贴边急停假动作、绕洞卡位） · 空格（原版手感强力推搡，冷却 1.2s：正面推人上未知板探路，或侧面推入碎洞/桥外熔炉！2.5s 内推落得 +$40，推进真板反送对手 +$30！）。背后桥面每 5 秒整排塌陷，坠炉 1.6 秒空降复活追击复仇！支持混战与组队。",
+		"煉鋼爐上方 6–7 排緊挨平鋪的左右雙鋼板（每排 1 真 1 假，無需跳躍鍵）！純鍵盤操作：\nWASD / 方向鍵（自由走位、貼邊急停假動作、繞洞卡位） · 空白鍵（原版手感強力推搡，冷卻 1.2s：正面推人上未知板探路，或側面推入碎洞/橋外熔爐！2.5s 內推落得 +$40，推進真板反送對手 +$30！）。背後橋面每 5 秒整排塌陷，墜爐 1.6 秒空降復活追擊復仇！支援混戰與組隊。"
 	)
 
 
@@ -54,7 +54,7 @@ static func _controls_data() -> Array:
 		{
 			"control_text": _pick_loc("SPACE: POWER SHOVE RIVAL!", "空格: 原版强力推搡对手!", "空白鍵: 原版強力推搡對手!"),
 			"controller_text": kb_only,
-			"keyboard_icons": ["KeyboardW"],
+			"keyboard_icons": [],
 			"controller_icons": [],
 		},
 	]

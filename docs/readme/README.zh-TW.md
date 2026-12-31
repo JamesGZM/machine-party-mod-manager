@@ -82,6 +82,9 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 | [Overtime](https://github.com/DarkJadeStone/MachineParty-Overtime) | `v1.7` | 最多 8 人線上或本機同玩 | 作者 CLI 資源清單 → MPML |
 | [MachineParty+](https://github.com/Ghostx10742/MachineParty-Plus) | `v2.1.0` | 公開房間、語音與文字聊天 | 原生 MPML |
 | [暗槍分紅](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff) | `v0.1.3` | 5 輪地下金庫圓桌分贓對峙（2–8+ 人，連線混戰與組隊，純滑鼠互動）：點擊金條搶錢、點擊對手開槍搶劫 +20 分、點擊自己／右鍵縮盾誘騙按射手人數疊加 +30 分與 +1 彈藥，第 3 輪空投補彈 | 原生 MPML |
+| [迫擊砲點名](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/mortar-roulette) | `v0.1.0` | 5 輪全員同步迫擊砲心理博弈（2–8+ 人，純滑鼠兩步點選）：選格躲避搶金條、砸砲點名炸對手，R5 升級十字重彈 | 原生 MPML |
+| [脆皮鋼橋](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/catwalk-shove) | `v0.1.0` | 高空熔爐真假雙鋼板橋（2–8+ 人，純鍵盤 WASD + 空白鍵推搡）：把磨蹭的對手推進未知鋼板探路或推入碎洞熔爐 | 原生 MPML |
+| [冒牌工人](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/factory-impostor) | `v0.1.0` | 60 秒複製人群潛伏抓真人（2–8+ 人，WASD + 空白鍵）：裝成機械假人偷打卡，一拳揪出真人爆帽子，打錯假人頭頂亮紅燈暴露 | 原生 MPML |
 | [泡泡爆破](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bubble-blitz) | `v0.1.10` | 3 滴血結合版泡泡堂小遊戲，4 套隨機地圖與傳送帶互坑 | 原生 MPML |
 | [組隊派對](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/team-party) | `v0.1.2` | 房間 2–4 隊手動／洗牌／拖曳分隊、原版小遊戲掛接與全模組共享團隊註冊表 | 原生 MPML |
 | [Lobby Bots](https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/lobby-bots) | `v0.2.2` | 房主可加入或移除預設就緒的測試機器人。 | 原生 MPML |
@@ -92,6 +95,7 @@ Steam 目錄自動偵測 · 離線快取與還原 · 简体中文 / 繁體中文
 
 ## 更新紀錄
 
+- **目錄 `2026-12-31.2-mpml1`**：新增三款第一方原創小遊戲——**迫擊砲點名（`v0.1.0`）**、**脆皮鋼橋（`v0.1.0`）** 與 **冒牌工人（`v0.1.0`）**，配套 R2 封面圖與原生 `team-party` 組隊支援；與 **暗槍分紅（`v0.1.3`）**、**泡泡爆破（`v0.1.10`）** 共同組成 5 款精選小遊戲陣容。
 - **桌面端 `v0.2.11`**：全新廢土舊廠房視覺改版（開裂血跡水泥牆、鉚釘鏽蝕鐵皮卡片、刮花安全黃漆按鈕、做舊警示條與復古綠燈膠木開關），保留原版標誌、整體版面、篩選分類與全部功能流程。
 - **桌面端 `v0.2.10` & 目錄 `2026-12-02.2-mpml1`**：修正從 `v0.2.8` 升級的玩家於更新小遊戲時自動升級 `mpm-core`（`v0.1.3` → `v0.2.0`）觸發 `statusUnavailable` 的問題，新增選用 `legacyRepos` 事務儲存庫相容比對涵蓋更新、解除安裝與 Steam 原版還原，並將 `mpm-core` 的 `minAppVersion` 設為 `0.2.10` 以引導 `v0.2.9` 用戶端先更新管理器。
 - **桌面端 `v0.2.9` & 目錄 `2026-12-02.1-mpml1`**：引入雙層版本相容性校驗（內建載入器 v7 的 `minLoaderApi`/`requireVersions`/`maxVersion` 校驗 + 桌面端 `minAppVersion`/`minLoaderApi`/`maxVersion` 門禁與管理器更新引導），將含共享 `team_support` 與 Hub v3 的 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core)（`v0.2.0`）拆分為獨立 MIT SDK 倉庫，並將全部 7 個第一方小遊戲（`roller-carnival` `v0.1.16`、`bubble-blitz` `v0.1.10`、`spike-ring` `v0.1.8`、`core-heist` `v0.1.5`、`bomb-cart` `v0.1.5`、`voltage-greed` `v0.1.3`、`bonus-standoff` `v0.1.3`）遷移至 `mpm-core >= v0.2.0`。

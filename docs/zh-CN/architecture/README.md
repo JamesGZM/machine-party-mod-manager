@@ -46,7 +46,7 @@ Steam 上的 Machine Party（App ID 4108000）仅支持 Windows，不考虑在 m
 
 ## 安装、切换与恢复（设计草案）
 
-一键安装先用目录大小和 SHA-256 核对作者发布的 ZIP，再由 Rust 在暂存区准备 MPML 目录。Overtime 读取 CLI 包中的 payload 清单，保留上游的加载时序、版本与原版脚本指纹检查。Broadcast 和 Binary1936 读取资源树。MachineParty+、暗枪分红、泡泡爆破与房间机器人已采用加载器格式。
+一键安装先用目录大小和 SHA-256 核对作者发布的 ZIP，再由 Rust 在暂存区准备 MPML 目录。Overtime 读取 CLI 包中的 payload 清单，保留上游的加载时序、版本与原版脚本指纹检查。Broadcast 和 Binary1936 读取资源树。MachineParty+ 以及 `mods/` 下的第一方自研小游戏与工具模组均已采用加载器格式。
 
 安装事务记录来源指纹、转换规则版本与已安装文件指纹。三款八人玩法属于同一互斥组，切换时可保留其他加载器模组。单独分发转换包需要维护第二份发布产物，执行各上游安装器则需维护多套备份与还原程序。
 

@@ -13,6 +13,9 @@ This directory holds GDScript mods authored in `machine-party-mod-manager`. Ever
 | ID | Name | Version | Package ZIP | Game Compatibility | Windows Verification | Documentation |
 | --- | --- | --- | --- | --- | --- | --- |
 | `bonus-standoff` | Bonus Standoff (暗槍分紅) | `0.1.3` | `bonus-standoff-0.1.3.zip` | Steam `v2.1.2` | Stable catalog release (Steam `v2.1.2`) | [Bonus Standoff](bonus-standoff/README.md) |
+| `mortar-roulette` | Mortar Roulette (迫擊砲點名) | `0.1.0` | `mortar-roulette-0.1.0.zip` | Steam `v2.1.2` | Headless & visual verified (Windows playtest pending) | [Mortar Roulette](mortar-roulette/README.md) |
+| `catwalk-shove` | Catwalk Shove (脆皮鋼橋) | `0.1.0` | `catwalk-shove-0.1.0.zip` | Steam `v2.1.2` | Headless & visual verified (Windows playtest pending) | [Catwalk Shove](catwalk-shove/README.md) |
+| `factory-impostor` | Factory Impostor (冒牌工人) | `0.1.0` | `factory-impostor-0.1.0.zip` | Steam `v2.1.2` | Headless & visual verified (Windows playtest pending) | [Factory Impostor](factory-impostor/README.md) |
 | `bubble-blitz` | Bubble Blitz (泡泡爆破) | `0.1.10` | `bubble-blitz-0.1.10.zip` | Steam `v2.1.2` | Verified on Steam `v2.1.2` | [Bubble Blitz](bubble-blitz/README.md) |
 | `team-party` | Team Party (組隊派對) | `0.1.2` | `team-party-0.1.2.zip` | Steam `v2.1.2` | Verified on Steam `v2.1.2` | [Team Party](team-party/README.md) |
 | `lobby-bots` | Lobby Bots (房間機器人) | `0.2.2` | `lobby-bots-0.2.2.zip` | Steam `v2.1.2` | Verified on Steam `v2.1.2` | [Lobby Bots](lobby-bots/README.md) |

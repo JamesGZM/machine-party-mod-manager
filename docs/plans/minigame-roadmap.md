@@ -12,9 +12,9 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 已有 | `bonus-standoff` | 暗枪分红 | 室内圆桌 · 同步三选一背刺 | ~40s | 已上架 · [README](../../mods/bonus-standoff/README.md) |
 | 已有 | `bubble-blitz` | 泡泡爆破 | 俯视角 · 格点炸弹人动作 | ~65s | 已上架 · [README](../../mods/bubble-blitz/README.md) |
-| **Wave 1** | **`mortar-roulette`** | **迫击炮点名** | **俯角棋盘 · 同步躲避 + 点名互炸** | **~48s** | 已并入 `main` 待统一上架目录 · [README](../../mods/mortar-roulette/README.md) |
-| **Wave 2** | **`catwalk-shove`** | **脆皮钢桥** | **高空熔炉 · 自由 WASD 过桥 + 原版空格推搡探路** | **~45s** | 已并入 `main` 待统一上架目录 · [README](../../mods/catwalk-shove/README.md) |
-| **Wave 3** | **`factory-impostor`** | **冒牌工人** | **克隆人群潜伏 · 正交假人 + 厂长查岗 + 偷打卡揪真人** | **~60s** | 已并入 `main` 待统一上架目录 · [README](../../mods/factory-impostor/README.md) |
+| **Wave 1** | **`mortar-roulette`** | **迫击炮点名** | **俯角棋盘 · 同步躲避 + 点名互炸** | **~48s** | 已上架目录（`v0.1.0`） · [README](../../mods/mortar-roulette/README.md) |
+| **Wave 2** | **`catwalk-shove`** | **脆皮钢桥** | **高空熔炉 · 自由 WASD 过桥 + 原版空格推搡探路** | **~45s** | 已上架目录（`v0.1.0`） · [README](../../mods/catwalk-shove/README.md) |
+| **Wave 3** | **`factory-impostor`** | **冒牌工人** | **克隆人群潜伏 · 正交假人 + 厂长查岗 + 偷打卡揪真人** | **~60s** | 已上架目录（`v0.1.0`） · [README](../../mods/factory-impostor/README.md) |
 | **Wave 4（下一开干）** | **`sawblade-fu`** | **回旋锯片** | **俯视角竞技场 · 弧线回旋圆锯 + 冲刺弹反** | **~55s** | 待启动 · [sawblade-fu.md](./sawblade-fu.md) |
 | **Wave 5** | **`move-or-blow`** | **停步即爆** | **爆炸项圈乱斗 · 绊人原地引爆 + 4 波突变** | **~52s** | 待启动 · [move-or-blow.md](./move-or-blow.md) |
 

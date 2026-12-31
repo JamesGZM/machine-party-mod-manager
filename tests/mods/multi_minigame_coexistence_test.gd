@@ -58,28 +58,38 @@ func _run() -> void:
 	var core = loader.compile(loader.dir_of("mpm-core").path_join("main.gd")).new()
 	var bubble = loader.compile(loader.dir_of("bubble-blitz").path_join("main.gd")).new()
 	var standoff = loader.compile(loader.dir_of("bonus-standoff").path_join("main.gd")).new()
-	root.add_child(core)
-	root.add_child(bubble)
-	root.add_child(standoff)
-
-	core._mod_init(loader)
-	bubble._mod_init(loader)
-	standoff._mod_init(loader)
-	core._mod_ready(loader)
-	bubble._mod_ready(loader)
-	standoff._mod_ready(loader)
+	var mortar = loader.compile(loader.dir_of("mortar-roulette").path_join("main.gd")).new()
+	var catwalk = loader.compile(loader.dir_of("catwalk-shove").path_join("main.gd")).new()
+	var impostor = loader.compile(loader.dir_of("factory-impostor").path_join("main.gd")).new()
+	var mods_list: Array = [core, bubble, standoff, mortar, catwalk, impostor]
+	for mod_node in mods_list:
+		root.add_child(mod_node)
+	for mod_node in mods_list:
+		mod_node._mod_init(loader)
+	for mod_node in mods_list:
+		mod_node._mod_ready(loader)
 
 	var custom_map: Dictionary = loader.registry("custom_minigames")
-	var bs_slot: int = -1
+	var dynamic_ids: Array[String] = ["bonus-standoff", "mortar-roulette", "catwalk-shove", "factory-impostor"]
+	var dynamic_slots: Dictionary = {}
+	var seen_slots: Dictionary = {}
 	for k in custom_map.keys():
 		var sp = custom_map[k]
-		if sp is Dictionary and str((sp as Dictionary).get("mod_id", "")) == "bonus-standoff":
-			bs_slot = int(k)
-			break
-	if not custom_map.has(8) or bs_slot < 1000:
-		return _fail("bubble-blitz (slot 8) and bonus-standoff (dynamic slot >= 1000) must both be registered in custom_minigames")
+		if sp is Dictionary:
+			var mid: String = str((sp as Dictionary).get("mod_id", ""))
+			if dynamic_ids.has(mid):
+				dynamic_slots[mid] = int(k)
+				seen_slots[int(k)] = mid
+	if not custom_map.has(8):
+		return _fail("bubble-blitz (slot 8) must be registered in custom_minigames")
+	for mid in dynamic_ids:
+		var slot: int = int(dynamic_slots.get(mid, -1))
+		if slot < 1000:
+			return _fail("%s must be registered on a dynamic slot >= 1000, got %d" % [mid, slot])
+	if seen_slots.size() != dynamic_ids.size():
+		return _fail("all 4 dynamic minigames must receive distinct slots: " + str(dynamic_slots))
 
-	# Hub overrides should only be installed once (4 scripts) even when multiple minigame mods load.
+	# Hub overrides should only be installed once (4 scripts) even when all 5 minigame mods load.
 	if loader.override_calls != 4:
 		return _fail("expected exactly 4 idempotent hub overrides, got %d" % loader.override_calls)
 
@@ -93,31 +103,38 @@ func _run() -> void:
 		return _fail("bubble-blitz scene missing Stage node")
 	bubble_inst.free()
 
-	# Dynamic-slot minigame (bonus-standoff) must expose its packed scene in custom_map and instantiate with Stage.
-	var bs_spec: Dictionary = custom_map[bs_slot]
-	var bs_packed: PackedScene = bs_spec.get("packed_scene", null) as PackedScene
-	if bs_packed == null:
-		return _fail("bonus-standoff dynamic slot has no packed_scene")
-	var bs_inst := bs_packed.instantiate()
-	if not bs_inst.has_node("Stage"):
-		bs_inst.free()
-		return _fail("bonus-standoff scene missing Stage node")
-	bs_inst.free()
+	# Every dynamic-slot minigame must expose its packed scene in custom_map and instantiate with Stage.
+	for mid in dynamic_ids:
+		var slot: int = int(dynamic_slots[mid])
+		var spec: Dictionary = custom_map[slot]
+		var packed: PackedScene = spec.get("packed_scene", null) as PackedScene
+		if packed == null:
+			return _fail("%s dynamic slot %d has no packed_scene" % [mid, slot])
+		var inst := packed.instantiate()
+		if not inst.has_node("Stage"):
+			inst.free()
+			return _fail("%s scene missing Stage node" % mid)
+		inst.free()
 
-	# Verify overridden game.gd includes both coexisting custom minigames in default & arcade playlists.
+	# Verify overridden game.gd includes all 5 coexisting custom minigames in default & arcade playlists.
 	var game_script := ResourceLoader.load("res://scripts/scenes/game/game.gd") as GDScript
 	var game_node = game_script.new()
 	root.add_child(game_node)
 	game_node.generate_session_playlist()
-	if not game_node.session_minigame_list.has(8) or not game_node.session_minigame_list.has(bs_slot):
-		return _fail("default playlist missing coexisting custom minigames: " + str(game_node.session_minigame_list))
+	var required_slots: Array[int] = [8]
+	for mid in dynamic_ids:
+		required_slots.append(int(dynamic_slots[mid]))
+	for req_slot in required_slots:
+		if not game_node.session_minigame_list.has(req_slot):
+			return _fail("default playlist missing coexisting custom minigame slot %d: %s" % [req_slot, str(game_node.session_minigame_list)])
 
 	var gm: Node = root.get_node("GameManager")
 	gm.set("custom_game", true)
 	gm.set("arcade_game", true)
 	game_node.generate_session_playlist()
-	if not game_node.session_minigame_list.has(8) or not game_node.session_minigame_list.has(bs_slot):
-		return _fail("arcade playlist missing coexisting custom minigames: " + str(game_node.session_minigame_list))
+	for req_slot in required_slots:
+		if not game_node.session_minigame_list.has(req_slot):
+			return _fail("arcade playlist missing coexisting custom minigame slot %d: %s" % [req_slot, str(game_node.session_minigame_list)])
 
 	# Verify admission gating in override_game.gd (FFA excludes team_only, empty custom falls back, Team Party includes)
 	var core_meta: Dictionary = Engine.get_meta(&"mpm_core") as Dictionary
@@ -369,6 +386,9 @@ func _run() -> void:
 	im_mgr.free()
 	pl_node.free()
 	game_node.free()
+	impostor.free()
+	catwalk.free()
+	mortar.free()
 	standoff.free()
 	bubble.free()
 	core.free()

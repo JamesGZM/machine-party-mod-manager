@@ -46,7 +46,7 @@ The production catalog is served through a Cloudflare Worker on a custom domain.
 
 ## Install, switch and recovery (design draft)
 
-The one-click installer verifies the original release ZIP against its catalog size and SHA-256. Rust prepares the MPML directory in staging. Overtime uses its CLI payload manifest and retains the upstream load-order, version and vanilla-script checks. Broadcast and Binary1936 use their resource trees. MachineParty+, Bonus Standoff, Bubble Blitz and Lobby Bots already ship in loader format.
+The one-click installer verifies the original release ZIP against its catalog size and SHA-256. Rust prepares the MPML directory in staging. Overtime uses its CLI payload manifest and retains the upstream load-order, version and vanilla-script checks. Broadcast and Binary1936 use their resource trees. MachineParty+, first-party minigames, and utility mods under `mods/` already ship in loader format.
 
 The installer records the source digest, recipe revision and installed file fingerprints. The three eight-player conversions share an exclusive gameplay group. Other loader mods can stay installed when a group member changes. A separate converted download would add a second release artifact to maintain; executing each upstream installer would keep different backup and recovery procedures.
 

@@ -1,0 +1,24 @@
+; Standalone Godot 4.5.2 preview project for Catwalk Shove (脆皮钢桥).
+; Excluded from the release ZIP by scripts/pack-mod.mjs (project.godot).
+; Local preview:
+;   ./mods/catwalk-shove/run_mac.sh --self-test
+;   ./mods/catwalk-shove/run_mac.sh --smoke-test
+;   ./mods/catwalk-shove/run_mac.sh play
+
+config_version=5
+
+[application]
+
+config/name="Catwalk Shove"
+run/main_scene="res://catwalk_shove_scene.tscn"
+config/features=PackedStringArray("4.5", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2

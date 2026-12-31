@@ -1,0 +1,15 @@
+{
+  "id": "catwalk-shove",
+  "name": "Catwalk Shove (脆皮钢桥)",
+  "version": "0.1.0",
+  "authors": ["MachineParty Mod Team"],
+  "entry": "main.gd",
+  "priority": 0,
+  "minLoaderApi": 2,
+  "requires": ["mpm-core"],
+  "requireVersions": {
+    "mpm-core": {
+      "minVersion": "0.2.0"
+    }
+  }
+}

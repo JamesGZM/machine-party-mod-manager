@@ -751,17 +751,17 @@ fn legacy_repos_allows_mpm_core_auto_upgrade_across_repo_move() {
     let game_v1_bytes = build_test_zip(&[
         (
             "mod.json",
-            b"{\"id\":\"roller-carnival\",\"version\":\"v0.1.15\",\"entry\":\"main.gd\"}",
+            b"{\"id\":\"bonus-standoff\",\"version\":\"v0.1.2\",\"entry\":\"main.gd\"}",
             true,
         ),
-        ("main.gd", b"extends Node\n# v0.1.15", true),
+        ("main.gd", b"extends Node\n# v0.1.2", true),
     ]);
-    let game_v1_zip = root.join("roller-v0.1.15.zip");
+    let game_v1_zip = root.join("standoff-v0.1.2.zip");
     fs::write(&game_v1_zip, &game_v1_bytes).unwrap();
     let game_v1 = make_loader_mod(
-        "roller-carnival",
+        "bonus-standoff",
         2,
-        "v0.1.15",
+        "v0.1.2",
         None,
         vec![ModRequirement {
             id: "mpm-core".into(),
@@ -791,7 +791,7 @@ fn legacy_repos_allows_mpm_core_auto_upgrade_across_repo_move() {
         &config,
         &game_root,
         &game_v1_zip,
-        &staging.join("roller-v1"),
+        &staging.join("standoff-v1"),
         &game_v1,
         &initial_mods,
         &runner,
@@ -825,17 +825,17 @@ fn legacy_repos_allows_mpm_core_auto_upgrade_across_repo_move() {
     let game_v2_bytes = build_test_zip(&[
         (
             "mod.json",
-            b"{\"id\":\"roller-carnival\",\"version\":\"v0.1.16\",\"entry\":\"main.gd\"}",
+            b"{\"id\":\"bonus-standoff\",\"version\":\"v0.1.3\",\"entry\":\"main.gd\"}",
             true,
         ),
-        ("main.gd", b"extends Node\n# v0.1.16", true),
+        ("main.gd", b"extends Node\n# v0.1.3", true),
     ]);
-    let game_v2_zip = root.join("roller-v0.1.16.zip");
+    let game_v2_zip = root.join("standoff-v0.1.3.zip");
     fs::write(&game_v2_zip, &game_v2_bytes).unwrap();
     let game_v2 = make_loader_mod(
-        "roller-carnival",
+        "bonus-standoff",
         2,
-        "v0.1.16",
+        "v0.1.3",
         None,
         vec![ModRequirement {
             id: "mpm-core".into(),
@@ -894,13 +894,13 @@ fn legacy_repos_allows_mpm_core_auto_upgrade_across_repo_move() {
         &pck_dir,
         &game_v2_zip,
         &game_v2,
-        "v0.1.15",
+        "v0.1.2",
         &moved_mods,
         &UnlockedCheck,
     )
     .unwrap();
-    let updated_game = get_transaction(&config, &game_root, "roller-carnival")
+    let updated_game = get_transaction(&config, &game_root, "bonus-standoff")
         .unwrap()
         .unwrap();
-    assert_eq!(updated_game.version, "v0.1.16");
+    assert_eq!(updated_game.version, "v0.1.3");
 }

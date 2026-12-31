@@ -1,8 +1,8 @@
 # Voltage Greed (`voltage-greed` / 高壓績效)
 
-Close-up theatrical 2–8+ player push-your-luck industrial minigame (`both` mode: FFA + native [`team-party`](../team-party/README.md), `allow_local_couch = false`) built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000` & `create_team_support()`).
+Close-up theatrical 2–8+ player push-your-luck industrial minigame (`both` mode: FFA + native [`team-party`](../../mods/team-party/README.md), `allow_local_couch = false`) built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000` & `create_team_support()`).
 
-![Voltage Greed cover](../../catalog/covers/voltage-greed.png)
+![Voltage Greed cover](../covers/voltage-greed.png)
 
 ## Gameplay
 

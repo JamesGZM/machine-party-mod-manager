@@ -134,11 +134,15 @@ test("catalog helper parses repository catalog, hides library mods, resolves cov
   assert.equal(overtime.isFirstParty, false);
   assert.match(overtime.coverUrl, /^\/v1\/covers\/overtime\/[a-f0-9]{64}\.png$/);
 
-  const roller = prodCatalog.mods.find(mod => mod.id === "roller-carnival");
-  assert.equal(roller.repoUrl, "https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/roller-carnival");
-  assert.equal(roller.isFirstParty, true);
-  assert.equal(roller.requires[0].id, "mpm-core");
-  assert.equal(pickLocalized(roller.name, "en"), "Roller Carnival");
+  const standoff = prodCatalog.mods.find(mod => mod.id === "bonus-standoff");
+  assert.equal(standoff.repoUrl, "https://github.com/JamesGZM/machine-party-mod-manager/tree/main/mods/bonus-standoff");
+  assert.equal(standoff.isFirstParty, true);
+  assert.equal(standoff.requires[0].id, "mpm-core");
+  assert.equal(pickLocalized(standoff.name, "en"), "Bonus Standoff");
+  assert.deepEqual(
+    prodCatalog.mods.filter(mod => mod.category === "game").map(mod => mod.id),
+    ["bonus-standoff", "bubble-blitz"]
+  );
 
   const previewCatalog = normalizeCatalog(raw, { currentOrigin: "http://127.0.0.1:8788" });
   assert.match(
@@ -151,8 +155,8 @@ test("catalog helper parses repository catalog, hides library mods, resolves cov
   assert.equal(counts.expansion + counts.game + counts.tool + counts.graphics, counts.all);
 
   assert.equal(filterMods(prodCatalog.mods, { category: "all", query: "八人" })[0].id, "overtime");
-  assert.equal(filterMods(prodCatalog.mods, { category: "game", query: "roller" })[0].id, "roller-carnival");
-  assert.equal(filterMods(prodCatalog.mods, { category: "graphics", query: "roller" }).length, 0);
+  assert.equal(filterMods(prodCatalog.mods, { category: "game", query: "standoff" })[0].id, "bonus-standoff");
+  assert.equal(filterMods(prodCatalog.mods, { category: "graphics", query: "standoff" }).length, 0);
 
   assert.equal(isValidRepoSlug("JamesGZM/mpm-core"), true);
   for (const bad of ["../evil", "a/b/c", "bad repo/x", "https://evil.example/a/b", "./repo", "owner/.."]) {

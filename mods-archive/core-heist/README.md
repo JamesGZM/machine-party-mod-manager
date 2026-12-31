@@ -1,6 +1,6 @@
 # Core Heist (`core-heist` / 能源搶奪戰)
 
-Team-only 75-second industrial energy heist minigame built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000`, `mode_support = "team_only"`, `create_team_support()`) and [`team-party`](../team-party/README.md).
+Team-only 75-second industrial energy heist minigame built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000`, `mode_support = "team_only"`, `create_team_support()`) and [`team-party`](../../mods/team-party/README.md).
 
 ## Gameplay
 

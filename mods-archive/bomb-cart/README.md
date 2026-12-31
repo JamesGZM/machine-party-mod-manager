@@ -1,6 +1,6 @@
 # Bomb Cart (`bomb-cart` / 炸彈推車)
 
-Adaptive 2–4 team (`team_only`, `min_teams: 2`, `max_teams: 4`) 75-second industrial foundry-railyard assault minigame built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000` & `create_team_support()`) and [`team-party`](../team-party/README.md).
+Adaptive 2–4 team (`team_only`, `min_teams: 2`, `max_teams: 4`) 75-second industrial foundry-railyard assault minigame built on [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` (`minigame_sdk` Hub v3 dynamic slot `>= 1000` & `create_team_support()`) and [`team-party`](../../mods/team-party/README.md).
 
 ## Gameplay
 

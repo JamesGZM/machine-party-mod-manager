@@ -1,6 +1,6 @@
 # Bubble Blitz（泡泡爆破）
 
-`bubble-blitz` 是由 `machine-party-mod-manager` 开发维护的第一方原创 3D 泡泡堂×炸弹人结合版派对小游戏模组（通过 R2 + 目录 Worker 发布 ZIP 套件），接入**多小游戏共存注册中心（Multi-Minigame Coexistence Hub）**并占用原版未使用的 `Globals.MinigameIdentifier.ScavangerChairs = 8` 槽位，可与 [`roller-carnival`](../roller-carnival/README.md) 及未来更多自研小游戏同时安装、共同出现在官方默认轮换、自定义歌单、街机模式、本地同屏与过场 15 格 CRT 抽签池中。
+`bubble-blitz` 是由 `machine-party-mod-manager` 开发维护的第一方原创 3D 泡泡堂×炸弹人结合版派对小游戏模组（通过 R2 + 目录 Worker 发布 ZIP 套件），接入**多小游戏共存注册中心（Multi-Minigame Coexistence Hub）**并占用原版未使用的 `Globals.MinigameIdentifier.ScavangerChairs = 8` 槽位，可与 [`bonus-standoff`](../bonus-standoff/README.md) 及未来更多自研小游戏同时安装、共同出现在官方默认轮换、自定义歌单、街机模式、本地同屏与过场 15 格 CRT 抽签池中。
 
 ![泡泡爆破小游戏图示](../../catalog/covers/bubble-blitz.png)
 
@@ -76,5 +76,5 @@ npm run check:architecture && npm test
 
 ## 验证状态
 
-- ✅ macOS Godot 4.5.2 `--self-test`、多小游戏共存回归测试（与 `roller-carnival` 同时加载）及确定性 ZIP 打包校验通过。
+- ✅ macOS Godot 4.5.2 `--self-test`、多小游戏共存回归测试（与 `bonus-standoff` 同时加载）及确定性 ZIP 打包校验通过。
 - ⏳ Windows + Steam `v2.1.2` 实机联机对局与卸载还原待验收（目录当前保持 `verified: false`）。

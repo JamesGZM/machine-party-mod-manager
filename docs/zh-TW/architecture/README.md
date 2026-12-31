@@ -27,7 +27,8 @@ flowchart LR
 | `apps/desktop/ui` | 無建置步驟的原生 ES 模組。`bridge.js` 是唯一接觸 Tauri 的檔案；`catalog.js` 與 `versions.js` 為純函式；`state.js` 保存介面狀態；`catalog-view.js`、`mod-helpers.js`、`mod-dialogs.js`、`mod-install-flow.js`、`batch-view.js` 與 `settings-view.js` 負責繪製與流程協調。樣式分三層：`tokens.css` 設計 token、`components.css` 共用元件、`style.css` 頁面版面；`dom.js` 與 `icons.js` 建立元件與圖示。 |
 | `apps/web` | 零建置的官方靜態網站（`/`、`/mods`、`/thanks`、`/privacy`），以 Cloudflare Workers Static Assets（`machine-party-website`）獨立部署，並經由 `services/update-worker` 的 `WEBSITE` Service Binding 同域承接（[ADR-021](ADR-021-official-website-worker.md)）。 |
 | `catalog/mods.json` | 管理器頂層 `repo`、模組收錄 ID、序號、版本、相容性約束（`minAppVersion`、`minLoaderApi`、`requires[].minVersion`/`maxVersion`）、三語文案、別名與宣告式 `adapter` 設定的唯一來源（[ADR-002](ADR-002-catalog-source.md)、[ADR-019](ADR-019-version-compatibility-contracts.md)）。`catalog/mpm-core-lock.json` 鎖定外部 MIT 儲存庫 [`JamesGZM/mpm-core`](https://github.com/JamesGZM/mpm-core) 的 SDK 製品並由 `scripts/mpm-core-resolver.mjs` 解析（[ADR-020](ADR-020-standalone-mpm-core-sdk.md)）。 |
-| `mods/<id>/` | 本儲存庫開發的自研 GDScript 玩法模組（執行期消費外部 [`mpm-core`](https://github.com/JamesGZM/mpm-core) 運行庫），由 `scripts/pack-mod.mjs` 確定性封裝為 ZIP 上傳至 R2 並經由 catalog Worker 分發，搭配內建自管載入器一鍵安裝與還原（[ADR-009](ADR-009-bundled-first-party-mods.md)、[ADR-020](ADR-020-standalone-mpm-core-sdk.md)）。 |
+| `mods/<id>/` | 本儲存庫開發的活躍自研 GDScript 玩法模組（執行期消費外部 [`mpm-core`](https://github.com/JamesGZM/mpm-core) 運行庫），由 `scripts/pack-mod.mjs` 確定性封裝為 ZIP 上傳至 R2 並經由 catalog Worker 分發，搭配內建自管載入器一鍵安裝與還原（[ADR-009](ADR-009-bundled-first-party-mods.md)、[ADR-020](ADR-020-standalone-mpm-core-sdk.md)）。 |
+| `mods-archive/` | 已自 `catalog/mods.json` 下架歸檔的第一方小遊戲原始碼（`mods-archive/<id>/`）、封面圖（`mods-archive/covers/`）與專屬測試（`mods-archive/tests/`），僅作參考或重做保留，不參與 `pack-mod.mjs`、`mod-lint.mjs` 與線上目錄發布。 |
 | `services/update-worker` | 唯讀 Worker，自 R2 提供穩定清單與按版本固定的安裝包（[ADR-003](ADR-003-desktop-updates.md)）。 |
 | `scripts`、`tests` | 發布、部署、驗收與邊界檢查；Node 測試分為 `ui`、`contracts`、`architecture`。Rust 單元測試放在各模組旁。 |
 
@@ -45,7 +46,7 @@ Steam 上的 Machine Party（App ID 4108000）僅支援 Windows，不考慮在 m
 
 ## 安裝、切換與恢復（設計草案）
 
-一鍵安裝先以目錄大小與 SHA-256 核對作者發行 ZIP，再由 Rust 在暫存區準備 MPML 目錄。Overtime 讀取 CLI 包中的 payload 清單，保留上游的載入時序、版本與原版腳本指紋檢查。Broadcast 和 Binary1936 讀取資源樹。MachineParty+、滾筒嘉年華與房間機器人已採載入器格式。
+一鍵安裝先以目錄大小與 SHA-256 核對作者發行 ZIP，再由 Rust 在暫存區準備 MPML 目錄。Overtime 讀取 CLI 包中的 payload 清單，保留上游的載入時序、版本與原版腳本指紋檢查。Broadcast 和 Binary1936 讀取資源樹。MachineParty+、暗槍分紅、泡泡爆破與房間機器人已採載入器格式。
 
 安裝交易記錄來源指紋、轉換規則版本與已安裝檔案指紋。三款八人玩法屬同一互斥群組，切換時可保留其他載入器模組。另行分發轉換包需要維護第二份發行產物，執行各上游安裝器則需維護多套備份與還原程序。
 

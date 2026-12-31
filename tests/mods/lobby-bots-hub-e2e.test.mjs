@@ -12,14 +12,14 @@ const local = p => fileURLToPath(new URL(p, import.meta.url));
 const bundled = local("../../.agent/mod-dev/tools/Godot.app/Contents/MacOS/Godot");
 const godot = process.env.GODOT_BIN || (existsSync(bundled) ? bundled : "godot");
 
-test("all 4 dynamic mods work with Lobby Bots in FFA, team collapse, 2-4 teams, CRT picker, Playlist sidecar overwrite, and Overtime hooks", {
+test("active minigames and Hub v3 team_only fixtures work with Lobby Bots in FFA, team collapse, 2-4 teams, CRT picker, Playlist sidecar overwrite, and Overtime hooks", {
   skip: !!spawnSync(godot, ["--version"]).error && "Godot unavailable"
 }, async t => {
   const project = await mkdtemp(path.join(os.tmpdir(), "lobby-bots-hub-e2e-"));
   t.after(() => rm(project, { recursive: true, force: true }));
 
   const mpmCoreDir = await resolveMpmCoreDir();
-  for (const modId of ["mpm-core", "team-party", "lobby-bots", "core-heist", "bomb-cart", "voltage-greed", "bonus-standoff"]) {
+  for (const modId of ["mpm-core", "team-party", "lobby-bots", "bonus-standoff", "bubble-blitz"]) {
     await mkdir(path.join(project, "mods", modId), { recursive: true });
     const srcDir = modId === "mpm-core" ? mpmCoreDir : local(`../../mods/${modId}`);
     for (const name of await readdir(srcDir)) {
@@ -249,7 +249,9 @@ test("all 4 dynamic mods work with Lobby Bots in FFA, team collapse, 2-4 teams, 
       "var rpc_picked_id: int = -1",
       "@rpc(\"authority\", \"call_local\", \"reliable\") func setup_icons_from_data_rpc(d, _b, picked, _idx): rpc_last_icons = d.duplicate(true); rpc_picked_id = int(picked)",
       "func debug_update(): pass",
-      "func pick_next_game(_i: int, _r: int): pass",
+      "func pick_next_game(i: int, _r: int):",
+      "\tif intermission_manager != null and intermission_manager.game != null:",
+      "\t\tintermission_manager.game.session_next_minigame_identifier = i",
       "func move_viewfinder(_g: int, _gl: bool): pass",
       "func set_viewfinder_for_briefing_screen(_id): pass",
     ].join("\n") + "\n",

@@ -12,7 +12,7 @@ This specification governs **first-party mods** authored in this repository unde
 
 ## 2. Directory layout, naming and `mod.json`
 
-Every first-party mod lives in `mods/<id>/`, where `<id>` matches `^[a-z0-9-]+$` (for example [`mods/roller-carnival/`](../../../mods/roller-carnival/README.md)):
+Every first-party mod lives in `mods/<id>/`, where `<id>` matches `^[a-z0-9-]+$` (for example [`mods/bonus-standoff/`](../../../mods/bonus-standoff/README.md)):
 
 | File pattern | Packed into R2 ZIP? | Purpose |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Every mod change must pass all tiers feasible in the developer's environment bef
 On 2026-11-19 a Windows player confirmed that Roller Carnival worked again with v0.1.3 (catalog asset `1011`, fix `64be6cc`). In the failing build, Godot 4.5.2 could not infer the type of `ids` while compiling `official_minigame.gd` during startup. The loader recorded the mod entry as loaded but skipped playlist registration.
 
 - **Diagnose a missing minigame.** In `user://modloader.log`, check the version, the first script that failed to compile and the registration result. Match that failure to the first parser message and line number in `user://logs/godot.log` from the same launch. On Windows, both paths are relative to `%APPDATA%\Godot\app_userdata\Machine Party`.
-- **Test the actual entry path.** Compile the shipped game wrapper with the game's autoload order, including scene-based singletons. Give values an explicit type where the early compiler lacks type information. The fix was `var ids: Array = PlayerManager.player_presences.keys()`. Exercise first-load compilation, playable scene creation and registration when the lobby has preloaded its original script. [Roller registration test](../../../tests/mods/roller-registration.test.mjs)
+- **Test the actual entry path.** Compile the shipped game wrapper with the game's autoload order, including scene-based singletons. Give values an explicit type where the early compiler lacks type information. The fix was `var ids: Array = PlayerManager.player_presences.keys()`. Exercise first-load compilation, playable scene creation and registration when the lobby has preloaded its original script. [Roller registration test (archived)](../../../mods-archive/tests/roller-registration.test.mjs)
 - **Preserve player display settings.** For graphics mods, apply resolution targets to 3D rendering. Check fullscreen mode, window size and position, and the 2D UI scale before and after enabling the mod, including with optional launch flags. [Standalone HD display test](../../../tests/mods/standalone-hd.test.mjs)
 
 ## 5. Catalog and desktop UI integration
@@ -158,4 +158,4 @@ For a native MPML release already known to the manager, set `"updateChannel": "p
 - [ADR-020: Standalone MIT `mpm-core` SDK repository & main repo migration](../architecture/ADR-020-standalone-mpm-core-sdk.md)
 - [ADR-005: Install transactions and verified game restoration](../architecture/ADR-005-install-transactions.md)
 - [ADR-007: Mod adapters and macOS simulation tiers](../architecture/ADR-007-mod-adapters.md)
-- [`JamesGZM/mpm-core` MIT SDK Repository](https://github.com/JamesGZM/mpm-core) · [Production catalog delivery](../catalog/delivery.md) · [Development guide](README.md) · [Mods directory index](../../../mods/README.md) · [Roller Carnival README](../../../mods/roller-carnival/README.md)
+- [`JamesGZM/mpm-core` MIT SDK Repository](https://github.com/JamesGZM/mpm-core) · [Production catalog delivery](../catalog/delivery.md) · [Development guide](README.md) · [Mods directory index](../../../mods/README.md) · [Bonus Standoff README](../../../mods/bonus-standoff/README.md) · [Archived mods](../../../mods-archive/README.md)

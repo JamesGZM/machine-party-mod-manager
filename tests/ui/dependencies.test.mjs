@@ -67,11 +67,11 @@ test("validCatalog accepts optional role and requires and rejects malformed entr
 test("visibleMods and catalogCategories hide library mods from player-facing browse views", () => {
   const mods = [
     {id: "mpm-core", role: "library", category: "library", name: {"zh-CN": "核心", "zh-TW": "核心", en: "Core"}},
-    {id: "roller-carnival", category: "game", name: {"zh-CN": "滚筒", "zh-TW": "滾筒", en: "Roller"}}
+    {id: "bonus-standoff", category: "game", name: {"zh-CN": "暗枪分红", "zh-TW": "暗槍分紅", en: "Bonus Standoff"}}
   ];
   assert.deepEqual(catalogCategories(mods), ["game"]);
-  assert.deepEqual(visibleMods(mods, {}).map(m => m.id), ["roller-carnival"]);
-  assert.deepEqual(visibleMods(mods, {includeLibraries: true}).map(m => m.id), ["mpm-core", "roller-carnival"]);
+  assert.deepEqual(visibleMods(mods, {}).map(m => m.id), ["bonus-standoff"]);
+  assert.deepEqual(visibleMods(mods, {includeLibraries: true}).map(m => m.id), ["mpm-core", "bonus-standoff"]);
 });
 
 test("requiredMinVersion and dependencyNeedsUpgrade use transitive diamond max minVersion and auto-upgrade libraries", () => {
@@ -129,7 +129,7 @@ test("requiredMaxVersion and dependencyNeedsUpgrade enforce maxVersion bounds on
 
 test("modCompatibility evaluates mod and transitive requires chain for minAppVersion and minLoaderApi", () => {
   const core = {id: "mpm-core", role: "library", version: "v0.2.0", minAppVersion: "0.2.9", minLoaderApi: 2, requires: []};
-  const game = {id: "roller", version: "v0.2.0", requires: [{id: "mpm-core", minVersion: "v0.2.0"}]};
+  const game = {id: "bonus-standoff", version: "v0.2.0", requires: [{id: "mpm-core", minVersion: "v0.2.0"}]};
   const future = {id: "future", version: "v0.3.0", minAppVersion: "0.3.0", requires: [{id: "mpm-core"}]};
   const futureApi = {id: "api3", version: "v0.3.0", minLoaderApi: 3, requires: [{id: "mpm-core"}]};
   const mods = [core, game, future, futureApi];

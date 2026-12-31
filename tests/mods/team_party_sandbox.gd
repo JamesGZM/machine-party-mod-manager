@@ -6,15 +6,13 @@ extends SceneTree
 ##   - mods/player-spotlight/main.gd
 ##   - mods/lobby-bots/main.gd (via live compatible bots + DiscoBrain runner)
 ##   - mods/bubble-blitz/* (native team mode via team_support.gd)
-##   - mods/spike-ring/* (native team mode via team_support.gd)
-##   - mods/roller-carnival/* (native team mode via team_support.gd)
+##   - mods/bonus-standoff/* (native team mode via team_support.gd)
 ## Plus a playable Disco Dodge team brawl arena.
 
 const SCENE_LOBBY := 0
 const SCENE_BUBBLE := 1
-const SCENE_SPIKE := 2
-const SCENE_ROLLER := 3
-const SCENE_DISCO := 4
+const SCENE_STANDOFF := 2
+const SCENE_DISCO := 3
 const MP8_ROW2_OFFSET := Vector3(0.6, 0.0, 5.2)
 const WORKER_HATS := ["hard_hat", "traffic_cone", "tophat", "rubiks_cube", "beer_hat", "cap_blade", "drill_sgt_hat", "maska_helmet"]
 const WORKER_GLASSES := ["sunglasses", "", "reading_glasses", "", "", "sunglasses", "", "reading_glasses"]
@@ -163,13 +161,9 @@ var _bb_cfg = null
 var _bb_meshes = null
 var _bb_stage_script: GDScript = null
 
-var _sr_cfg = null
-var _sr_meshes = null
-var _sr_stage_script: GDScript = null
-
-var _rc_cfg = null
-var _rc_meshes = null
-var _rc_stage_script: GDScript = null
+var _bs_cfg = null
+var _bs_meshes = null
+var _bs_stage_script: GDScript = null
 
 var _human_names: Dictionary = {1: "Host (你)", 2: "Player 2"}
 var _next_human_id: int = 3
@@ -701,14 +695,10 @@ func _boot() -> void:
 		await process_frame
 		_bb_action_friendly_bomb()
 		_bb_action_rescue()
-	elif _screenshot_scene == "spike":
-		_switch_scene(SCENE_SPIKE)
+	elif _screenshot_scene == "standoff":
+		_switch_scene(SCENE_STANDOFF)
 		await process_frame
-		_sr_action_shield_link()
-	elif _screenshot_scene == "roller":
-		_switch_scene(SCENE_ROLLER)
-		await process_frame
-		_ensure_rc_live()
+		_ensure_bs_live()
 	elif _screenshot_scene == "disco":
 		_switch_scene(SCENE_DISCO)
 
@@ -744,13 +734,16 @@ func _load_untouched_minigame_modules() -> void:
 	_bb_meshes = ResourceLoader.load(_repo_root.path_join("mods/bubble-blitz/arena_meshes.gd"))
 	_bb_stage_script = ResourceLoader.load(_repo_root.path_join("mods/bubble-blitz/bubble_blitz_game.gd")) as GDScript
 
-	_sr_cfg = ResourceLoader.load(_repo_root.path_join("mods/spike-ring/config.gd"))
-	_sr_meshes = ResourceLoader.load(_repo_root.path_join("mods/spike-ring/arena_meshes.gd"))
-	_sr_stage_script = ResourceLoader.load(_repo_root.path_join("mods/spike-ring/spike_ring_game.gd")) as GDScript
-
-	_rc_cfg = ResourceLoader.load(_repo_root.path_join("mods/roller-carnival/config.gd"))
-	_rc_meshes = ResourceLoader.load(_repo_root.path_join("mods/roller-carnival/carnival_meshes.gd"))
-	_rc_stage_script = ResourceLoader.load(_repo_root.path_join("mods/roller-carnival/roller_carnival_game.gd")) as GDScript
+	for rel in ["config.gd", "arena_meshes.gd", "fx_pool.gd", "hud_ui.gd", "ai_controller.gd", "self_test.gd", "bonus_standoff_game.gd"]:
+		var bs_path: String = _repo_root.path_join("mods/bonus-standoff/" + rel)
+		var bs_gd := GDScript.new()
+		bs_gd.source_code = FileAccess.get_file_as_string(bs_path)
+		if bs_gd.reload() == OK:
+			bs_gd.take_over_path("res://mods_bonus_standoff/" + rel)
+			_stub_scripts.append(bs_gd)
+	_bs_cfg = ResourceLoader.load("res://mods_bonus_standoff/config.gd")
+	_bs_meshes = ResourceLoader.load("res://mods_bonus_standoff/arena_meshes.gd")
+	_bs_stage_script = ResourceLoader.load("res://mods_bonus_standoff/bonus_standoff_game.gd") as GDScript
 
 
 func _build_panel_style(bg: Color = Color(0.02, 0.02, 0.04, 0.88), border: Color = Color(0.90, 0.90, 0.90, 0.88)) -> StyleBoxFlat:
@@ -794,9 +787,8 @@ func _build_chrome_ui() -> void:
 	var tab_defs: Array = [
 		[SCENE_LOBBY, "[1] 大廳"],
 		[SCENE_BUBBLE, "[2] 泡泡爆破"],
-		[SCENE_SPIKE, "[3] 尖刺圓環"],
-		[SCENE_ROLLER, "[4] 滾筒嘉年華"],
-		[SCENE_DISCO, "[5] 迪斯可推擠"],
+		[SCENE_STANDOFF, "[3] 暗槍分紅"],
+		[SCENE_DISCO, "[4] 迪斯可推擠"],
 	]
 	for td in tab_defs:
 		var idx: int = int(td[0])
@@ -1127,14 +1119,11 @@ func _switch_scene(kind: int) -> void:
 	else:
 		_tp_mod.call("_lock_for_game")
 		if kind == SCENE_BUBBLE:
-			_enter_minigame_stage(_bb_stage_script, _bb_cfg, _bb_meshes, "BubbleStage", false)
+			_enter_minigame_stage(_bb_stage_script, _bb_cfg, _bb_meshes, "BubbleStage")
 			_setup_bubble_actions()
-		elif kind == SCENE_SPIKE:
-			_enter_minigame_stage(_sr_stage_script, _sr_cfg, _sr_meshes, "SpikeStage", false)
-			_setup_spike_actions()
-		elif kind == SCENE_ROLLER:
-			_enter_minigame_stage(_rc_stage_script, _rc_cfg, _rc_meshes, "RollerStage", true)
-			_setup_roller_actions()
+		elif kind == SCENE_STANDOFF:
+			_enter_minigame_stage(_bs_stage_script, _bs_cfg, _bs_meshes, "StandoffStage")
+			_setup_standoff_actions()
 		elif kind == SCENE_DISCO:
 			_enter_disco_sandbox()
 			_setup_disco_actions()
@@ -1301,7 +1290,7 @@ func _enter_sandbox_lobby() -> void:
 					if h.has_signal("playlist_pressed"):
 						h.connect("playlist_pressed", func() -> void:
 							if h.has_method("send_lobby_message"):
-								h.call("send_lobby_message", "使用上方 [2]..[5] 可直接切換小遊戲")
+								h.call("send_lobby_message", "使用上方 [2]..[4] 可直接切換小遊戲")
 						)
 				_clear_button_focus_recursive(real_lobby)
 				_sync_lobby_seats()
@@ -1565,7 +1554,7 @@ func _apply_roster_preset(preset: String) -> void:
 	_sync_lobby_seats(true)
 
 
-func _enter_minigame_stage(stage_script: GDScript, cfg_res, mesh_res, node_name: String, is_roller: bool) -> void:
+func _enter_minigame_stage(stage_script: GDScript, cfg_res, mesh_res, node_name: String) -> void:
 	_active_game = SandboxGameHost.new()
 	_active_game.name = "Game"
 	_scene_container.add_child(_active_game)
@@ -1576,11 +1565,11 @@ func _enter_minigame_stage(stage_script: GDScript, cfg_res, mesh_res, node_name:
 
 	var stage: Node3D = stage_script.new()
 	stage.name = node_name
-	if is_roller:
-		stage.set("config", cfg_res.new())
-		stage.set("_meshes", mesh_res)
-	else:
+	if &"_standalone_mode" in stage:
+		stage.set("_standalone_mode", true)
+	if cfg_res != null:
 		stage.set("C", cfg_res)
+	if mesh_res != null:
 		stage.set("M", mesh_res)
 	_active_stage = stage
 	_active_mg.add_child(stage)
@@ -1597,12 +1586,10 @@ func _enter_minigame_stage(stage_script: GDScript, cfg_res, mesh_res, node_name:
 	var roster: Array = _build_roster_entries()
 	stage.call("start_round", roster)
 	if not _is_self_test:
-		if not is_roller:
+		if stage.get("_intro_timer") != null:
 			stage.set("_intro_timer", 0.35)
-			if stage.get("_prep_remaining") != null:
-				stage.set("_prep_remaining", 0.35)
-		else:
-			stage.set("_countdown", 0.35)
+		if stage.get("_prep_remaining") != null:
+			stage.set("_prep_remaining", 0.35)
 
 
 func _show_synced_results(_raw_ref: Dictionary, final_scores: Dictionary) -> void:
@@ -1733,147 +1720,55 @@ func _bb_action_win_early() -> void:
 	_action_feedback_label.text = "已淘汰全部敵隊，等待隊伍勝利橫幅與同步計分！"
 
 
-func _setup_spike_actions() -> void:
-	_action_title_label.text = "尖刺圓環測試 (WASD+Space)"
-	_add_action_button("[F5] 360° 衝擊波免傷隊友", _sr_action_shockwave)
-	_add_action_button("[F6] 拾取護盾 (3.5m 共振)", _sr_action_shield_link)
-	_add_action_button("[F7] 淘汰敵隊 (提前勝利)", _sr_action_win_early)
+func _setup_standoff_actions() -> void:
+	_action_title_label.text = "暗槍分紅測試 (純滑鼠)"
+	_add_action_button("[F5] 本輪結算示範 (開槍搶分)", _bs_action_resolve_round)
+	_add_action_button("[F7] 紅隊領先直接結算 (同步得分)", _bs_action_win_early)
 
 
-func _ensure_sr_live() -> void:
+func _ensure_bs_live() -> void:
 	if _active_stage == null:
 		return
-	_active_stage.set("_prep_remaining", 0.0)
-	_active_stage.set("_phase", 1)
-	var b := _active_stage.get("_banner_label") as Label
-	if b != null and (b.text == "3" or b.text == "2" or b.text == "1" or b.text == "READY"):
-		b.text = ""
+	if int(_active_stage.get("_phase")) == 0:
+		_active_stage.call("begin_round_for_test", 0, 3.5)
 
 
-func _sr_move_player(p: Dictionary, new_pos: Vector3) -> void:
-	p["pos"] = new_pos
-	p["render_pos"] = new_pos
-	var nid: int = int(p["network_id"])
-	var hist: Dictionary = _active_stage.get("_pos_history") as Dictionary
-	if hist != null:
-		hist[nid] = [[0.0, new_pos]]
-	if p.get("node", null) != null:
-		(p["node"] as Node3D).position = new_pos
-
-
-func _sr_action_shockwave() -> void:
+func _bs_action_resolve_round() -> void:
 	if _active_stage == null:
 		return
-	_ensure_sr_live()
+	_ensure_bs_live()
 	var ps: Dictionary = _active_stage.get("_players") as Dictionary
 	var pair: Dictionary = _find_first_teammate_and_enemy(ps, 1)
-	var mate: Dictionary = pair["mate"] as Dictionary
 	var enemy: Dictionary = pair["enemy"] as Dictionary
-	var me: Dictionary = ps[1] as Dictionary
-	if mate.is_empty() or enemy.is_empty():
-		_action_feedback_label.text = "需要至少 1 名同隊隊友與 1 名敵人。"
+	if enemy.is_empty():
+		_action_feedback_label.text = "需要至少 1 名敵隊玩家。"
 		return
-	_sr_move_player(me, Vector3.ZERO)
-	_sr_move_player(mate, Vector3(1.1, 0.0, 0.0))
-	mate["invuln_timer"] = 0.0
-	mate["state"] = 1
-	_sr_move_player(enemy, Vector3(-1.1, 0.0, 0.0))
-	enemy["invuln_timer"] = 0.0
-	enemy["state"] = 1
-	me["power_item"] = int(_sr_cfg.ITEM_SHOCKWAVE)
-	_active_stage.call("_try_push", me)
-	_action_feedback_label.text = "衝擊波結果：隊友 state=%d (未摔倒!) | 敵人 state=%d (3=已摔倒飛出!)" % [
-		int(mate["state"]), int(enemy["state"])
+	var enemy_nid: int = int(enemy["network_id"])
+	_active_stage.call("submit_action", 1, int(_bs_cfg.ACT_SHOOT), enemy_nid, true)
+	_active_stage.call("submit_action", enemy_nid, int(_bs_cfg.ACT_GRAB), 0, true)
+	for raw_id in ps.keys():
+		var oid: int = int(raw_id)
+		if oid != 1 and oid != enemy_nid:
+			_active_stage.call("submit_action", oid, int(_bs_cfg.ACT_DUCK), 0, true)
+	_active_stage.call("advance_to_reveal_for_test", 2.6)
+	_action_feedback_label.text = "開槍結算完成：Host 金幣=%d | 敵人存活=%s" % [
+		int((ps[1] as Dictionary)["total_gold"]), str(bool((ps[enemy_nid] as Dictionary)["alive"]))
 	]
 
 
-func _sr_action_shield_link() -> void:
+func _bs_action_win_early() -> void:
 	if _active_stage == null:
 		return
-	_ensure_sr_live()
-	var ps: Dictionary = _active_stage.get("_players") as Dictionary
-	var pair: Dictionary = _find_first_teammate_and_enemy(ps, 1)
-	var mate: Dictionary = pair["mate"] as Dictionary
-	var me: Dictionary = ps[1] as Dictionary
-	if mate.is_empty():
-		_action_feedback_label.text = "需要至少 1 名同隊隊友。"
-		return
-	_sr_move_player(me, Vector3.ZERO)
-	me["shield"] = false
-	_sr_move_player(mate, Vector3(2.4, 0.0, 0.0))
-	mate["shield"] = false
-	var ads: Array = _active_stage.get("_airdrops") as Array
-	ads.append({"id": 999, "type": int(_sr_cfg.ITEM_SHIELD), "pos": Vector2.ZERO, "age": 0.0, "landed": true, "fall_timer": 0.0, "node": null})
-	_active_stage.call("_step_airdrops", 0.01)
-	_action_feedback_label.text = "護盾共振完成：Host=%s | 2.4m 內隊友=%s" % [str(me["shield"]), str(mate["shield"])]
-
-
-func _sr_action_win_early() -> void:
-	if _active_stage == null:
-		return
-	_ensure_sr_live()
+	_ensure_bs_live()
 	var ps: Dictionary = _active_stage.get("_players") as Dictionary
 	for raw_id in ps.keys():
 		var oid: int = int(raw_id)
-		if oid != 1 and not bool(_tp_mod.call("are_teammates", 1, oid)):
-			_active_stage.call("_eliminate_player", ps[raw_id], "TEST", 0)
-	_active_stage.call("_check_round_end")
-	_action_feedback_label.text = "已觸發僅剩一隊存活提前結束與 +10 同步結算！"
-
-
-func _setup_roller_actions() -> void:
-	_action_title_label.text = "滾筒嘉年華測試 (S=蹲 Space=跳)"
-	_add_action_button("[F5] 隊友閃避 +5 次 (帶飛)", _rc_action_ally_boost)
-	_add_action_button("[F6] 淘汰自己 (測隊友續戰)", _rc_action_elim_self)
-	_add_action_button("[F7] 淘汰敵隊 (同步結算)", _rc_action_win_early)
-
-
-func _ensure_rc_live() -> void:
-	if _active_stage == null:
-		return
-	_active_stage.set("_countdown", 0.0)
-	_active_stage.call("_update_entrance")
-	_active_stage.call("_step_countdown_overlay")
-
-
-func _rc_action_ally_boost() -> void:
-	if _active_stage == null:
-		return
-	_ensure_rc_live()
-	var plist: Array = _active_stage.get("_players") as Array
-	for p in plist:
-		var nid: int = int((p as Dictionary)["network_id"])
-		if nid != 1 and bool(_tp_mod.call("are_teammates", 1, nid)):
-			(p as Dictionary)["dodges"] = int((p as Dictionary)["dodges"]) + 5
-			_action_feedback_label.text = "已為隊友 %s 增加 5 次躲避 (現 %d 次)，稍後結束可見你也會同步取得隊伍最高分！" % [str(p["nickname"]), int(p["dodges"])]
-			return
-	_action_feedback_label.text = "目前沒有同隊隊友。"
-
-
-func _rc_action_elim_self() -> void:
-	if _active_stage == null:
-		return
-	_ensure_rc_live()
-	var plist: Array = _active_stage.get("_players") as Array
-	for p in plist:
-		if int((p as Dictionary)["network_id"]) == 1:
-			_active_stage.call("_eliminate_player", p)
-			_active_stage.call("_check_round_end")
-			_action_feedback_label.text = "自己已被淘汰！因同隊仍有隊友存活，對局尚未結束 (%s)。" % ("未結束" if not bool(_active_stage.get("_match_ended")) else "已結束")
-			return
-
-
-func _rc_action_win_early() -> void:
-	if _active_stage == null:
-		return
-	_ensure_rc_live()
-	var plist: Array = _active_stage.get("_players") as Array
-	for p in plist:
-		var nid: int = int((p as Dictionary)["network_id"])
-		if nid != 1 and not bool(_tp_mod.call("are_teammates", 1, nid)) and bool((p as Dictionary)["alive"]):
-			_active_stage.call("_eliminate_player", p)
-	_active_stage.call("_check_round_end")
-	_action_feedback_label.text = "敵隊已全滅！已觸發紅隊提前勝利與同步分數。"
+		if bool(_tp_mod.call("are_teammates", 1, oid)) or oid == 1:
+			(ps[raw_id] as Dictionary)["total_gold"] = 200
+		else:
+			(ps[raw_id] as Dictionary)["total_gold"] = 40
+	_active_stage.call("_finish_match")
+	_action_feedback_label.text = "紅隊金幣領先，已觸發小隊同步結算！"
 
 
 func _enter_disco_sandbox() -> void:
@@ -2098,27 +1993,21 @@ func _on_sandbox_input(event: InputEvent) -> void:
 		elif ke.keycode == KEY_2:
 			_request_switch_scene(SCENE_BUBBLE)
 		elif ke.keycode == KEY_3:
-			_request_switch_scene(SCENE_SPIKE)
+			_request_switch_scene(SCENE_STANDOFF)
 		elif ke.keycode == KEY_4:
-			_request_switch_scene(SCENE_ROLLER)
-		elif ke.keycode == KEY_5:
 			_request_switch_scene(SCENE_DISCO)
 		elif ke.keycode == KEY_F5:
 			match _current_scene_kind:
 				SCENE_BUBBLE: _bb_action_rescue()
-				SCENE_SPIKE: _sr_action_shockwave()
-				SCENE_ROLLER: _rc_action_ally_boost()
+				SCENE_STANDOFF: _bs_action_resolve_round()
 				SCENE_DISCO: _disco_action_test_shove()
 		elif ke.keycode == KEY_F6:
 			match _current_scene_kind:
 				SCENE_BUBBLE: _bb_action_friendly_bomb()
-				SCENE_SPIKE: _sr_action_shield_link()
-				SCENE_ROLLER: _rc_action_elim_self()
 		elif ke.keycode == KEY_F7:
 			match _current_scene_kind:
 				SCENE_BUBBLE: _bb_action_win_early()
-				SCENE_SPIKE: _sr_action_win_early()
-				SCENE_ROLLER: _rc_action_win_early()
+				SCENE_STANDOFF: _bs_action_win_early()
 				SCENE_DISCO: _disco_action_win_early()
 
 
@@ -2168,43 +2057,21 @@ func _run_headless_self_tests() -> void:
 	await create_timer(1.55).timeout
 	_expect(not bb_won.is_empty() and int(bb_won.get(1, -1)) == int(bb_won.get(int(bb_mate["network_id"]), -2)), "BubbleBlitz: early win emits synced squad scores")
 
-	# 3. Spike Ring (native team support inside spike-ring mod)
-	_switch_scene(SCENE_SPIKE)
+	# 3. Bonus Standoff (native team support inside bonus-standoff mod)
+	_switch_scene(SCENE_STANDOFF)
 	await process_frame
-	_expect(_active_stage.has_meta(&"mpm_native_team_stage") and not _active_stage.has_meta(&"mpm_team_wrapped"), "SpikeRing runs native team mode without runtime wrapper")
-	_sr_action_shockwave()
-	var sr_ps: Dictionary = _active_stage.get("_players") as Dictionary
-	var sr_pair: Dictionary = _find_first_teammate_and_enemy(sr_ps, 1)
-	var sr_mate: Dictionary = sr_pair["mate"] as Dictionary
-	var sr_enemy: Dictionary = sr_pair["enemy"] as Dictionary
-	_expect(int(sr_mate["state"]) != int(_sr_cfg.ST_FALLEN), "SpikeRing: teammate immune to 360 shockwave")
-	_expect(int(sr_enemy["state"]) == int(_sr_cfg.ST_FALLEN), "SpikeRing: enemy knocked down by shockwave")
-	_sr_action_shield_link()
-	_expect(bool(sr_ps[1]["shield"]) and bool(sr_mate["shield"]) and not bool(sr_enemy["shield"]), "SpikeRing: 3.5m shield resonance buffs ally only")
-	var sr_won := {}
-	_active_stage.round_finished.connect(func(s: Dictionary) -> void: sr_won.merge(s))
-	_sr_action_win_early()
+	_expect(_active_stage.has_meta(&"mpm_native_team_stage") and not _active_stage.has_meta(&"mpm_team_wrapped"), "BonusStandoff runs native team mode without runtime wrapper")
+	var bs_ps: Dictionary = _active_stage.get("_players") as Dictionary
+	_expect(bs_ps.size() == 7, "BonusStandoff seats all 7 workers")
+	_bs_action_resolve_round()
+	_expect(int((bs_ps[1] as Dictionary)["total_gold"]) > 0, "BonusStandoff: Host steals gold after shooting enemy grabber")
+	var bs_won := {}
+	_active_stage.round_finished.connect(func(s: Dictionary) -> void: bs_won.merge(s))
+	_bs_action_win_early()
 	await process_frame
-	_expect(int(sr_won.get(1, -1)) > 0 and int(sr_won.get(1, -1)) == int(sr_won.get(2, -2)) and int(sr_won.get(1, -1)) == int(sr_won.get(-1, -3)), "SpikeRing: early win + synced squad scores")
+	_expect(int(bs_won.get(1, -1)) > 0 and int(bs_won.get(1, -1)) == int(bs_won.get(2, -2)) and int(bs_won.get(1, -1)) == int(bs_won.get(-1, -3)), "BonusStandoff: team victory emits synced squad scores")
 
-	# 4. Roller Carnival (native team support inside roller-carnival mod)
-	_switch_scene(SCENE_ROLLER)
-	await process_frame
-	_expect(_active_stage.has_meta(&"mpm_native_team_stage") and not _active_stage.has_meta(&"mpm_team_wrapped"), "RollerCarnival runs native team mode without runtime wrapper")
-	var rc_ps: Array = _active_stage.get("_players") as Array
-	_expect(rc_ps.size() == 7, "RollerCarnival spawns 7 players")
-	# Verify Z lanes grouped by team (Red team 1 comes first along Z)
-	_expect(int(rc_ps[0]["team_id"]) == 1 and int(rc_ps[1]["team_id"]) == 1 and int(rc_ps[2]["team_id"]) == 1, "RollerCarnival sorts Red 3-stack onto adjacent Z lanes")
-	_rc_action_ally_boost()
-	_rc_action_elim_self()
-	_expect(not bool(_active_stage.get("_match_ended")), "RollerCarnival keeps going while Red teammates survive")
-	var rc_won := {}
-	_active_stage.round_finished.connect(func(s: Dictionary) -> void: rc_won.merge(s))
-	_rc_action_win_early()
-	await process_frame
-	_expect(int(rc_won.get(1, -1)) == int(rc_won.get(-1, -2)) and int(rc_won.get(1, -1)) > 0, "RollerCarnival: early win syncs Red carry dodges onto eliminated host")
-
-	# 5. Disco Dodge + Player Spotlight compat
+	# 4. Disco Dodge + Player Spotlight compat
 	_switch_scene(SCENE_DISCO)
 	await process_frame
 	_disco_action_test_shove()
@@ -2289,17 +2156,12 @@ func _shutdown(code: int) -> void:
 	_game_manager.free()
 	_globals.free()
 	# Release static asset caches from untouched minigame mesh scripts cleanly
-	if _sr_meshes != null:
-		_sr_meshes._shove_anim_cache = null
-		_sr_meshes._hazard_assets.clear()
-		_sr_meshes._saw_asset_cache.clear()
-		_sr_meshes._shadow_assets.clear()
-		_sr_meshes._item_assets.clear()
 	if _bb_meshes != null:
 		_bb_meshes._bomb_asset_cache.clear()
 		_bb_meshes._blast_asset_cache.clear()
-	if _rc_meshes != null:
-		_rc_meshes._roller_asset_cache.clear()
+	if _bs_meshes != null:
+		_bs_meshes._cjk_font_cache = null
+		_bs_meshes._glb_subnode_cache.clear()
 	for tr in _translations:
 		if tr is Translation:
 			TranslationServer.remove_translation(tr as Translation)
@@ -2312,12 +2174,9 @@ func _shutdown(code: int) -> void:
 	_bb_cfg = null
 	_bb_meshes = null
 	_bb_stage_script = null
-	_sr_cfg = null
-	_sr_meshes = null
-	_sr_stage_script = null
-	_rc_cfg = null
-	_rc_meshes = null
-	_rc_stage_script = null
+	_bs_cfg = null
+	_bs_meshes = null
+	_bs_stage_script = null
 	_cjk_3d_font = null
 	for uid_rel in [
 		"res://main.gd.uid",

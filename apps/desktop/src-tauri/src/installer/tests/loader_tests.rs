@@ -217,37 +217,33 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     let pck_bytes = pck_loader::build_synthetic_pck_v3(false, true);
     let (game_root, pck_dir, baseline) = setup_synthetic_game(&root, &pck_bytes);
 
-    let roller_zip_bytes = build_test_zip(&[
+    let standoff_zip_bytes = build_test_zip(&[
         (
             "mod.json",
-            b"{\"id\":\"roller-carnival\",\"entry\":\"main.gd\"}",
+            b"{\"id\":\"bonus-standoff\",\"entry\":\"main.gd\"}",
             true,
         ),
         ("main.gd", b"extends Node\n# main", true),
         ("config.gd", b"extends RefCounted\n", true),
-        ("carnival_meshes.gd", b"extends RefCounted\n", true),
+        ("arena_meshes.gd", b"extends RefCounted\n", true),
         ("fx_pool.gd", b"extends RefCounted\n", true),
         ("hud_ui.gd", b"extends RefCounted\n", true),
+        ("ai_controller.gd", b"extends RefCounted\n", true),
         ("self_test.gd", b"extends RefCounted\n", true),
-        ("team_support.gd", b"extends RefCounted\n", true),
-        ("roller_carnival_game.gd", b"extends Node3D\n", true),
+        ("bonus_standoff_game.gd", b"extends Node3D\n", true),
         ("official_minigame.gd", b"extends Minigame\n", true),
-        ("override_game.gd", b"extends Node\n", true),
-        ("override_local_game.gd", b"extends Node\n", true),
-        ("override_playlist.gd", b"extends Node\n", true),
-        ("override_picker.gd", b"extends Node\n", true),
     ]);
-    let roller_zip = root.join("roller.zip");
-    fs::write(&roller_zip, &roller_zip_bytes).unwrap();
+    let standoff_zip = root.join("standoff.zip");
+    fs::write(&standoff_zip, &standoff_zip_bytes).unwrap();
 
-    let mut roller = crate::catalog::entry("roller-carnival").unwrap();
-    roller.verified = true;
+    let mut standoff = crate::catalog::entry("bonus-standoff").unwrap();
+    standoff.verified = true;
     {
-        let pkg = roller.package.as_mut().unwrap();
-        pkg.size = roller_zip_bytes.len() as u64;
-        pkg.sha256 = hex::encode(Sha256::digest(&roller_zip_bytes));
+        let pkg = standoff.package.as_mut().unwrap();
+        pkg.size = standoff_zip_bytes.len() as u64;
+        pkg.sha256 = hex::encode(Sha256::digest(&standoff_zip_bytes));
     }
-    roller.adapter.as_mut().unwrap().baseline = BaselineSpec {
+    standoff.adapter.as_mut().unwrap().baseline = BaselineSpec {
         file: "Machine Party.pck".into(),
         size: baseline.size,
         sha256: baseline.sha256.clone(),
@@ -326,7 +322,7 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     let mods = vec![
         overtime.clone(),
         plus_entry.clone(),
-        roller.clone(),
+        standoff.clone(),
         bot.clone(),
     ];
     let config_dir = root.join("config");
@@ -341,30 +337,30 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     let tx = install_from_zip(
         &config_dir,
         &game_root,
-        &roller_zip,
-        &staging_dir.join("roller"),
-        &roller,
+        &standoff_zip,
+        &staging_dir.join("standoff"),
+        &standoff,
         &mods,
         &runner,
         &UnlockedCheck,
     )
     .unwrap();
     assert_eq!(tx.status, TransactionStatus::Committed);
-    assert!(pck_dir.join("mods/roller-carnival/main.gd").is_file());
+    assert!(pck_dir.join("mods/bonus-standoff/main.gd").is_file());
     assert!(
         pck_dir
-            .join("mods/roller-carnival/override_game.gd")
+            .join("mods/bonus-standoff/bonus_standoff_game.gd")
             .is_file()
     );
     assert!(pck_loader::read_managed_marker(&pck_dir).unwrap().is_some());
     assert!(!pck_loader::external_loader_present(&pck_dir).unwrap());
 
     let v1 = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
-    assert_eq!(v1.mod_states["roller-carnival"], "installed");
+    assert_eq!(v1.mod_states["bonus-standoff"], "installed");
     assert_eq!(v1.mod_states["overtime"], "modConflict");
     assert_eq!(v1.mod_states["machineparty-plus"], "vanilla");
 
-    // Co-install a second loader mod alongside first-party roller-carnival.
+    // Co-install a second loader mod alongside first-party bonus-standoff.
     install_from_zip(
         &config_dir,
         &game_root,
@@ -390,23 +386,23 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     )
     .unwrap();
     let both = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
-    assert_eq!(bot.repo, roller.repo);
+    assert_eq!(bot.repo, standoff.repo);
     assert_eq!(
         both.installed[bot.inventory_key()],
         bot.version.as_deref().unwrap()
     );
     assert_eq!(
-        both.installed[roller.inventory_key()],
-        roller.version.as_deref().unwrap()
+        both.installed[standoff.inventory_key()],
+        standoff.version.as_deref().unwrap()
     );
     uninstall_mod(&config_dir, &game_root, &bot, &runner, &UnlockedCheck).unwrap();
     let after_bot = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
     assert!(!after_bot.installed.contains_key(bot.inventory_key()));
-    assert_eq!(after_bot.mod_states[&roller.id], "installed");
+    assert_eq!(after_bot.mod_states[&standoff.id], "installed");
 
-    // Removing roller-carnival first keeps managed loader intact for machineparty-plus.
-    uninstall_mod(&config_dir, &game_root, &roller, &runner, &UnlockedCheck).unwrap();
-    assert!(!pck_dir.join("mods/roller-carnival").exists());
+    // Removing bonus-standoff first keeps managed loader intact for machineparty-plus.
+    uninstall_mod(&config_dir, &game_root, &standoff, &runner, &UnlockedCheck).unwrap();
+    assert!(!pck_dir.join("mods/bonus-standoff").exists());
     assert!(pck_loader::read_managed_marker(&pck_dir).unwrap().is_some());
 
     // Removing the last loader mod triggers lossless vanilla PCK restoration.
@@ -427,7 +423,7 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     assert!(!pck_dir.join(pck_loader::LOADER_SIDECAR).exists());
 
     let v2 = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
-    assert_eq!(v2.mod_states["roller-carnival"], "vanilla");
+    assert_eq!(v2.mod_states["bonus-standoff"], "vanilla");
     assert_eq!(v2.mod_states["overtime"], "vanilla");
 
     // External MPML is preserved even after installing & uninstalling autoLoader ZIP mod.
@@ -435,9 +431,9 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     install_from_zip(
         &config_dir,
         &game_root,
-        &roller_zip,
-        &staging_dir.join("roller2"),
-        &roller,
+        &standoff_zip,
+        &staging_dir.join("standoff2"),
+        &standoff,
         &mods,
         &runner,
         &UnlockedCheck,
@@ -445,7 +441,7 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     .unwrap();
     assert!(pck_loader::external_loader_present(&pck_dir).unwrap());
     assert!(pck_loader::read_managed_marker(&pck_dir).unwrap().is_none());
-    uninstall_mod(&config_dir, &game_root, &roller, &runner, &UnlockedCheck).unwrap();
+    uninstall_mod(&config_dir, &game_root, &standoff, &runner, &UnlockedCheck).unwrap();
     assert!(pck_dir.join(pck_loader::EXTERNAL_LOADER_EXE).is_file());
     fs::remove_file(pck_dir.join(pck_loader::EXTERNAL_LOADER_EXE)).unwrap();
 
@@ -453,9 +449,9 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     install_from_zip(
         &config_dir,
         &game_root,
-        &roller_zip,
-        &staging_dir.join("roller3"),
-        &roller,
+        &standoff_zip,
+        &staging_dir.join("standoff3"),
+        &standoff,
         &mods,
         &runner,
         &UnlockedCheck,
@@ -464,11 +460,11 @@ fn l1_zip_loader_mod_auto_installs_and_restores_loader_on_last_uninstall() {
     fs::write(pck_dir.join("Machine Party.pck"), b"STEAM_UPDATE").unwrap();
     let v_tamper = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
     assert_eq!(
-        v_tamper.mod_states["roller-carnival"],
+        v_tamper.mod_states["bonus-standoff"],
         "gameUpdatedOrModified"
     );
     assert_eq!(
-        uninstall_mod(&config_dir, &game_root, &roller, &runner, &UnlockedCheck).unwrap_err(),
+        uninstall_mod(&config_dir, &game_root, &standoff, &runner, &UnlockedCheck).unwrap_err(),
         "gameUpdatedOrModified"
     );
 
@@ -485,8 +481,9 @@ fn single_mod_update_and_recovery_keep_sibling_and_loader_intact() {
         ])
     }
     exercise_single_update(
-        fixture("roller-carnival", "0.1.0"),
-        fixture("roller-carnival", "0.1.1"),
+        "bonus-standoff",
+        fixture("bonus-standoff", "0.1.0"),
+        fixture("bonus-standoff", "0.1.1"),
         fixture("lobby-bots", "0.1.4"),
         false,
     );
@@ -502,6 +499,7 @@ fn released_roller_010_to_011_with_lobby_bots() {
         bytes
     };
     exercise_single_update(
+        "roller-carnival",
         read(
             "roller-carnival-0.1.0.zip",
             "ec10da25ecd98ac6e9179d81c2188f82ae752baf4783058c87f93ea020802ca4",
@@ -518,7 +516,13 @@ fn released_roller_010_to_011_with_lobby_bots() {
     );
 }
 
-fn exercise_single_update(old_zip: Vec<u8>, new_zip: Vec<u8>, bot_zip: Vec<u8>, real: bool) {
+fn exercise_single_update(
+    mod_id: &str,
+    old_zip: Vec<u8>,
+    new_zip: Vec<u8>,
+    bot_zip: Vec<u8>,
+    real: bool,
+) {
     use std::cell::Cell;
     // Fail (or simulate loss of the process) after the replacement is live,
     // before its version has been committed.
@@ -554,11 +558,43 @@ fn exercise_single_update(old_zip: Vec<u8>, new_zip: Vec<u8>, bot_zip: Vec<u8>, 
     );
     let config = root.path().join("config");
     let make = |id: &str, version: &str, bytes: &[u8]| {
-        let mut item = make_loader_entry_from_catalog(id, bytes, &baseline);
+        let mut item = if crate::catalog::entry(id).is_some() {
+            make_loader_entry_from_catalog(id, bytes, &baseline)
+        } else {
+            let stub = ModEntry {
+                id: id.into(),
+                order: 99,
+                repo: "JamesGZM/machine-party-mod-manager".into(),
+                inventory_by_id: true,
+                legacy_inventory_repos: vec![
+                    "JamesGZM/machine-party-mod-manager".into(),
+                    format!("JamesGZM/{id}"),
+                ],
+                legacy_repos: Vec::new(),
+                version: None,
+                verified: true,
+                package: None,
+                adapter: None,
+                requires: Vec::new(),
+                role: None,
+                min_app_version: None,
+                min_loader_api: None,
+            };
+            let mut legacy = crate::catalog::legacy_entry(&stub).unwrap();
+            let pkg = legacy.package.as_mut().unwrap();
+            pkg.size = bytes.len() as u64;
+            pkg.sha256 = hex::encode(Sha256::digest(bytes));
+            legacy.adapter.as_mut().unwrap().baseline = BaselineSpec {
+                file: "Machine Party.pck".into(),
+                size: baseline.size,
+                sha256: baseline.sha256.clone(),
+            };
+            legacy
+        };
         item.version = Some(version.into());
         let pkg = item.package.as_mut().unwrap();
         pkg.filename = format!("{id}-{}.zip", version.trim_start_matches('v'));
-        pkg.asset_id = if id == "lobby-bots" { "1006" } else { "1001" }.into();
+        pkg.asset_id = if id == "lobby-bots" { "1006" } else { "1060" }.into();
         if !real {
             item.adapter.as_mut().unwrap().required_files =
                 vec!["mod.json".into(), "main.gd".into()];
@@ -567,12 +603,13 @@ fn exercise_single_update(old_zip: Vec<u8>, new_zip: Vec<u8>, bot_zip: Vec<u8>, 
         fs::write(&file, bytes).unwrap();
         (item, file)
     };
-    let (mut old, archive) = make("roller-carnival", "v0.1.0", &old_zip);
+    let (mut old, archive) = make(mod_id, "v0.1.0", &old_zip);
+    let (mut new, target) = make(mod_id, "v0.1.1", &new_zip);
     if !real {
-        old.repo = "JamesGZM/roller-carnival".into();
+        old.repo = format!("JamesGZM/{mod_id}");
+        new.legacy_inventory_repos = vec![old.repo.clone()];
     }
     old.legacy_inventory_repos.clear();
-    let (new, target) = make("roller-carnival", "v0.1.1", &new_zip);
     let (bot, bots) = make("lobby-bots", "v0.1.4", &bot_zip);
     let stage = root.path().join("stage");
     let list = [new.clone(), bot.clone()];
@@ -723,7 +760,7 @@ fn exercise_single_update(old_zip: Vec<u8>, new_zip: Vec<u8>, bot_zip: Vec<u8>, 
 }
 
 #[test]
-fn legacy_roller_inventory_and_uninstall_use_the_catalog_id() {
+fn retired_archived_loader_mods_remain_recognized_toggleable_coexist_uninstall_and_steam_restore() {
     let root = tempfile::tempdir().unwrap();
     let bytes = pck_loader::build_synthetic_pck_v3(false, true);
     let (game, pck, baseline) = setup_synthetic_game(root.path(), &bytes);
@@ -738,12 +775,52 @@ fn legacy_roller_inventory_and_uninstall_use_the_catalog_id() {
     ]);
     let zip_path = root.path().join("roller.zip");
     fs::write(&zip_path, &zip).unwrap();
-    let current = crate::catalog::entry("roller-carnival").unwrap();
+
+    // Simulate an existing player who installed archived roller-carnival before it left catalog/mods.json.
     let historical_repo = "JamesGZM/roller-carnival";
-    let mut old = make_loader_entry_from_catalog(&current.id, &zip, &baseline);
-    old.repo = historical_repo.into();
-    old.legacy_inventory_repos.clear();
-    old.adapter.as_mut().unwrap().required_files = vec!["mod.json".into(), "main.gd".into()];
+    let mut old = ModEntry {
+        id: "roller-carnival".into(),
+        order: 5,
+        repo: historical_repo.into(),
+        inventory_by_id: true,
+        legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
+        version: Some("v0.1.0".into()),
+        verified: true,
+        package: Some(PackageSpec {
+            asset_id: "1001".into(),
+            filename: "roller-carnival-0.1.0.zip".into(),
+            size: zip.len() as u64,
+            sha256: hex::encode(Sha256::digest(&zip)),
+            mirror_approved: true,
+        }),
+        adapter: Some(AdapterProfile {
+            source_rule: None,
+            conflict_group: None,
+            kind: "loader-files".into(),
+            platforms: vec!["windows".into()],
+            target: "pckDir".into(),
+            touches: vec!["mods".into()],
+            exclusive: "loader".into(),
+            auto_loader: true,
+            baseline: BaselineSpec {
+                file: "Machine Party.pck".into(),
+                size: baseline.size,
+                sha256: baseline.sha256.clone(),
+            },
+            required_files: vec!["mod.json".into(), "main.gd".into()],
+            verify_files: None,
+            upstream_uninstall: false,
+            run: RunSpec::default(),
+            actions: ActionSpec::default(),
+            status: StatusMatchers::default(),
+            forbidden_args: Vec::new(),
+        }),
+        requires: Vec::new(),
+        role: None,
+        min_app_version: None,
+        min_loader_api: None,
+    };
     let mut tx = install_from_zip(
         &config,
         &game,
@@ -759,29 +836,70 @@ fn legacy_roller_inventory_and_uninstall_use_the_catalog_id() {
     tx.preparation_rule = None;
     save_transaction(&config, &game, tx.clone()).unwrap();
 
+    // Historical inventory entries keyed by JamesGZM/roller-carnival still normalize to roller-carnival.
     let other_game = root.path().join("other");
     let inventory_path = config.join("installations.json");
     let historical = serde_json::json!({
         game.to_str().unwrap(): {
-            historical_repo: "v0.1.0", &current.repo: "v0.1.0", "lobby-bots": "v0.1.4"
+            historical_repo: "v0.1.0",
+            "JamesGZM/machine-party-mod-manager": "v0.1.0",
+            "lobby-bots": "v0.1.4"
         },
         other_game.to_str().unwrap(): {historical_repo: "v0.1.0"}
     });
     fs::write(&inventory_path, serde_json::to_vec(&historical).unwrap()).unwrap();
-    let scan = validate_game_mods(&config, &game, std::slice::from_ref(&current)).unwrap();
-    assert_eq!(scan.mod_states[&current.id], "installed");
+
+    // Synthesize removalMods entries for retired loader transactions (no longer in catalog/mods.json).
+    let synthesized = retired_loader_removal_mods(&config, &[]).unwrap();
+    assert_eq!(synthesized.len(), 1);
+    assert_eq!(synthesized[0]["id"], "roller-carnival");
+    assert_eq!(synthesized[0]["verified"], false);
+    assert!(synthesized[0]["package"].is_null());
+    let mut retired: ModEntry = serde_json::from_value(synthesized[0].clone()).unwrap();
+    retired.adapter.as_mut().unwrap().baseline = BaselineSpec {
+        file: "Machine Party.pck".into(),
+        size: baseline.size,
+        sha256: baseline.sha256.clone(),
+    };
+
+    // Active catalog mod (bonus-standoff) coexists without false modConflict while retired mod is installed.
+    let bs_zip_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            br#"{"id":"bonus-standoff","entry":"main.gd"}"#,
+            true,
+        ),
+        ("main.gd", b"extends Node\n# bs", true),
+    ]);
+    let bs_zip = root.path().join("bs.zip");
+    fs::write(&bs_zip, &bs_zip_bytes).unwrap();
+    let mut bs = make_loader_entry_from_catalog("bonus-standoff", &bs_zip_bytes, &baseline);
+    bs.adapter.as_mut().unwrap().required_files = vec!["mod.json".into(), "main.gd".into()];
+
+    let active_with_retired = vec![bs.clone(), retired.clone()];
+    let scan = validate_game_mods(&config, &game, &active_with_retired).unwrap();
+    assert_eq!(scan.mod_states["roller-carnival"], "installed");
+    assert_eq!(scan.installed["roller-carnival"], "v0.1.0");
+    assert_eq!(scan.installed["lobby-bots"], "v0.1.4");
     assert_eq!(scan.installed.len(), 2);
-    assert_eq!(scan.installed[&current.id], "v0.1.0");
+
+    // Toggle retired mod off and back on cleanly.
+    set_mods_enabled(&game, &["roller-carnival".into()], false, &UnlockedCheck).unwrap();
     assert_eq!(
-        inventory::installed_versions(&config, &game).unwrap(),
-        scan.installed
+        scan_copy(&config, &game, &active_with_retired, true)
+            .unwrap()
+            .disabled_mods,
+        vec!["roller-carnival".to_string()]
     );
+    set_mods_enabled(&game, &["roller-carnival".into()], true, &UnlockedCheck).unwrap();
+
+    // Tampered file still blocks uninstall safely.
     let script = pck.join("mods/roller-carnival/main.gd");
     let original = fs::read(&script).unwrap();
     let patched = file_fingerprint(&pck.join("Machine Party.pck")).unwrap();
     fs::write(&script, b"player change").unwrap();
     assert_eq!(
-        uninstall_mod(&config, &game, &current, &SystemRunner, &UnlockedCheck).unwrap_err(),
+        uninstall_mod(&config, &game, &retired, &SystemRunner, &UnlockedCheck).unwrap_err(),
         "gameUpdatedOrModified"
     );
     assert_eq!(fs::read(&script).unwrap(), b"player change");
@@ -793,21 +911,23 @@ fn legacy_roller_inventory_and_uninstall_use_the_catalog_id() {
     tx.repo = "unknown/repo".into();
     save_transaction(&config, &game, tx.clone()).unwrap();
     assert_eq!(
-        uninstall_mod(&config, &game, &current, &SystemRunner, &UnlockedCheck).unwrap_err(),
+        uninstall_mod(&config, &game, &retired, &SystemRunner, &UnlockedCheck).unwrap_err(),
         "gameUpdatedOrModified"
     );
     tx.repo = historical_repo.into();
     save_transaction(&config, &game, tx).unwrap();
-    let restored = uninstall_mod(&config, &game, &current, &SystemRunner, &UnlockedCheck).unwrap();
+
+    // Uninstall retired mod restores vanilla PCK and cleans up inventory without touching other copies.
+    let restored = uninstall_mod(&config, &game, &retired, &SystemRunner, &UnlockedCheck).unwrap();
     assert_eq!(restored, baseline);
     assert!(!script.exists());
     assert!(
-        get_transaction(&config, &game, &current.id)
+        get_transaction(&config, &game, &retired.id)
             .unwrap()
             .is_none()
     );
     let raw: serde_json::Value =
-        serde_json::from_slice(&fs::read(inventory_path).unwrap()).unwrap();
+        serde_json::from_slice(&fs::read(&inventory_path).unwrap()).unwrap();
     assert_eq!(
         raw[game.to_str().unwrap()],
         serde_json::json!({"lobby-bots":"v0.1.4"})
@@ -816,6 +936,263 @@ fn legacy_roller_inventory_and_uninstall_use_the_catalog_id() {
         raw[other_game.to_str().unwrap()],
         historical[other_game.to_str().unwrap()]
     );
+
+    // Re-install retired mod (now as v0.1.16 with monorepo repo), co-install active bonus-standoff,
+    // and verify Steam restore cleans up both without missingTransaction.
+    fs::remove_file(&inventory_path).unwrap();
+    old.repo = "JamesGZM/machine-party-mod-manager".into();
+    old.version = Some("v0.1.16".into());
+    install_from_zip(
+        &config,
+        &game,
+        &zip_path,
+        &root.path().join("stage2"),
+        &old,
+        std::slice::from_ref(&old),
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    let synth2 = retired_loader_removal_mods(&config, &[]).unwrap();
+    let mut retired2: ModEntry = serde_json::from_value(synth2[0].clone()).unwrap();
+    retired2.adapter.as_mut().unwrap().baseline = BaselineSpec {
+        file: "Machine Party.pck".into(),
+        size: baseline.size,
+        sha256: baseline.sha256.clone(),
+    };
+    let active2 = vec![bs.clone(), retired2.clone()];
+    install_from_zip(
+        &config,
+        &game,
+        &bs_zip,
+        &root.path().join("stage-bs"),
+        &bs,
+        &active2,
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    let pck_path = pck.join("Machine Party.pck");
+    let expected_vanilla = bytes.clone();
+    steam_restore::restore(&config, &game, &pck, &active2, &UnlockedCheck, || {
+        fs::write(&pck_path, &expected_vanilla).unwrap();
+        Ok(())
+    })
+    .unwrap();
+    assert!(!pck.join("mods/roller-carnival").exists());
+    assert!(!pck.join("mods/bonus-standoff").exists());
+    assert!(
+        get_transaction(&config, &game, "roller-carnival")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        get_transaction(&config, &game, "bonus-standoff")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn retired_archived_mod_preserves_shared_dependencies_across_copies_until_uninstalled() {
+    let root = tempfile::tempdir().unwrap();
+    let bytes = pck_loader::build_synthetic_pck_v3(false, true);
+    // Create an active game copy sorting AFTER a stale/deleted copy path.
+    let stale_game = root.path().join("a-stale-game");
+    let active_root = root.path().join("z-active-game");
+    fs::create_dir_all(&active_root).unwrap();
+    let (game, pck, baseline) = setup_synthetic_game(&active_root, &bytes);
+    let config = root.path().join("config");
+
+    let core_zip_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            br#"{"id":"mpm-core","name":"MPM Core","entry":"main.gd"}"#,
+            true,
+        ),
+        ("main.gd", b"extends Node\n# core", true),
+    ]);
+    let core_zip = root.path().join("mpm-core.zip");
+    fs::write(&core_zip, &core_zip_bytes).unwrap();
+    let mut core = make_loader_entry_from_catalog("mpm-core", &core_zip_bytes, &baseline);
+    core.adapter.as_mut().unwrap().required_files = vec!["mod.json".into(), "main.gd".into()];
+
+    let roller_zip_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            br#"{"id":"roller-carnival","name":"Roller Carnival","entry":"main.gd","requires":["mpm-core"]}"#,
+            true,
+        ),
+        ("main.gd", b"extends Node\n# roller", true),
+    ]);
+    let roller_zip = root.path().join("roller.zip");
+    fs::write(&roller_zip, &roller_zip_bytes).unwrap();
+    let roller = ModEntry {
+        id: "roller-carnival".into(),
+        order: 5,
+        repo: "JamesGZM/machine-party-mod-manager".into(),
+        inventory_by_id: true,
+        legacy_inventory_repos: Vec::new(),
+        legacy_repos: Vec::new(),
+        version: Some("v0.1.16".into()),
+        verified: true,
+        package: Some(PackageSpec {
+            asset_id: "1054".into(),
+            filename: "roller-carnival-0.1.16.zip".into(),
+            size: roller_zip_bytes.len() as u64,
+            sha256: hex::encode(Sha256::digest(&roller_zip_bytes)),
+            mirror_approved: true,
+        }),
+        adapter: Some(AdapterProfile {
+            source_rule: None,
+            conflict_group: None,
+            kind: "loader-files".into(),
+            platforms: vec!["windows".into()],
+            target: "pckDir".into(),
+            touches: vec!["mods".into()],
+            exclusive: "loader".into(),
+            auto_loader: true,
+            baseline: BaselineSpec {
+                file: "Machine Party.pck".into(),
+                size: baseline.size,
+                sha256: baseline.sha256.clone(),
+            },
+            required_files: vec!["mod.json".into(), "main.gd".into()],
+            verify_files: None,
+            upstream_uninstall: false,
+            run: RunSpec::default(),
+            actions: ActionSpec::default(),
+            status: StatusMatchers::default(),
+            forbidden_args: Vec::new(),
+        }),
+        requires: vec![crate::catalog::ModRequirement {
+            id: "mpm-core".into(),
+            min_version: Some("v0.2.0".into()),
+            max_version: None,
+        }],
+        role: None,
+        min_app_version: None,
+        min_loader_api: None,
+    };
+
+    let bs_zip_bytes = build_test_zip(&[
+        (
+            "mod.json",
+            br#"{"id":"bonus-standoff","name":"Bonus Standoff","entry":"main.gd","requires":["mpm-core"]}"#,
+            true,
+        ),
+        ("main.gd", b"extends Node\n# bs", true),
+    ]);
+    let bs_zip = root.path().join("bs.zip");
+    fs::write(&bs_zip, &bs_zip_bytes).unwrap();
+    let mut bs = make_loader_entry_from_catalog("bonus-standoff", &bs_zip_bytes, &baseline);
+    bs.adapter.as_mut().unwrap().required_files = vec!["mod.json".into(), "main.gd".into()];
+
+    // Install roller-carnival (auto-installing mpm-core) and active bonus-standoff.
+    let mut zip_map = BTreeMap::new();
+    zip_map.insert("mpm-core".into(), core_zip.clone());
+    zip_map.insert("roller-carnival".into(), roller_zip.clone());
+    deps::install_with_dependencies(
+        &config,
+        &game,
+        &roller,
+        &zip_map,
+        &root.path().join("stage-r"),
+        &[core.clone(), roller.clone()],
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    let mut bs_zips = BTreeMap::new();
+    bs_zips.insert("mpm-core".into(), core_zip.clone());
+    bs_zips.insert("bonus-standoff".into(), bs_zip.clone());
+    deps::install_with_dependencies(
+        &config,
+        &game,
+        &bs,
+        &bs_zips,
+        &root.path().join("stage-bs"),
+        &[core.clone(), roller.clone(), bs.clone()],
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+
+    // Also add a stale transaction under a-stale-game (non-existent folder sorting first)
+    // with an older recorded repo slug to verify multi-copy repo aggregation.
+    let mut stale_tx = get_transaction(&config, &game, "roller-carnival")
+        .unwrap()
+        .unwrap();
+    stale_tx.repo = "OldOwner/roller-carnival".into();
+    stale_tx.backup_dir = backup_dir_for(&config, &stale_game, "roller-carnival");
+    save_transaction(&config, &stale_game, stale_tx).unwrap();
+
+    // Synthesize removalMods without roller-carnival in catalog: must read live mod.json from z-active-game.
+    let synthesized = retired_loader_removal_mods(&config, &[]).unwrap();
+    assert_eq!(synthesized.len(), 1);
+    assert_eq!(synthesized[0]["id"], "roller-carnival");
+    assert_eq!(synthesized[0]["name"]["en"], "Roller Carnival");
+    assert_eq!(
+        synthesized[0]["requires"],
+        serde_json::json!([{"id": "mpm-core"}])
+    );
+    assert_eq!(
+        synthesized[0]["legacyRepos"],
+        serde_json::json!(["OldOwner/roller-carnival"])
+    );
+
+    let mut retired: ModEntry = serde_json::from_value(synthesized[0].clone()).unwrap();
+    assert!(retired.matches_recorded_repo("OldOwner/roller-carnival"));
+    assert!(retired.matches_recorded_repo("JamesGZM/machine-party-mod-manager"));
+    retired.adapter.as_mut().unwrap().baseline = BaselineSpec {
+        file: "Machine Party.pck".into(),
+        size: baseline.size,
+        sha256: baseline.sha256.clone(),
+    };
+    let active_list = vec![core.clone(), bs.clone(), retired.clone()];
+
+    // Uninstalling active bonus-standoff MUST keep mpm-core alive because archived roller-carnival still needs it!
+    let removed_bs = deps::uninstall_with_auto_cleanup(
+        &config,
+        &game,
+        &bs,
+        &active_list,
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    assert_eq!(removed_bs, vec!["bonus-standoff".to_string()]);
+    assert!(pck.join("mods/mpm-core").is_dir());
+    assert!(pck.join("mods/roller-carnival").is_dir());
+
+    // Attempting to disable or uninstall mpm-core while roller-carnival is active is blocked.
+    assert_eq!(
+        deps::check_disable_allowed(&config, &game, &["mpm-core".into()], &active_list)
+            .unwrap_err(),
+        "dependencyRequiredBy: roller-carnival"
+    );
+    assert_eq!(
+        deps::check_uninstall_allowed(&config, &game, "mpm-core", &active_list).unwrap_err(),
+        "dependencyRequiredBy: roller-carnival"
+    );
+
+    // Uninstalling roller-carnival succeeds AND cleanly auto-removes now-orphaned mpm-core + restores vanilla PCK.
+    let removed_roller = deps::uninstall_with_auto_cleanup(
+        &config,
+        &game,
+        &retired,
+        &active_list,
+        &SystemRunner,
+        &UnlockedCheck,
+    )
+    .unwrap();
+    assert_eq!(
+        removed_roller,
+        vec!["roller-carnival".to_string(), "mpm-core".to_string()]
+    );
+    assert!(!pck.join("mods/roller-carnival").exists());
+    assert!(!pck.join("mods/mpm-core").exists());
+    assert_eq!(fs::read(pck.join("Machine Party.pck")).unwrap(), bytes);
 }
 
 #[test]
@@ -851,31 +1228,29 @@ fn l1_nested_mpml_zip_coexists_with_loader_mods() {
     fs::write(&plus_zip, &plus_zip_bytes).unwrap();
     let plus = make_loader_entry_from_catalog("machineparty-plus", &plus_zip_bytes, &baseline);
 
-    let roller_zip_bytes = build_test_zip(&[
+    let standoff_zip_bytes = build_test_zip(&[
         (
             "mod.json",
-            b"{\"id\":\"roller-carnival\",\"entry\":\"main.gd\"}",
+            b"{\"id\":\"bonus-standoff\",\"entry\":\"main.gd\"}",
             true,
         ),
-        ("main.gd", b"extends Node\n# roller", true),
+        ("main.gd", b"extends Node\n# standoff", true),
         ("config.gd", b"extends RefCounted\n", true),
-        ("carnival_meshes.gd", b"extends RefCounted\n", true),
+        ("arena_meshes.gd", b"extends RefCounted\n", true),
         ("fx_pool.gd", b"extends RefCounted\n", true),
         ("hud_ui.gd", b"extends RefCounted\n", true),
+        ("ai_controller.gd", b"extends RefCounted\n", true),
         ("self_test.gd", b"extends RefCounted\n", true),
-        ("team_support.gd", b"extends RefCounted\n", true),
-        ("roller_carnival_game.gd", b"extends Node3D\n", true),
+        ("bonus_standoff_game.gd", b"extends Node3D\n", true),
         ("official_minigame.gd", b"extends Minigame\n", true),
-        ("override_game.gd", b"extends Node\n", true),
-        ("override_local_game.gd", b"extends Node\n", true),
-        ("override_playlist.gd", b"extends Node\n", true),
-        ("override_picker.gd", b"extends Node\n", true),
     ]);
-    let roller_zip = root.join("roller.zip");
-    fs::write(&roller_zip, &roller_zip_bytes).unwrap();
-    let roller = make_loader_entry_from_catalog("roller-carnival", &roller_zip_bytes, &baseline);
+    let standoff_zip = root.join("standoff.zip");
+    fs::write(&standoff_zip, &standoff_zip_bytes).unwrap();
+    let mut standoff =
+        make_loader_entry_from_catalog("bonus-standoff", &standoff_zip_bytes, &baseline);
+    standoff.version = Some("v0.1.0".into());
 
-    let mods = vec![overtime.clone(), plus.clone(), roller.clone()];
+    let mods = vec![overtime.clone(), plus.clone(), standoff.clone()];
     let config_dir = root.join("config");
     let staging_dir = root.join("staging");
     let runner = FakeCliRunner {
@@ -913,9 +1288,9 @@ fn l1_nested_mpml_zip_coexists_with_loader_mods() {
     install_from_zip(
         &config_dir,
         &game_root,
-        &roller_zip,
-        &staging_dir.join("roller"),
-        &roller,
+        &standoff_zip,
+        &staging_dir.join("standoff"),
+        &standoff,
         &mods,
         &runner,
         &UnlockedCheck,
@@ -925,18 +1300,18 @@ fn l1_nested_mpml_zip_coexists_with_loader_mods() {
     let state = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
     assert_eq!(state.mod_states["overtime"], "installed");
     assert_eq!(state.mod_states["machineparty-plus"], "installed");
-    assert_eq!(state.mod_states["roller-carnival"], "installed");
+    assert_eq!(state.mod_states["bonus-standoff"], "installed");
     assert!(pck_loader::read_managed_marker(&pck_dir).unwrap().is_some());
 
     uninstall_mod(&config_dir, &game_root, &overtime, &runner, &UnlockedCheck).unwrap();
     uninstall_mod(&config_dir, &game_root, &plus, &runner, &UnlockedCheck).unwrap();
-    let current_roller = crate::catalog::entry("roller-carnival").unwrap();
-    assert_eq!(roller.version.as_deref(), Some("v0.1.0"));
-    assert_ne!(current_roller.version, roller.version);
+    let current_standoff = crate::catalog::entry("bonus-standoff").unwrap();
+    assert_eq!(standoff.version.as_deref(), Some("v0.1.0"));
+    assert_ne!(current_standoff.version, standoff.version);
     let restored = uninstall_mod(
         &config_dir,
         &game_root,
-        &current_roller,
+        &current_standoff,
         &runner,
         &UnlockedCheck,
     )
@@ -955,29 +1330,25 @@ fn set_mods_enabled_persists_state_checks_game_lock_and_cleans_on_uninstall() {
     let config_dir = root.join("config");
     let staging_dir = root.join("staging");
 
-    let roller_zip_bytes = build_test_zip(&[
+    let standoff_zip_bytes = build_test_zip(&[
         (
             "mod.json",
-            b"{\"id\":\"roller-carnival\",\"entry\":\"main.gd\"}",
+            b"{\"id\":\"bonus-standoff\",\"entry\":\"main.gd\"}",
             true,
         ),
-        ("main.gd", b"extends Node\n# roller", true),
+        ("main.gd", b"extends Node\n# standoff", true),
         ("config.gd", b"extends RefCounted\n", true),
-        ("carnival_meshes.gd", b"extends RefCounted\n", true),
+        ("arena_meshes.gd", b"extends RefCounted\n", true),
         ("fx_pool.gd", b"extends RefCounted\n", true),
         ("hud_ui.gd", b"extends RefCounted\n", true),
+        ("ai_controller.gd", b"extends RefCounted\n", true),
         ("self_test.gd", b"extends RefCounted\n", true),
-        ("team_support.gd", b"extends RefCounted\n", true),
-        ("roller_carnival_game.gd", b"extends Node3D\n", true),
+        ("bonus_standoff_game.gd", b"extends Node3D\n", true),
         ("official_minigame.gd", b"extends Minigame\n", true),
-        ("override_game.gd", b"extends Node\n", true),
-        ("override_local_game.gd", b"extends Node\n", true),
-        ("override_playlist.gd", b"extends Node\n", true),
-        ("override_picker.gd", b"extends Node\n", true),
     ]);
-    let roller_zip = root.join("roller.zip");
-    fs::write(&roller_zip, &roller_zip_bytes).unwrap();
-    let roller = make_loader_entry_from_catalog("roller-carnival", &roller_zip_bytes, &baseline);
+    let standoff_zip = root.join("standoff.zip");
+    fs::write(&standoff_zip, &standoff_zip_bytes).unwrap();
+    let standoff = make_loader_entry_from_catalog("bonus-standoff", &standoff_zip_bytes, &baseline);
 
     let bots_zip_bytes = build_test_zip(&[
         (
@@ -992,13 +1363,13 @@ fn set_mods_enabled_persists_state_checks_game_lock_and_cleans_on_uninstall() {
     fs::write(&bots_zip, &bots_zip_bytes).unwrap();
     let bots = make_loader_entry_from_catalog("lobby-bots", &bots_zip_bytes, &baseline);
 
-    let mods = vec![roller.clone(), bots.clone()];
+    let mods = vec![standoff.clone(), bots.clone()];
     install_from_zip(
         &config_dir,
         &game_root,
-        &roller_zip,
-        &staging_dir.join("roller"),
-        &roller,
+        &standoff_zip,
+        &staging_dir.join("standoff"),
+        &standoff,
         &mods,
         &SystemRunner,
         &UnlockedCheck,
@@ -1023,7 +1394,7 @@ fn set_mods_enabled_persists_state_checks_game_lock_and_cleans_on_uninstall() {
         }
     }
     assert_eq!(
-        set_mods_enabled(&game_root, &["roller-carnival".into()], false, &LockedCheck).unwrap_err(),
+        set_mods_enabled(&game_root, &["bonus-standoff".into()], false, &LockedCheck).unwrap_err(),
         "gameRunning"
     );
     assert_eq!(
@@ -1043,31 +1414,31 @@ fn set_mods_enabled_persists_state_checks_game_lock_and_cleans_on_uninstall() {
     // Disable both mods -> loader remains installed and fingerprints stay intact.
     set_mods_enabled(
         &game_root,
-        &["roller-carnival".into(), "lobby-bots".into()],
+        &["bonus-standoff".into(), "lobby-bots".into()],
         false,
         &UnlockedCheck,
     )
     .unwrap();
     let v_disabled = scan_copy(&config_dir, &game_root, &mods, false).unwrap();
-    assert_eq!(v_disabled.mod_states["roller-carnival"], "installed");
+    assert_eq!(v_disabled.mod_states["bonus-standoff"], "installed");
     assert_eq!(v_disabled.mod_states["lobby-bots"], "installed");
     assert_eq!(
         v_disabled.disabled_mods,
-        vec!["lobby-bots".to_string(), "roller-carnival".to_string()]
+        vec!["bonus-standoff".to_string(), "lobby-bots".to_string()]
     );
     assert!(pck_loader::read_managed_marker(&pck_dir).unwrap().is_some());
 
     // Re-enable one mod.
     set_mods_enabled(&game_root, &["lobby-bots".into()], true, &UnlockedCheck).unwrap();
     let v_partial = scan_copy(&config_dir, &game_root, &mods, false).unwrap();
-    assert_eq!(v_partial.disabled_mods, vec!["roller-carnival".to_string()]);
+    assert_eq!(v_partial.disabled_mods, vec!["bonus-standoff".to_string()]);
 
     // Disable lobby-bots again, then uninstall both mods one by one.
     set_mods_enabled(&game_root, &["lobby-bots".into()], false, &UnlockedCheck).unwrap();
     uninstall_mod(
         &config_dir,
         &game_root,
-        &roller,
+        &standoff,
         &SystemRunner,
         &UnlockedCheck,
     )

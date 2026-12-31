@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { lintAllMods, lintModSource } from "../../scripts/mod-lint.mjs";
+import { listFirstPartyMods } from "../../scripts/pack-mod.mjs";
 
 const ROOT = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 
@@ -101,7 +102,9 @@ test("lintAllMods flags duplicate TARGET_SLOT_ID and invalid mod.json manifests"
 });
 
 test("lintAllMods passes cleanly across all shipped first-party mods", async () => {
+  const activeMods = await listFirstPartyMods(ROOT);
   const res = await lintAllMods(ROOT);
-  assert.ok(res.modCount >= 8, `expected >= 8 mods, got ${res.modCount}`);
+  assert.equal(res.modCount, activeMods.length, `expected ${activeMods.length} active mods, got ${res.modCount}`);
+  assert.ok(res.modCount >= 6, `expected >= 6 active mods, got ${res.modCount}`);
   assert.deepEqual(res.issues, []);
 });

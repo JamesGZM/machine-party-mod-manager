@@ -14,12 +14,21 @@ const catalogStore = {PACKAGES:{get:async key => {
 const serve = (url, env = catalogStore, init) => worker.fetch(new Request(url, init), env);
 const catalogUrl = "https://machineparty.ailaogong.men/v1/catalog.json?inventory=id&prepare=1";
 
-test("all remote catalogs omit Broadcast 8P and Eight-player multiplayer", async () => {
+test("all remote catalogs omit retired eight-player mods and archived first-party minigames", async () => {
+  const retired = [
+    "broadcast-8p-freecam",
+    "binary1936-8p",
+    "roller-carnival",
+    "spike-ring",
+    "core-heist",
+    "bomb-cart",
+    "voltage-greed"
+  ];
   for (const query of ["", "?inventory=id", "?inventory=id&prepare=1"]) {
     const response = await serve(catalogUrl.split("?")[0] + query);
     const {mods} = await response.json();
     assert.ok(mods.some(mod => mod.id === "overtime"));
-    assert.ok(mods.every(mod => !["broadcast-8p-freecam", "binary1936-8p"].includes(mod.id)));
+    assert.ok(mods.every(mod => !retired.includes(mod.id)));
   }
 });
 
@@ -190,15 +199,18 @@ test("inventory-aware older apps receive the previous packages and can download 
   assert.notEqual(old.headers.get("etag"), (await serve(catalogUrl)).headers.get("etag"));
 });
 
-test("previous Roller Carnival download still serves the published v0.1.0 package", async () => {
-  const response = await serve("https://machineparty.ailaogong.men/v1/downloads/roller-carnival/v0.1.0/1001", {
+test("archived minigame downloads return 404 while active first-party packages stay served", async () => {
+  const retired = await serve("https://machineparty.ailaogong.men/v1/downloads/roller-carnival/v0.1.0/1001", {}, {method: "HEAD"});
+  assert.equal(retired.status, 404);
+  const standoff = snapshot.mods.find(mod => mod.id === "bonus-standoff");
+  const active = await serve(downloadUrl(standoff), {
     PACKAGES: {head: async key => {
-      assert.equal(key, "packages/sha256/ec10da25ecd98ac6e9179d81c2188f82ae752baf4783058c87f93ea020802ca4.zip");
-      return {size:138033};
+      assert.equal(key, "packages/sha256/" + standoff.package.sha256 + ".zip");
+      return {size: standoff.package.size};
     }}
-  }, {method:"HEAD"});
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("content-length"), "138033");
+  }, {method: "HEAD"});
+  assert.equal(active.status, 200);
+  assert.equal(active.headers.get("content-length"), String(standoff.package.size));
 });
 
 test("only the full catalog carries the proof for its exact bytes, including over the gateway", async () => {

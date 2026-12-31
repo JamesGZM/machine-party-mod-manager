@@ -1,8 +1,8 @@
 # Spike Ring（尖刺圆环）
 
-`spike-ring` 是接入**多小游戏共存注册中心（Multi-Minigame Coexistence Hub）**的俯视 2.5D 圆形机械竞技场生存小游戏模组（通过 R2 + 目录 Worker 发布 ZIP 套件），占用原版未使用的 `Globals.MinigameIdentifier.BurnRecycle = 17` 槽位，可与 [`roller-carnival`](../roller-carnival/README.md)、[`bubble-blitz`](../bubble-blitz/README.md) 同时安装共存，共同出现在官方默认轮换、自定义歌单、街机模式、本地同屏与过场 15 格 CRT 抽签池中。
+`spike-ring` 是接入**多小游戏共存注册中心（Multi-Minigame Coexistence Hub）**的俯视 2.5D 圆形机械竞技场生存小游戏模组（通过 R2 + 目录 Worker 发布 ZIP 套件），占用原版未使用的 `Globals.MinigameIdentifier.BurnRecycle = 17` 槽位，可与 [`roller-carnival`](../roller-carnival/README.md)、[`bubble-blitz`](../../mods/bubble-blitz/README.md) 同时安装共存，共同出现在官方默认轮换、自定义歌单、街机模式、本地同屏与过场 15 格 CRT 抽签池中。
 
-![尖刺圆环小游戏图示](../../catalog/covers/spike-ring.png)
+![尖刺圆环小游戏图示](../covers/spike-ring.png)
 
 - **模组 ID**：`spike-ring`
 - **版本**：`0.1.8`（目录清单对应 `v0.1.8`；需 [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` 与 Loader API v2）

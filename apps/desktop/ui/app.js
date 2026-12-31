@@ -119,9 +119,14 @@ state.appRepo = bundled.repo || state.appRepo;
 
 async function authorize(document, signature) {
   state.updateTargets = await authorizeUpdates(document, signature);
-  const known = new Set([...state.pinned, ...state.removalMods].map(mod => mod.id));
+  const pinnedIds = new Set(state.pinned.map(mod => mod.id));
   const approved = new Set(state.updateTargets.map(mod => mod.id));
-  state.removalMods.push(...JSON.parse(document).mods.filter(mod => approved.has(mod.id) && !known.has(mod.id)));
+  for (const mod of JSON.parse(document).mods) {
+    if (!approved.has(mod.id) || pinnedIds.has(mod.id)) continue;
+    const index = state.removalMods.findIndex(item => item.id === mod.id);
+    if (index === -1) state.removalMods.push(mod);
+    else if (!state.removalMods[index].package) state.removalMods[index] = mod;
+  }
 }
 const verifyCatalog = isDesktop ? authorize : undefined;
 let catalog = await restoreCatalog(localStorage, verifyCatalog);

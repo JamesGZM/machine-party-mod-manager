@@ -12,7 +12,7 @@
 
 ## 2. 目录结构、命名与 `mod.json` 规范
 
-每个第一方模组位于 `mods/<id>/`，`<id>` 必须匹配正则 `^[a-z0-9-]+$`（例如 [`mods/roller-carnival/`](../../../mods/roller-carnival/README.md)）：
+每个第一方模组位于 `mods/<id>/`，`<id>` 必须匹配正则 `^[a-z0-9-]+$`（例如 [`mods/bonus-standoff/`](../../../mods/bonus-standoff/README.md)）：
 
 | 文件/模式 | 是否打入 R2 ZIP | 用途说明 |
 | --- | --- | --- |
@@ -103,7 +103,7 @@
 2026-11-19，Windows 玩家确认滚筒嘉年华 v0.1.3 已恢复正常（目录包 `1011`，修复提交 `64be6cc`）。故障版在启动时编译 `official_minigame.gd`，Godot 4.5.2 无法推断 `ids` 的类型。加载器记录了模组入口已加载，但跳过了播放列表注册。
 
 - **小游戏从列表消失时**，先查 `user://modloader.log` 中的模组版本、第一个编译失败的脚本及注册结果，再对照同一次启动的 `user://logs/godot.log`，找到第一条解析错误和行号。Windows 的两个路径都以 `%APPDATA%\Godot\app_userdata\Machine Party` 为起点。
-- **测试游戏实际加载的入口脚本。** 按游戏的自动加载顺序编译随包发布的脚本，包括以场景加载的单例。如果编译器在启动初期无法推断类型，就显式声明。本次修复是 `var ids: Array = PlayerManager.player_presences.keys()`。回归测试覆盖首次编译、创建可玩的场景，以及大厅已预载原脚本时的注册行为。[滚筒注册测试](../../../tests/mods/roller-registration.test.mjs)
+- **测试游戏实际加载的入口脚本。** 按游戏的自动加载顺序编译随包发布的脚本，包括以场景加载的单例。如果编译器在启动初期无法推断类型，就显式声明。本次修复是 `var ids: Array = PlayerManager.player_presences.keys()`。回归测试覆盖首次编译、创建可玩的场景，以及大厅已预载原脚本时的注册行为。[滚筒注册测试（已归档）](../../../mods-archive/tests/roller-registration.test.mjs)
 - **保留玩家的显示设置。** 画质模组应将分辨率目标用于 3D 渲染。启用前后，对比全屏模式、窗口大小与位置、2D 界面缩放，并覆盖可选启动参数。[独立高清显示测试](../../../tests/mods/standalone-hd.test.mjs)
 
 ## 5. 目录接入与桌面端集成
@@ -156,4 +156,4 @@
 - [ADR-020：独立 MIT `mpm-core` SDK 仓库与主仓消费迁移](../architecture/ADR-020-standalone-mpm-core-sdk.md)
 - [ADR-005：安装事务与原版游戏校验恢复](../architecture/ADR-005-install-transactions.md)
 - [ADR-007：模组适配器与 macOS 模拟验证层级](../architecture/ADR-007-mod-adapters.md)
-- [`JamesGZM/mpm-core` MIT SDK 仓库](https://github.com/JamesGZM/mpm-core) · [正式目录交付方案](../catalog/delivery.md) · [开发指南](README.md) · [自研模组目录索引](../../../mods/README.md) · [滚筒嘉年华 README](../../../mods/roller-carnival/README.md)
+- [`JamesGZM/mpm-core` MIT SDK 仓库](https://github.com/JamesGZM/mpm-core) · [正式目录交付方案](../catalog/delivery.md) · [开发指南](README.md) · [自研模组目录索引](../../../mods/README.md) · [暗枪分红 README](../../../mods/bonus-standoff/README.md) · [归档模组源码](../../../mods-archive/README.md)

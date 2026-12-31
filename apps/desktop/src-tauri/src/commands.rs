@@ -96,7 +96,9 @@ pub fn catalog(app: AppHandle) -> Result<serde_json::Value, String> {
         snapshot["previewMod"] = catalog::preview_entry(env!("CARGO_PKG_VERSION")).into();
         snapshot["previewMods"] = catalog::preview_entries(env!("CARGO_PKG_VERSION")).into();
     }
-    let retained = catalog::receipts::load(&config_dir(&app)?, catalog_key()?)?;
+    let dir = config_dir(&app)?;
+    let mut retained = catalog::receipts::load(&dir, catalog_key()?)?;
+    retained.extend(installer::retired_loader_removal_mods(&dir, &retained)?);
     let entries = retained
         .iter()
         .map(|raw| serde_json::from_value(raw.clone()))
@@ -194,6 +196,31 @@ fn catalog_key() -> Result<&'static str, String> {
         .ok_or("catalogInvalid".into())
 }
 
+fn merge_retained_updates(
+    config_dir: &Path,
+    retained: &mut Vec<catalog::ModEntry>,
+    approved: &[catalog::ModEntry],
+    document: &str,
+    signature: &str,
+) -> Result<(), String> {
+    for item in approved {
+        if catalog::entry(&item.id).is_none() {
+            match retained.iter_mut().find(|old| old.id == item.id) {
+                None => {
+                    catalog::receipts::save(config_dir, &item.id, document, signature)?;
+                    retained.push(item.clone());
+                }
+                Some(existing) if existing.package.is_none() => {
+                    catalog::receipts::save(config_dir, &item.id, document, signature)?;
+                    *existing = item.clone();
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn authorize_mod_updates(
     app: AppHandle,
@@ -218,12 +245,13 @@ pub fn authorize_mod_updates(
             .is_some_and(|a| installer::check_platform_supported(a).is_ok())
     });
     let mut retained = state.retained.lock().map_err(|_| "catalogUnavailable")?;
-    for item in &approved {
-        if catalog::entry(&item.id).is_none() && !retained.iter().any(|old| old.id == item.id) {
-            catalog::receipts::save(&config_dir(&app)?, &item.id, &document, &signature)?;
-            retained.push(item.clone());
-        }
-    }
+    merge_retained_updates(
+        &config_dir(&app)?,
+        &mut retained,
+        &approved,
+        &document,
+        &signature,
+    )?;
     *entries = approved;
     Ok(entries.clone())
 }
@@ -1141,5 +1169,53 @@ mod tests {
         );
         core.min_loader_api = Some(pck_loader::LOADER_API_VERSION);
         assert!(check_mod_compatibility(&consumer, &[core, consumer.clone()]).is_ok());
+    }
+
+    #[test]
+    fn merge_retained_updates_replaces_synthetic_stub_and_saves_receipt() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../tests/contracts/fixtures/native-catalog-proof.json"
+        ))
+        .unwrap();
+        let key = fixture["key"].as_str().unwrap();
+        let doc = fixture["document"].as_str().unwrap();
+        let sig = fixture["signature"].as_str().unwrap();
+        let approved = catalog::signed_updates(doc, sig, key, true).unwrap();
+        let returned = approved
+            .iter()
+            .find(|item| item.id == "fixture-online-hd")
+            .unwrap()
+            .clone();
+        assert!(returned.package.is_some());
+
+        // Pre-populate retained with a synthetic retired stub (package: None) for the same id.
+        let stub = ModEntry {
+            id: returned.id.clone(),
+            order: 10_000,
+            repo: returned.repo.clone(),
+            inventory_by_id: true,
+            legacy_inventory_repos: Vec::new(),
+            legacy_repos: Vec::new(),
+            version: Some("v0.0.1".into()),
+            verified: false,
+            package: None,
+            adapter: returned.adapter.clone(),
+            requires: Vec::new(),
+            role: None,
+            min_app_version: None,
+            min_loader_api: None,
+        };
+        let mut retained = vec![stub];
+        let dir = tempfile::tempdir().unwrap();
+        merge_retained_updates(dir.path(), &mut retained, &approved, doc, sig).unwrap();
+
+        assert_eq!(retained.len(), 1);
+        assert_eq!(retained[0].id, "fixture-online-hd");
+        assert_eq!(retained[0].version, returned.version);
+        assert!(retained[0].package.is_some());
+
+        let reloaded = catalog::receipts::load(dir.path(), key).unwrap();
+        assert_eq!(reloaded.len(), 1);
+        assert_eq!(reloaded[0]["id"], "fixture-online-hd");
     }
 }

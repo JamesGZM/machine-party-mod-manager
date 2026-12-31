@@ -12,7 +12,7 @@
 
 ## 2. 目錄結構、命名與 `mod.json` 規範
 
-每個第一方模組置於 `mods/<id>/`，`<id>` 必須符合正規表示式 `^[a-z0-9-]+$`（例如 [`mods/roller-carnival/`](../../../mods/roller-carnival/README.md)）：
+每個第一方模組置於 `mods/<id>/`，`<id>` 必須符合正規表示式 `^[a-z0-9-]+$`（例如 [`mods/bonus-standoff/`](../../../mods/bonus-standoff/README.md)）：
 
 | 檔案／模式 | 是否打包至 R2 ZIP | 用途說明 |
 | --- | --- | --- |
@@ -103,7 +103,7 @@
 2026-11-19，Windows 玩家確認滾筒嘉年華 v0.1.3 已恢復正常（目錄套件 `1011`，修正提交 `64be6cc`）。故障版在啟動時編譯 `official_minigame.gd`，Godot 4.5.2 無法推斷 `ids` 的型別。載入器記錄了模組入口已載入，但略過了播放清單註冊。
 
 - **小遊戲從列表消失時**，先查 `user://modloader.log` 的模組版本、第一個編譯失敗的腳本及註冊結果，再對照同一次啟動的 `user://logs/godot.log`，找出第一條解析錯誤與行號。Windows 的兩個路徑都以 `%APPDATA%\Godot\app_userdata\Machine Party` 為起點。
-- **測試遊戲實際載入的入口腳本。** 按遊戲的自動載入順序編譯隨包出貨的腳本，包含以場景載入的單例。若編譯器在啟動初期無法推斷型別，就明確宣告。本次修正是 `var ids: Array = PlayerManager.player_presences.keys()`。回歸測試涵蓋首次編譯、建立可玩的場景，以及大廳已預載原腳本時的註冊行為。[滾筒註冊測試](../../../tests/mods/roller-registration.test.mjs)
+- **測試遊戲實際載入的入口腳本。** 按遊戲的自動載入順序編譯隨包出貨的腳本，包含以場景載入的單例。若編譯器在啟動初期無法推斷型別，就明確宣告。本次修正是 `var ids: Array = PlayerManager.player_presences.keys()`。回歸測試涵蓋首次編譯、建立可玩的場景，以及大廳已預載原腳本時的註冊行為。[滾筒註冊測試（已歸檔）](../../../mods-archive/tests/roller-registration.test.mjs)
 - **保留玩家的顯示設定。** 畫質模組應將解析度目標套用於 3D 渲染。啟用前後，比對全螢幕模式、視窗尺寸與位置、2D 介面縮放，並涵蓋選用的啟動參數。[獨立高清顯示測試](../../../tests/mods/standalone-hd.test.mjs)
 
 ## 5. 目錄接入與桌面端整合
@@ -156,4 +156,4 @@
 - [ADR-020：獨立 MIT `mpm-core` SDK 儲存庫與主倉消費遷移](../architecture/ADR-020-standalone-mpm-core-sdk.md)
 - [ADR-005：安裝交易與原版遊戲驗證還原](../architecture/ADR-005-install-transactions.md)
 - [ADR-007：模組轉接器與 macOS 模擬驗證層級](../architecture/ADR-007-mod-adapters.md)
-- [`JamesGZM/mpm-core` MIT SDK 儲存庫](https://github.com/JamesGZM/mpm-core) · [正式目錄交付方案](../catalog/delivery.md) · [開發指南](README.md) · [自研模組目錄索引](../../../mods/README.md) · [滾筒嘉年華 README](../../../mods/roller-carnival/README.md)
+- [`JamesGZM/mpm-core` MIT SDK 儲存庫](https://github.com/JamesGZM/mpm-core) · [正式目錄交付方案](../catalog/delivery.md) · [開發指南](README.md) · [自研模組目錄索引](../../../mods/README.md) · [暗槍分紅 README](../../../mods/bonus-standoff/README.md) · [歸檔模組原始碼](../../../mods-archive/README.md)

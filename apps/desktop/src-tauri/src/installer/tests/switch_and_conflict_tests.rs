@@ -535,25 +535,25 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
     fs::write(&ot_zip, &ot_zip_bytes).unwrap();
     let overtime = make_loader_entry_from_catalog("overtime", &ot_zip_bytes, &baseline);
 
-    let roller_zip_bytes = build_test_zip(&[
+    let standoff_zip_bytes = build_test_zip(&[
         (
             "mod.json",
-            b"{\"id\":\"roller-carnival\",\"entry\":\"main.gd\"}",
+            b"{\"id\":\"bonus-standoff\",\"entry\":\"main.gd\"}",
             true,
         ),
-        ("main.gd", b"extends Node\n# roller", true),
+        ("main.gd", b"extends Node\n# standoff", true),
         ("config.gd", b"extends RefCounted\n", true),
-        ("carnival_meshes.gd", b"extends RefCounted\n", true),
-        ("roller_carnival_game.gd", b"extends Node3D\n", true),
+        ("arena_meshes.gd", b"extends RefCounted\n", true),
+        ("fx_pool.gd", b"extends RefCounted\n", true),
+        ("hud_ui.gd", b"extends RefCounted\n", true),
+        ("ai_controller.gd", b"extends RefCounted\n", true),
+        ("self_test.gd", b"extends RefCounted\n", true),
+        ("bonus_standoff_game.gd", b"extends Node3D\n", true),
         ("official_minigame.gd", b"extends Minigame\n", true),
-        ("override_game.gd", b"extends Node\n", true),
-        ("override_local_game.gd", b"extends Node\n", true),
-        ("override_playlist.gd", b"extends Node\n", true),
-        ("override_picker.gd", b"extends Node\n", true),
     ]);
-    let roller_zip = root.join("roller.zip");
-    fs::write(&roller_zip, &roller_zip_bytes).unwrap();
-    let roller = make_loader_entry_from_catalog("roller-carnival", &roller_zip_bytes, &baseline);
+    let standoff_zip = root.join("standoff.zip");
+    fs::write(&standoff_zip, &standoff_zip_bytes).unwrap();
+    let standoff = make_loader_entry_from_catalog("bonus-standoff", &standoff_zip_bytes, &baseline);
 
     let b_zip_bytes = build_test_zip(&[("patcher.ps1", b"# ps", true)]);
     let b_zip = root.join("broadcast.zip");
@@ -680,7 +680,7 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
 
     let mods = vec![
         overtime.clone(),
-        roller.clone(),
+        standoff.clone(),
         broadcast.clone(),
         b8p.clone(),
     ];
@@ -705,9 +705,9 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
     install_from_zip(
         &config_dir,
         &game_root,
-        &roller_zip,
-        &staging_dir.join("roller"),
-        &roller,
+        &standoff_zip,
+        &staging_dir.join("standoff"),
+        &standoff,
         &mods,
         &runner,
         &UnlockedCheck,
@@ -723,7 +723,7 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
     fs::write(&bad_zip, b"CORRUPT").unwrap();
     assert_eq!(
         switch_from_zip(
-            &["overtime".into(), "roller-carnival".into()],
+            &["overtime".into(), "bonus-standoff".into()],
             &config_dir,
             &game_root,
             &bad_zip,
@@ -738,11 +738,11 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
     );
     let after_bad = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
     assert_eq!(after_bad.mod_states["overtime"], "installed");
-    assert_eq!(after_bad.mod_states["roller-carnival"], "installed");
+    assert_eq!(after_bad.mod_states["bonus-standoff"], "installed");
 
     // Switch from both loader mods -> Broadcast 8P Freecam (PCK patcher).
     switch_from_zip(
-        &["overtime".into(), "roller-carnival".into()],
+        &["overtime".into(), "bonus-standoff".into()],
         &config_dir,
         &game_root,
         &b_zip,
@@ -756,7 +756,7 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
     let v_broadcast = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
     assert_eq!(v_broadcast.mod_states["broadcast-8p-freecam"], "installed");
     assert_eq!(v_broadcast.mod_states["overtime"], "modConflict");
-    assert_eq!(v_broadcast.mod_states["roller-carnival"], "modConflict");
+    assert_eq!(v_broadcast.mod_states["bonus-standoff"], "modConflict");
     assert_eq!(v_broadcast.mod_states["binary1936-8p"], "modConflict");
     assert!(pck_loader::read_managed_marker(&pck_dir).unwrap().is_none());
     assert!(!pck_dir.join("mods").exists());
@@ -794,7 +794,7 @@ fn l1_switch_between_loader_mods_and_pck_mods() {
     .unwrap();
     let v_ot = validate_game_mods(&config_dir, &game_root, &mods).unwrap();
     assert_eq!(v_ot.mod_states["overtime"], "installed");
-    assert_eq!(v_ot.mod_states["roller-carnival"], "vanilla");
+    assert_eq!(v_ot.mod_states["bonus-standoff"], "vanilla");
     assert_eq!(v_ot.mod_states["broadcast-8p-freecam"], "modConflict");
 
     // Unmanaged loader folder blocks switching with loaderConflict.

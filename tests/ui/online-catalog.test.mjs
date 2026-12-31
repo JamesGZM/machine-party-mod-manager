@@ -7,7 +7,7 @@ function sampleCatalog(overrides = {}) {
     schema: 1,
     revision: "2026-12-02.test",
     mods: [{
-      id: "roller-carnival",
+      id: "bonus-standoff",
       order: 1,
       repo: "JamesGZM/machine-party-mod-manager",
       verified: true,
@@ -15,10 +15,10 @@ function sampleCatalog(overrides = {}) {
       minAppVersion: "0.2.9",
       minLoaderApi: 2,
       requires: [{id: "mpm-core", minVersion: "v0.2.0", maxVersion: "v0.3.0"}],
-      aliases: ["roller"],
-      name: {"zh-CN": "滚筒", "zh-TW": "滾筒", en: "Roller"},
-      summary: {"zh-CN": "滚筒", "zh-TW": "滾筒", en: "Roller"},
-      detail: {"zh-CN": "滚筒", "zh-TW": "滾筒", en: "Roller"},
+      aliases: ["standoff"],
+      name: {"zh-CN": "暗枪分红", "zh-TW": "暗槍分紅", en: "Bonus Standoff"},
+      summary: {"zh-CN": "暗枪分红", "zh-TW": "暗槍分紅", en: "Bonus Standoff"},
+      detail: {"zh-CN": "暗枪分红", "zh-TW": "暗槍分紅", en: "Bonus Standoff"},
       ...overrides
     }]
   };

@@ -51,6 +51,13 @@ fn normalize_keys(mods: &mut Installed) {
             }
         }
     }
+    for (id, repos) in crate::catalog::legacy_inventory_aliases() {
+        for repo in repos {
+            if let Some(version) = mods.remove(&repo) {
+                mods.entry(id.clone()).or_insert(version);
+            }
+        }
+    }
 }
 
 pub(crate) fn installed_copies(config_dir: &Path) -> Result<BTreeMap<PathBuf, Installed>, String> {

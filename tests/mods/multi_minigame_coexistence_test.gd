@@ -56,79 +56,76 @@ func _initialize() -> void:
 func _run() -> void:
 	var loader := MockLoader.new()
 	var core = loader.compile(loader.dir_of("mpm-core").path_join("main.gd")).new()
-	var roller = loader.compile(loader.dir_of("roller-carnival").path_join("main.gd")).new()
 	var bubble = loader.compile(loader.dir_of("bubble-blitz").path_join("main.gd")).new()
-	var spike = loader.compile(loader.dir_of("spike-ring").path_join("main.gd")).new()
+	var standoff = loader.compile(loader.dir_of("bonus-standoff").path_join("main.gd")).new()
 	root.add_child(core)
-	root.add_child(roller)
 	root.add_child(bubble)
-	root.add_child(spike)
+	root.add_child(standoff)
 
 	core._mod_init(loader)
-	roller._mod_init(loader)
 	bubble._mod_init(loader)
-	spike._mod_init(loader)
+	standoff._mod_init(loader)
 	core._mod_ready(loader)
-	roller._mod_ready(loader)
 	bubble._mod_ready(loader)
-	spike._mod_ready(loader)
+	standoff._mod_ready(loader)
 
 	var custom_map: Dictionary = loader.registry("custom_minigames")
-	if not custom_map.has(6) or not custom_map.has(8) or not custom_map.has(17):
-		return _fail("slots 6, 8 and 17 must all be registered in custom_minigames")
+	var bs_slot: int = -1
+	for k in custom_map.keys():
+		var sp = custom_map[k]
+		if sp is Dictionary and str((sp as Dictionary).get("mod_id", "")) == "bonus-standoff":
+			bs_slot = int(k)
+			break
+	if not custom_map.has(8) or bs_slot < 1000:
+		return _fail("bubble-blitz (slot 8) and bonus-standoff (dynamic slot >= 1000) must both be registered in custom_minigames")
 
-	# Hub overrides should only be installed once (4 scripts) even when 3 minigame mods load.
+	# Hub overrides should only be installed once (4 scripts) even when multiple minigame mods load.
 	if loader.override_calls != 4:
 		return _fail("expected exactly 4 idempotent hub overrides, got %d" % loader.override_calls)
 
-	# All three minigames occupy real vanilla slots: their packed scenes must be
-	# reachable through the stock scene paths AND instantiate with a Stage child.
-	for scene_path in [
-		"res://minigames/shape_cutter/shape_cutter.tscn",
-		"res://minigames/scavenger_chairs/scavenger_chairs.tscn",
-		"res://minigames/burn_recycle/burn_recycle.tscn",
-	]:
-		var packed := ResourceLoader.load(scene_path) as PackedScene
-		if packed == null:
-			return _fail("missing packed scene: " + scene_path)
-		var inst := packed.instantiate()
-		if not inst.has_node("Stage"):
-			inst.free()
-			return _fail("scene missing Stage node: " + scene_path)
-		inst.free()
+	# Static-slot minigame (bubble-blitz) must be reachable through its stock scene path and instantiate with Stage.
+	var bubble_packed := ResourceLoader.load("res://minigames/scavenger_chairs/scavenger_chairs.tscn") as PackedScene
+	if bubble_packed == null:
+		return _fail("missing packed scene: res://minigames/scavenger_chairs/scavenger_chairs.tscn")
+	var bubble_inst := bubble_packed.instantiate()
+	if not bubble_inst.has_node("Stage"):
+		bubble_inst.free()
+		return _fail("bubble-blitz scene missing Stage node")
+	bubble_inst.free()
 
-	# The hub spec for slot 17 must still expose the packed scene.
-	var spike_spec: Dictionary = custom_map[17]
-	var spike_packed: PackedScene = spike_spec.get("packed_scene", null) as PackedScene
-	if spike_packed == null:
-		return _fail("slot 17 has no packed_scene")
-	var spike_inst := spike_packed.instantiate()
-	if not spike_inst.has_node("Stage"):
-		spike_inst.free()
-		return _fail("slot 17 scene missing Stage node")
-	spike_inst.free()
+	# Dynamic-slot minigame (bonus-standoff) must expose its packed scene in custom_map and instantiate with Stage.
+	var bs_spec: Dictionary = custom_map[bs_slot]
+	var bs_packed: PackedScene = bs_spec.get("packed_scene", null) as PackedScene
+	if bs_packed == null:
+		return _fail("bonus-standoff dynamic slot has no packed_scene")
+	var bs_inst := bs_packed.instantiate()
+	if not bs_inst.has_node("Stage"):
+		bs_inst.free()
+		return _fail("bonus-standoff scene missing Stage node")
+	bs_inst.free()
 
-	# Verify overridden game.gd includes all three custom minigames in default & arcade playlists.
+	# Verify overridden game.gd includes both coexisting custom minigames in default & arcade playlists.
 	var game_script := ResourceLoader.load("res://scripts/scenes/game/game.gd") as GDScript
 	var game_node = game_script.new()
 	root.add_child(game_node)
 	game_node.generate_session_playlist()
-	if not game_node.session_minigame_list.has(6) or not game_node.session_minigame_list.has(8) or not game_node.session_minigame_list.has(17):
+	if not game_node.session_minigame_list.has(8) or not game_node.session_minigame_list.has(bs_slot):
 		return _fail("default playlist missing coexisting custom minigames: " + str(game_node.session_minigame_list))
 
 	var gm: Node = root.get_node("GameManager")
 	gm.set("custom_game", true)
 	gm.set("arcade_game", true)
 	game_node.generate_session_playlist()
-	if not game_node.session_minigame_list.has(6) or not game_node.session_minigame_list.has(8) or not game_node.session_minigame_list.has(17):
+	if not game_node.session_minigame_list.has(8) or not game_node.session_minigame_list.has(bs_slot):
 		return _fail("arcade playlist missing coexisting custom minigames: " + str(game_node.session_minigame_list))
 
 	# Verify admission gating in override_game.gd (FFA excludes team_only, empty custom falls back, Team Party includes)
 	var core_meta: Dictionary = Engine.get_meta(&"mpm_core") as Dictionary
 	var sdk = core_meta["minigame_sdk"]
+	var team_slot: int = 1010
 	var team_reg: Dictionary = sdk.register_minigame({
 		"mod_id": "team-only-fixture",
-		"slot_id": 1000,
+		"slot_id": team_slot,
 		"admission": {"mode_support": "team_only", "min_teams": 2},
 	}, loader)
 	if not bool(team_reg.get("ok", false)):
@@ -138,32 +135,32 @@ func _run() -> void:
 	gm.set("custom_game", false)
 	gm.set("arcade_game", false)
 	game_node.generate_session_playlist()
-	if game_node.session_minigame_list.has(1000):
-		return _fail("FFA default playlist must exclude team_only slot 1000")
+	if game_node.session_minigame_list.has(team_slot):
+		return _fail("FFA default playlist must exclude team_only slot %d" % team_slot)
 
 	gm.set("custom_game", true)
 	gm.set("arcade_game", true)
 	game_node.generate_session_playlist()
-	if game_node.session_minigame_list.has(1000):
-		return _fail("FFA arcade playlist must exclude team_only slot 1000")
+	if game_node.session_minigame_list.has(team_slot):
+		return _fail("FFA arcade playlist must exclude team_only slot %d" % team_slot)
 
-	# Custom playlist with ONLY slot 1000 in FFA must fall back to eligible defaults
+	# Custom playlist with ONLY team_slot in FFA must fall back to eligible defaults
 	var globals_node: Node = root.get_node("Globals")
 	var saved_session: Array = (globals_node.get("session_playlist") as Array).duplicate()
-	globals_node.set("session_playlist", [MinigameListResource.create(1000, 1)])
+	globals_node.set("session_playlist", [MinigameListResource.create(team_slot, 1)])
 	gm.set("arcade_game", false)
 	game_node.generate_session_playlist()
-	if game_node.session_minigame_list.is_empty() or game_node.session_minigame_list.has(1000):
+	if game_node.session_minigame_list.is_empty() or game_node.session_minigame_list.has(team_slot):
 		return _fail("empty custom playlist fallback failed in FFA: " + str(game_node.session_minigame_list))
 	globals_node.set("session_playlist", saved_session)
 
-	# Enable Team Party 2v2 -> slot 1000 is now included in default playlist
+	# Enable Team Party 2v2 -> team_slot is now included in default playlist
 	Engine.set_meta(&"mpm_team_party", {"enabled": true, "team_count": 2, "teams": {1: 1, 2: 2}})
 	gm.set("custom_game", false)
 	gm.set("arcade_game", false)
 	game_node.generate_session_playlist()
-	if not game_node.session_minigame_list.has(1000):
-		return _fail("Team Party default playlist should include team_only slot 1000")
+	if not game_node.session_minigame_list.has(team_slot):
+		return _fail("Team Party default playlist should include team_only slot %d" % team_slot)
 
 	# Regression: same-frame cleanup_rpc() + round-2 load_minigame() must not double-cleanup or rename new node
 	var mp_node := Node.new()
@@ -177,13 +174,14 @@ func _run() -> void:
 	var packed_same := PackedScene.new()
 	packed_same.pack(same_root)
 	same_root.free()
-	custom_map[1001] = {"mod_id": "same-name-fixture", "slot_id": 1001, "packed_scene": packed_same}
-	await game_node.load_minigame(1001, false, 2)
+	var same_slot: int = 1011
+	custom_map[same_slot] = {"mod_id": "same-name-fixture", "slot_id": same_slot, "packed_scene": packed_same}
+	await game_node.load_minigame(same_slot, false, 2)
 	var round1_mg = game_node.minigame
 	if round1_mg == null or str(round1_mg.name) != "SameNameGame":
 		return _fail("round 1 minigame must keep exact node name SameNameGame, got %s" % str(round1_mg.name if round1_mg != null else null))
 	round1_mg.cleanup_rpc()
-	await game_node.load_minigame(1001, true)
+	await game_node.load_minigame(same_slot, true)
 	var round2_mg = game_node.minigame
 	if round2_mg == null or str(round2_mg.name) != "SameNameGame":
 		return _fail("same-frame round 2 load_minigame must preserve exact node name SameNameGame, got %s" % str(round2_mg.name if round2_mg != null else null))
@@ -197,11 +195,11 @@ func _run() -> void:
 	var local_game_node = local_game_script.new()
 	local_game_node.minigame_parent = mp_node
 	root.add_child(local_game_node)
-	await local_game_node.load_minigame(1001, false, 2)
+	await local_game_node.load_minigame(same_slot, false, 2)
 	var local_r1 = local_game_node.minigame
 	if local_r1 == null or str(local_r1.name) != "SameNameGame":
 		return _fail("local round 1 minigame must mount cleanly with SameNameGame")
-	await local_game_node.load_minigame(1001, true)
+	await local_game_node.load_minigame(same_slot, true)
 	var local_r2 = local_game_node.minigame
 	if local_r2 == null or str(local_r2.name) != "SameNameGame":
 		return _fail("local round 2 load_minigame after 1.0s cleanup must mount SameNameGame cleanly")
@@ -211,7 +209,7 @@ func _run() -> void:
 	local_game_node.minigame = null
 	local_game_node.free()
 
-	custom_map.erase(1001)
+	custom_map.erase(same_slot)
 	mp_node.free()
 
 	# Regression: hard_blocked items stay visible (dimmed & disabled) in override_playlist left list
@@ -220,7 +218,7 @@ func _run() -> void:
 	var pl_script := ResourceLoader.load("res://scenes/lobby/components/playlist_handler.gd") as GDScript
 	var pl_node = pl_script.new()
 	var item_team := MinigameListItem.new()
-	item_team.minigame_identifier = 1000
+	item_team.minigame_identifier = team_slot
 	pl_node.all_minigames_list_items.append(item_team)
 	root.add_child(pl_node)
 	if not item_team.visible or not item_team.add_button.disabled or not bool(item_team.get_meta(&"_mpm_hard_blocked", false)):
@@ -228,7 +226,7 @@ func _run() -> void:
 	Engine.set_meta(&"mpm_team_party", {"enabled": true, "team_count": 2, "teams": {1: 1, 2: 2}})
 	core_meta["event_bus"].emit_event("team_party.state_changed", {"enabled": true, "team_count": 2})
 	if not item_team.visible or item_team.add_button.disabled or bool(item_team.get_meta(&"_mpm_hard_blocked", false)):
-		return _fail("slot 1000 must remain visible and re-enable add_button when Team Party activates")
+		return _fail("team_slot must remain visible and re-enable add_button when Team Party activates")
 
 	# Regression: drag-and-drop in-place _drop_data swap restores custom name/icon & clears vanilla modulate via NOTIFICATION_DRAG_END
 	var sel_container := VBoxContainer.new()
@@ -239,19 +237,19 @@ func _run() -> void:
 	sel_item_0.rounds = 3
 	sel_item_0.name_label.text = "Chisel Gauntlet"
 	var sel_item_1 := MinigameListItem.new()
-	sel_item_1.minigame_identifier = 1000
+	sel_item_1.minigame_identifier = team_slot
 	sel_item_1.rounds = 2
 	sel_item_1.modulate = Color(0.5, 0.5, 0.5, 0.5)
 	sel_item_1.set_meta(&"_mpm_hard_blocked", true)
 	var sel_tex := ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGBA8))
-	custom_map[1000]["icon_texture"] = sel_tex
-	custom_map[1000]["display_name"] = "Team Fixture"
+	custom_map[team_slot]["icon_texture"] = sel_tex
+	custom_map[team_slot]["display_name"] = "Team Fixture"
 	pl_node.selected_minigames_list_items.append(sel_item_0)
 	pl_node.selected_minigames_list_items.append(sel_item_1)
 	sel_container.add_child(sel_item_0)
 	sel_container.add_child(sel_item_1)
-	# Emulate vanilla MinigameListItem._drop_data swapping fields in-place between sel_item_1 (1000) and sel_item_0 (0)
-	sel_item_0.minigame_identifier = 1000
+	# Emulate vanilla MinigameListItem._drop_data swapping fields in-place between sel_item_1 (team_slot) and sel_item_0 (0)
+	sel_item_0.minigame_identifier = team_slot
 	sel_item_0.rounds = 2
 	sel_item_0.name_label.text = "N/A"
 	sel_item_0.minigame_icon.texture = null
@@ -276,23 +274,23 @@ func _run() -> void:
 	sel_item_1.minigame_icon.free()
 	sel_item_1.free()
 
-	# Regression: custom playlist sidecar survives vanilla load_playlist() dropping slot 1000
+	# Regression: custom playlist sidecar survives vanilla load_playlist() dropping team_slot
 	pl_node._on_accept_button_pressed()
 	globals_node.set("session_playlist", [])
 	globals_node.load_playlist()
 	if (globals_node.get("session_playlist") as Array).size() != 0:
-		return _fail("vanilla load_playlist() should drop dynamic slot 1000 before sidecar restoration")
+		return _fail("vanilla load_playlist() should drop dynamic team_slot before sidecar restoration")
 	gm.set("custom_game", true)
 	gm.set("arcade_game", false)
 	game_node.generate_session_playlist()
-	if not game_node.session_minigame_list.has(1000) or int(game_node.session_minigame_rounds.get(1000, 0)) != 2:
-		return _fail("override_game.generate_session_playlist must restore dynamic slot 1000 with rounds=2 from sidecar")
-	# Regression: returning from Official mode leaves >=1000 slots in memory; sidecar must still restore [1000]
-	globals_node.set("session_playlist", [MinigameListResource.create(0, 1), MinigameListResource.create(1001, 1)])
+	if not game_node.session_minigame_list.has(team_slot) or int(game_node.session_minigame_rounds.get(team_slot, 0)) != 2:
+		return _fail("override_game.generate_session_playlist must restore dynamic team_slot with rounds=2 from sidecar")
+	# Regression: returning from Official mode leaves >=1000 slots in memory; sidecar must still restore [team_slot]
+	globals_node.set("session_playlist", [MinigameListResource.create(0, 1), MinigameListResource.create(same_slot, 1)])
 	globals_node.load_playlist()
 	game_node.generate_session_playlist()
-	if game_node.session_minigame_list.size() != 1 or int(game_node.session_minigame_list[0]) != 1000:
-		return _fail("Official -> Custom transition must restore saved [1000] sidecar instead of keeping [0, 1001], got %s" % str(game_node.session_minigame_list))
+	if game_node.session_minigame_list.size() != 1 or int(game_node.session_minigame_list[0]) != team_slot:
+		return _fail("Official -> Custom transition must restore saved [team_slot] sidecar instead of keeping [0, same_slot], got %s" % str(game_node.session_minigame_list))
 	sel_container.remove_child(sel_item_0)
 	pl_node.selected_minigames_list_items.erase(sel_item_0)
 	sel_item_0.add_button.free()
@@ -300,14 +298,14 @@ func _run() -> void:
 	sel_item_0.minigame_icon.free()
 	sel_item_0.free()
 	# Regression: if saved custom mod is disabled, matched empty sidecar must clear stale Official session_playlist
-	var saved_slot_1000 = custom_map[1000]
-	custom_map.erase(1000)
-	globals_node.set("session_playlist", [MinigameListResource.create(0, 1), MinigameListResource.create(1001, 1)])
+	var saved_slot_team = custom_map[team_slot]
+	custom_map.erase(team_slot)
+	globals_node.set("session_playlist", [MinigameListResource.create(0, 1), MinigameListResource.create(same_slot, 1)])
 	globals_node.load_playlist()
 	pl_node.load_current_playlist()
 	if not (globals_node.get("session_playlist") as Array).is_empty():
 		return _fail("matched sidecar with all saved mods disabled must clear stale session_playlist instead of keeping Official leftovers")
-	custom_map[1000] = saved_slot_1000
+	custom_map[team_slot] = saved_slot_team
 	gm.set("custom_game", false)
 	var p_save_abs: String = ProjectSettings.globalize_path(str(globals_node.get("playlist_save_path")))
 	var p_sidecar_abs: String = p_save_abs.get_base_dir().path_join("mpm_custom_playlist.json")
@@ -316,7 +314,7 @@ func _run() -> void:
 	if FileAccess.file_exists(p_sidecar_abs):
 		DirAccess.remove_absolute(p_sidecar_abs)
 	sel_container.free()
-	custom_map[1000]["icon_texture"] = null
+	custom_map[team_slot]["icon_texture"] = null
 
 	# Regression: override_picker.pick_next_game preserves dynamic slot >= 1000 instead of falling back to 0
 	var picker_script := ResourceLoader.load("res://minigames/intermission_new/components/intermission_game_picker.gd") as GDScript
@@ -329,17 +327,17 @@ func _run() -> void:
 	im_mgr.game = game_node
 	picker_node.intermission_manager = im_mgr
 	var icon_stub_script := GDScript.new()
-	icon_stub_script.source_code = "extends RefCounted\nvar minigame_identifier: int = 1000\nvar icons_array_assigned_index: int = 4\n"
+	icon_stub_script.source_code = "extends RefCounted\nvar minigame_identifier: int = %d\nvar icons_array_assigned_index: int = 4\n" % team_slot
 	icon_stub_script.reload()
 	picker_node.active_icons.append(icon_stub_script.new())
 	root.add_child(im_mgr)
 	root.add_child(picker_node)
-	picker_node.pick_next_game(1000, 0)
-	if int(game_node.session_next_minigame_identifier) != 1000 or int(picker_node.last_moved_grid_idx) != 4:
-		return _fail("override_picker.pick_next_game must preserve slot 1000 and move viewfinder to grid index 4, got id=%d idx=%d" % [int(game_node.session_next_minigame_identifier), int(picker_node.last_moved_grid_idx)])
+	picker_node.pick_next_game(team_slot, 0)
+	if int(game_node.session_next_minigame_identifier) != team_slot or int(picker_node.last_moved_grid_idx) != 4:
+		return _fail("override_picker.pick_next_game must preserve team_slot and move viewfinder to grid index 4, got id=%d idx=%d" % [int(game_node.session_next_minigame_identifier), int(picker_node.last_moved_grid_idx)])
 
 	# Regression: unknown controls_data icon keys are skipped instead of coerced to MouseLeftButton (0)
-	custom_map[1000]["controls_data"] = [{
+	custom_map[team_slot]["controls_data"] = [{
 		"control_text": "TEST",
 		"controller_text": "TEST",
 		"keyboard_icons": ["KeyboardSpace", "KeyboardWASD"],
@@ -348,11 +346,11 @@ func _run() -> void:
 	picker_node._ensure_custom_icon_resources()
 	var checked_ctrl_res: Intermission_IconResource = null
 	for res in im_mgr.minigame_icon_resource_array:
-		if int(res.identifier) == 1000:
+		if int(res.identifier) == team_slot:
 			checked_ctrl_res = res
 			break
 	if checked_ctrl_res == null or checked_ctrl_res.controls_data.is_empty():
-		return _fail("override_picker must build controls_data for dynamic slot 1000")
+		return _fail("override_picker must build controls_data for dynamic team_slot")
 	var ctrl_entry: IntermissionControlInputLabelData = checked_ctrl_res.controls_data[0]
 	if ctrl_entry.keyboard_icons != [InputIconMapping.InputAction.KeyboardWASD]:
 		return _fail("unknown keyboard icon keys must be skipped instead of coerced to MouseLeftButton, got %s" % str(ctrl_entry.keyboard_icons))
@@ -371,9 +369,8 @@ func _run() -> void:
 	im_mgr.free()
 	pl_node.free()
 	game_node.free()
-	spike.free()
+	standoff.free()
 	bubble.free()
-	roller.free()
 	core.free()
 	print("MULTI_MINIGAME_COEXISTENCE_PASSED")
 	quit(0)

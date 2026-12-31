@@ -2,7 +2,7 @@
 
 `roller-carnival` 是由 `machine-party-mod-manager` 開發維護的第一方原創 3D 躲避派對小遊戲模組（透過 R2 + 目錄 Worker 發布 ZIP 套件），接管原版《Machine Party》未使用的小遊戲槽位 `Globals.MinigameIdentifier.ShapeCutter = 6`，讓自研小遊戲能直接加入官方預設輪換、自訂清單、街機模式與過場 CRT 抽籤池。
 
-![滾筒嘉年華小遊戲圖示](../../catalog/covers/roller-carnival.png)
+![滾筒嘉年華小遊戲圖示](../covers/roller-carnival.png)
 
 - **模組 ID**：`roller-carnival`
 - **版本**：`0.1.16`（目錄清單對應 `v0.1.16`；需 [`mpm-core`](https://github.com/JamesGZM/mpm-core) `>= v0.2.0` 與 Loader API v2）
@@ -22,7 +22,7 @@
 - **原版 CRT 介面與對局畫面**：
   - 開場播放 CRT 黑色過場幕（`ROUND X/Y` + 螢光綠標語）、原版「你 / YOU」四角定位框與 3-2-1-GO 機械倒數。
   - 場內後牆設有 3D CRT 倒數與波次監視器（最後 10 秒轉紅閃爍並提示音），搭配全螢幕暗角與 8 階色階後處理。
-  - 僅保留純白粗黑框原版名牌；若想額外強化辨識自己，可搭配安裝獨立工具模組 [`player-spotlight`](../player-spotlight/README.md)（本模組已內建 `mpm_local_player` 標記供其自動接管）。
+  - 僅保留純白粗黑框原版名牌；若想額外強化辨識自己，可搭配安裝獨立工具模組 [`player-spotlight`](../../mods/player-spotlight/README.md)（本模組已內建 `mpm_local_player` 標記供其自動接管）。
 - **安全間隔底線保證**：
   - 50 秒分成三段：`WAVE 01 // SINGLE`（前 10 秒單根）→ `WAVE 02 // DOUBLE`（每組兩根）→ `WAVE 03 // OVERDRIVE`（32 秒起每組三根）。
   - 滾筒生成間隔強制滿足 `jump_air_time + landing_recovery_time + min_safe_reaction_time`，避免無解連發陷阱；另有 `max_same_type_streak` 限制同型連發。

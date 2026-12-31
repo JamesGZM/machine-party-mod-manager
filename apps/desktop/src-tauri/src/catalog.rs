@@ -359,6 +359,33 @@ pub fn legacy_entry(item: &ModEntry) -> Option<ModEntry> {
     Some(entry)
 }
 
+/// Returns historical inventory repository aliases declared in `catalog/legacy-adapters.json`
+/// so retired catalog mods keep migrating legacy repository-keyed `installations.json` entries.
+pub fn legacy_inventory_aliases() -> Vec<(String, Vec<String>)> {
+    let Ok(overrides) = serde_json::from_str::<serde_json::Value>(include_str!(
+        "../../../../catalog/legacy-adapters.json"
+    )) else {
+        return Vec::new();
+    };
+    let Some(map) = overrides.as_object() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (id, value) in map {
+        let Some(items) = value.get("legacyInventoryRepos").and_then(|v| v.as_array()) else {
+            continue;
+        };
+        let repos: Vec<String> = items
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect();
+        if !repos.is_empty() {
+            out.push((id.clone(), repos));
+        }
+    }
+    out
+}
+
 pub fn numeric_version(version: &str) -> Option<Vec<u64>> {
     let parts = version.trim_start_matches(['v', 'V']);
     if parts.len() > 64 || version.len() - parts.len() > 1 {
@@ -530,13 +557,13 @@ mod tests {
             let doc = serde_json::json!({"schema":1,"mods":[m]}).to_string();
             !approved_updates(&doc, preview).unwrap().is_empty()
         };
-        let mut roller = candidate("roller-carnival");
-        assert!(allowed(&roller, true));
-        assert!(!allowed(&roller, false));
-        roller["verified"] = true.into();
-        assert!(allowed(&roller, false));
-        let mut promoted = roller.clone();
-        promoted["version"] = entry("roller-carnival").unwrap().version.unwrap().into();
+        let mut standoff = candidate("bonus-standoff");
+        assert!(allowed(&standoff, true));
+        assert!(!allowed(&standoff, false));
+        standoff["verified"] = true.into();
+        assert!(allowed(&standoff, false));
+        let mut promoted = standoff.clone();
+        promoted["version"] = entry("bonus-standoff").unwrap().version.unwrap().into();
         assert!(allowed(&promoted, false));
         promoted["package"]["sha256"] = "0".repeat(64).into();
         assert!(!allowed(&promoted, false));
@@ -546,7 +573,7 @@ mod tests {
             ("/package/filename", "../bad.zip"),
             ("/adapter/exclusive", "pck"),
         ] {
-            let mut invalid = roller.clone();
+            let mut invalid = standoff.clone();
             *invalid.pointer_mut(path).unwrap() = value.into();
             assert!(!allowed(&invalid, true));
         }

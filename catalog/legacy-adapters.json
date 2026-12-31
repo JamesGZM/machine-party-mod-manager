@@ -168,6 +168,10 @@
   "roller-carnival": {
     "windowsPreview": "0.1.2-6",
     "version": "v0.1.0",
+    "legacyInventoryRepos": [
+      "JamesGZM/machine-party-mod-manager",
+      "JamesGZM/roller-carnival"
+    ],
     "package": {
       "assetId": "1001",
       "filename": "roller-carnival-0.1.0.zip",

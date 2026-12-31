@@ -74,9 +74,10 @@ test("search matches partial translated titles only and preserves catalog order"
   const ids = query => visibleMods(mods, {query}).map(mod => mod.id);
   assert.deepEqual(ids("  "), mods.filter(mod => mod.role !== "library").map(mod => mod.id));
   assert.deepEqual(ids("  ErTiM  "), ["overtime"]);
-  assert.deepEqual(ids("滚筒"), ["roller-carnival"]);
-  assert.deepEqual(ids("嘉年華"), ["roller-carnival"]);
-  assert.deepEqual(ids("er"), mods.filter(mod => ["overtime", "binary1936-8p", "roller-carnival", "player-spotlight"].includes(mod.id)).map(mod => mod.id));
+  assert.deepEqual(ids("暗枪"), ["bonus-standoff"]);
+  assert.deepEqual(ids("分紅"), ["bonus-standoff"]);
+  assert.deepEqual(ids("泡泡"), ["bubble-blitz"]);
+  assert.deepEqual(ids("er"), mods.filter(mod => ["overtime", "player-spotlight"].includes(mod.id)).map(mod => mod.id));
   for (const query of ["mpml", "darkjadestone", "直播", "nothing-matches"]) assert.deepEqual(ids(query), []);
 });
 
@@ -126,21 +127,31 @@ test("every catalog mod declares a valid Windows adapter profile", () => {
   assert.equal(plus.adapter.exclusive, "loader");
   assert.equal(plus.adapter.autoLoader, true);
 
-  const roller = catalog.mods.find(mod => mod.id === "roller-carnival");
-  assert.equal(roller.package.filename, "roller-carnival-0.1.16.zip");
-  assert.equal(roller.package.mirrorApproved, true);
-  assert.equal(roller.adapter.kind, "loader-files");
-  assert.equal(roller.adapter.autoLoader, true);
+  const standoff = catalog.mods.find(mod => mod.id === "bonus-standoff");
+  assert.equal(standoff.package.filename, "bonus-standoff-0.1.3.zip");
+  assert.equal(standoff.package.mirrorApproved, true);
+  assert.equal(standoff.adapter.kind, "loader-files");
+  assert.equal(standoff.adapter.autoLoader, true);
 
   const bubble = catalog.mods.find(mod => mod.id === "bubble-blitz");
   assert.equal(bubble.package.filename, "bubble-blitz-0.1.10.zip");
   assert.equal(bubble.package.mirrorApproved, true);
   assert.equal(bubble.adapter.kind, "loader-files");
   assert.equal(bubble.adapter.autoLoader, true);
+
+  const games = sortMods(catalog).filter(mod => mod.category === "game").map(mod => mod.id);
+  assert.deepEqual(games, ["bonus-standoff", "bubble-blitz"]);
 });
 
 test("every mod under mods/ has matching manifest, README and deterministic ZIP package", async () => {
-  for (const id of await listFirstPartyMods()) {
+  const firstPartyIds = await listFirstPartyMods();
+  const catalogFirstPartyIds = catalog.mods
+    .filter(mod => mod.repo === catalog.repo)
+    .map(mod => mod.id)
+    .sort((a, b) => a.localeCompare(b, "en"));
+  assert.deepEqual(firstPartyIds, catalogFirstPartyIds, "mods/ directories must match first-party catalog/mods.json entries 1:1");
+
+  for (const id of firstPartyIds) {
     const mod = catalog.mods.find(item => item.id === id);
     assert.ok(mod, `catalog/mods.json missing entry for mods/${id}`);
     const manifestUrl = new URL(`../../mods/${id}/mod.json`, import.meta.url);
@@ -179,16 +190,16 @@ test("the preview displays exactly the remotely supplied catalog rows and metada
 });
 
 test("first-party mods sharing a repository have independent installed versions", () => {
-  const roller = catalog.mods.find(mod => mod.id === "roller-carnival");
+  const standoff = catalog.mods.find(mod => mod.id === "bonus-standoff");
   const bot = catalog.mods.find(mod => mod.id === "lobby-bots");
-  assert.equal(roller.repo, bot.repo);
-  const both = {[roller.id]: roller.version, [bot.id]: bot.version};
+  assert.equal(standoff.repo, bot.repo);
+  const both = {[standoff.id]: standoff.version, [bot.id]: bot.version};
   assert.deepEqual(installedRows(both, catalog.mods, []).map(row => [row.mod.id, row.version]),
-    [[roller.id, roller.version], [bot.id, bot.version]]);
-  const cached = {...roller};
-  delete cached.legacyInventoryRepos;
-  const rows = installedRows(both, sortMods({mods:[cached, bot]}, catalog.mods), catalog.mods);
-  assert.deepEqual(rows.map(row => row.mod.id), [roller.id, bot.id]);
+    [[standoff.id, standoff.version], [bot.id, bot.version]]);
+  const bundledLegacy = {...standoff, inventoryById: false, legacyInventoryRepos: [standoff.repo]};
+  const cached = {...standoff, inventoryById: false};
+  const rows = installedRows(both, sortMods({mods:[cached, bot]}, [bundledLegacy, bot]), [bundledLegacy, bot]);
+  assert.deepEqual(rows.map(row => row.mod.id), [standoff.id, bot.id]);
   delete both[bot.id];
-  assert.deepEqual(installedRows(both, [], catalog.mods).map(row => row.mod.id), [roller.id]);
+  assert.deepEqual(installedRows(both, [], catalog.mods).map(row => row.mod.id), [standoff.id]);
 });

@@ -655,3 +655,223 @@ pub fn reload_loader(
     })?;
     scan_copy(config_dir, game_root, mods, true)
 }
+
+fn is_valid_mod_slug(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 80
+        && is_safe_filename(id)
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+fn read_local_mod_manifest(game_root: &Path, id: &str) -> Option<(Option<String>, Vec<String>)> {
+    const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
+    let pck_dir = game::resolve_pck_dir(game_root)?;
+    let mods_root = pck_dir.join("mods");
+    let mod_dir = mods_root.join(id);
+    let manifest_path = mod_dir.join("mod.json");
+    if !fs::symlink_metadata(&mods_root)
+        .is_ok_and(|m| m.file_type().is_dir() && !update::redirected(&m))
+        || !fs::symlink_metadata(&mod_dir)
+            .is_ok_and(|m| m.file_type().is_dir() && !update::redirected(&m))
+        || !fs::symlink_metadata(&manifest_path).is_ok_and(|m| {
+            m.file_type().is_file() && !update::redirected(&m) && m.len() <= MAX_MANIFEST_BYTES
+        })
+    {
+        return None;
+    }
+    let bytes = fs::read(&manifest_path).ok()?;
+    let manifest: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+    let name = manifest["name"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && s.chars().count() <= 120)
+        .map(str::to_owned);
+    let mut requires = Vec::new();
+    if let Some(items) = manifest["requires"].as_array() {
+        for item in items {
+            let req_id = item
+                .as_str()
+                .or_else(|| item.get("id").and_then(|v| v.as_str()));
+            if let Some(req_id) = req_id
+                && req_id != id
+                && is_valid_mod_slug(req_id)
+            {
+                requires.push(req_id.to_owned());
+            }
+        }
+    }
+    Some((name, requires))
+}
+
+/// Synthesizes read-only `removalMods` descriptors for locally installed loader mods that are no
+/// longer listed in the bundled catalog (and have no signed receipt), preserving inspection,
+/// enable/disable toggling, shared dependency protection, conflict checks, offline uninstall, and
+/// Steam restore.
+pub fn retired_loader_removal_mods(
+    config_dir: &Path,
+    existing_removal_mods: &[serde_json::Value],
+) -> Result<Vec<serde_json::Value>, String> {
+    let txs = read_transactions(config_dir)?;
+    if txs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let copies = inventory::installed_copies(config_dir)?;
+    let bundled = crate::catalog::all_entries();
+    let mut known: std::collections::BTreeSet<String> =
+        bundled.iter().map(|entry| entry.id.clone()).collect();
+    for raw in existing_removal_mods {
+        if let Some(id) = raw["id"].as_str() {
+            known.insert(id.to_owned());
+        }
+    }
+    let default_baseline = bundled.iter().find_map(|entry| {
+        entry
+            .adapter
+            .as_ref()
+            .filter(|adapter| adapter.kind == "loader-files")
+            .map(|adapter| adapter.baseline.clone())
+    });
+    let legacy_aliases: BTreeMap<String, Vec<String>> = crate::catalog::legacy_inventory_aliases()
+        .into_iter()
+        .collect();
+
+    struct RetiredCandidate {
+        tx: TransactionRecord,
+        has_live_manifest: bool,
+        display_name: Option<String>,
+        requires: std::collections::BTreeSet<String>,
+        recorded_repos: std::collections::BTreeSet<String>,
+        inventory_by_id: bool,
+    }
+
+    let mut candidates: BTreeMap<String, RetiredCandidate> = BTreeMap::new();
+    for (game_root, records) in txs {
+        for (id, tx) in records {
+            if known.contains(&id)
+                || tx.status == TransactionStatus::RolledBack
+                || tx.exclusive != "loader"
+                || tx.owned_files.is_empty()
+                || tx.mod_id != id
+                || !is_valid_mod_slug(&id)
+                || tx.backup_dir != backup_dir_for(config_dir, &game_root, &id)
+            {
+                continue;
+            }
+            let manifest = read_local_mod_manifest(&game_root, &id);
+            let has_live_manifest = manifest.is_some();
+            let (manifest_name, manifest_reqs) = manifest.unwrap_or((None, Vec::new()));
+            let aliases = legacy_aliases.get(&id);
+            let copy_installed = copies.get(&game_root);
+            let copy_inventory_by_id = aliases.is_some_and(|list| !list.is_empty())
+                || copy_installed
+                    .is_none_or(|mods| mods.contains_key(&id) || !mods.contains_key(&tx.repo));
+
+            match candidates.entry(id) {
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    let mut recorded_repos = std::collections::BTreeSet::new();
+                    recorded_repos.insert(tx.repo.clone());
+                    slot.insert(RetiredCandidate {
+                        tx,
+                        has_live_manifest,
+                        display_name: manifest_name,
+                        requires: manifest_reqs.into_iter().collect(),
+                        recorded_repos,
+                        inventory_by_id: copy_inventory_by_id,
+                    });
+                }
+                std::collections::btree_map::Entry::Occupied(mut slot) => {
+                    let existing = slot.get_mut();
+                    existing.requires.extend(manifest_reqs);
+                    existing.recorded_repos.insert(tx.repo.clone());
+                    if !existing.has_live_manifest && has_live_manifest {
+                        existing.tx = tx;
+                        existing.has_live_manifest = true;
+                        existing.inventory_by_id = copy_inventory_by_id;
+                        if manifest_name.is_some() {
+                            existing.display_name = manifest_name;
+                        }
+                    } else {
+                        if existing.display_name.is_none() {
+                            existing.display_name = manifest_name;
+                        }
+                        if existing.has_live_manifest == has_live_manifest {
+                            existing.inventory_by_id |= copy_inventory_by_id;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut out = Vec::new();
+    let mut order = 10_000u32;
+    for (id, cand) in candidates {
+        let baseline = match &default_baseline {
+            Some(base) => base.clone(),
+            None => {
+                if cand.tx.pre_pck.size == 0 || !is_hex_sha256(&cand.tx.pre_pck.sha256) {
+                    continue;
+                }
+                crate::catalog::BaselineSpec {
+                    file: "Machine Party.pck".into(),
+                    size: cand.tx.pre_pck.size,
+                    sha256: cand.tx.pre_pck.sha256.clone(),
+                }
+            }
+        };
+        let aliases = legacy_aliases.get(&id).cloned().unwrap_or_default();
+        let legacy_repos: Vec<String> = cand
+            .recorded_repos
+            .into_iter()
+            .filter(|repo| repo != &cand.tx.repo && !aliases.contains(repo))
+            .collect();
+        let label = cand.display_name.unwrap_or_else(|| id.clone());
+        let requires: Vec<serde_json::Value> = cand
+            .requires
+            .into_iter()
+            .map(|req_id| serde_json::json!({ "id": req_id }))
+            .collect();
+        out.push(serde_json::json!({
+            "id": id,
+            "order": order,
+            "repo": cand.tx.repo,
+            "inventoryById": cand.inventory_by_id,
+            "legacyInventoryRepos": aliases,
+            "legacyRepos": legacy_repos,
+            "requires": requires,
+            "version": cand.tx.version,
+            "verified": false,
+            "package": serde_json::Value::Null,
+            "name": {
+                "zh-CN": label,
+                "zh-TW": label,
+                "en": label
+            },
+            "summary": {
+                "zh-CN": "已从目录归档（本地已安装），仍可启停或卸载。",
+                "zh-TW": "已從目錄歸檔（本機已安裝），仍可啟停或解除安裝。",
+                "en": "Archived from the catalog (installed locally); toggle or uninstall anytime."
+            },
+            "detail": {
+                "zh-CN": "该模组已从在线目录归档下架，管理器保留了本地安装记录以便随时启用、禁用、卸载或通过 Steam 还原。",
+                "zh-TW": "此模組已從線上目錄歸檔下架，管理器保留了本機安裝紀錄，方便隨時啟用、停用、解除安裝或透過 Steam 還原。",
+                "en": "This mod has been archived from the online catalog. Your local installation record is preserved so you can still enable, disable, uninstall, or restore via Steam."
+            },
+            "adapter": {
+                "kind": "loader-files",
+                "platforms": ["windows"],
+                "target": "pckDir",
+                "touches": ["mods"],
+                "exclusive": "loader",
+                "autoLoader": true,
+                "baseline": baseline,
+                "requiredFiles": ["mod.json"],
+                "upstreamUninstall": false
+            }
+        }));
+        order = order.saturating_add(1);
+    }
+    Ok(out)
+}
